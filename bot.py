@@ -343,7 +343,7 @@ def build_panel(now_utc: datetime):
         "",
         *[f"{icon(c)} {n}: {'$' if src_is_usd(n) else ''}{fmt_price(p)}" for n, p, c, _ in rows],
         "",
-        f"⚡ Найбільший рух: {mover[0]} {mover[2]:+.2f}%",
+        f"⚡ Найбільший рух: {mover[0]} {mover[2]:+.2f}%", *__import__("extras").panel_lines(),
         f"Крипта — за 24 год, акції/товари — від учорашнього закриття. Оновлення кожні {interval} год.",
     ]
     text = "\n".join(lines)
@@ -399,7 +399,7 @@ def main():
     news = fetch_news()
     quotes = fetch_yahoo()
     crypto = fetch_crypto()
-    report = analyze(session, news, quotes, crypto)
+    report = analyze(session, news, quotes, crypto) + __import__("extras").calendar_block(session)
     print(report)
     send(report, chat_ids)
     print("Надіслано ✅")
