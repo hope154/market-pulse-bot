@@ -211,6 +211,8 @@ def resolve_chat_ids() -> list[str]:
     if raw:
         return [c.strip() for c in raw.split(",") if c.strip()]
     # Якщо chat id не задано — шукаємо, хто писав боту (останні 24 год)
+    me = tg("getMe")
+    print(f"Токен належить боту: @{me.get('username')}")
     updates = tg("getUpdates")
     ids = []
     for u in updates:
