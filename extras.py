@@ -1,0 +1,376 @@
+"""Додатки до Market Pulse.
+
+- Термінові алерти: різкий рух ціни за годину і важливі новини (запуск щогодини).
+- Календар макроподій США та звітів великих компаній + нагадування за ~1 год.
+- Індекс страху й жадібності для крипти (рядок на панелі).
+
+Запуск алертів: python extras.py   (стан зберігається у state.json між запусками)
+"""
+
+import hashlib
+import json
+import os
+import re
+import sys
+import time
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+import feedparser
+import requests
+
+UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"}
+BERLIN = ZoneInfo("Europe/Berlin")
+STATE_FILE = "state.json"
+ALERT_MODEL = os.environ.get("ALERT_MODEL", "claude-haiku-5-5")
+
+# назва, джерело, символ, поріг руху за 1 год у %
+PRICE_ALERTS = [
+    ("BTC", "cg", "bitcoin", 2.5),
+    ("ETH", "cg", "ethereum", 3.5),
+    ("SOL", "cg", "solana", 4.5),
+    ("XRP", "cg", "ripple", 4.5),
+    ("S&P 500 (ф'ючерс)", "yf", "ES=F", 1.0),
+    ("Nasdaq-100 (ф'ючерс)", "yf", "NQ=F", 1.3),
+    ("Нафта WTI", "yf", "CL=F", 2.5),
+    ("Золото", "yf", "GC=F", 1.5),
+]
+PRICE_COOLDOWN_H = 3  # не повторювати алерт по тому ж активу частіше
+
+NEWS_FEEDS = {
+    "Federal Reserve": "https://www.federalreserve.gov/feeds/press_all.xml",
+    "CNBC": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114",
+    "MarketWatch": "https://feeds.content.dowjones.io/public/rss/mw_topstories",
+    "CoinDesk": "https://www.coindesk.com/arc/outboundfeeds/rss/",
+    "Cointelegraph": "https://cointelegraph.com/rss",
+}
+NEWS_KEYWORDS = re.compile(
+    r"\b(fed|fomc|powell|rate cuts?|rate hikes?|interest rates?|cpi|inflation|pce|payrolls|jobs report|"
+    r"unemployment|gdp|recession|tariffs?|sanctions?|sec|etf|hack(ed)?|exploit|bankrupt\w*|default|"
+    r"halt\w*|crash\w*|plunge\w*|soar\w*|surge\w*|tumble\w*|war|opec|treasury|emergency|liquidat\w*)\b",
+    re.I,
+)
+
+CALENDAR_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
+EVENT_NAMES = {
+    "CPI m/m": "Інфляція CPI м/м",
+    "CPI y/y": "Інфляція CPI р/р",
+    "Core CPI m/m": "Базова інфляція CPI м/м",
+    "PPI m/m": "Ціни виробників PPI м/м",
+    "Core PPI m/m": "Базовий PPI м/м",
+    "Core PCE Price Index m/m": "Базовий PCE м/м",
+    "Non-Farm Employment Change": "Зайнятість поза с/г (NFP)",
+    "ADP Non-Farm Employment Change": "Зайнятість ADP",
+    "Unemployment Rate": "Рівень безробіття",
+    "Unemployment Claims": "Заявки на допомогу з безробіття",
+    "JOLTS Job Openings": "Вакансії JOLTS",
+    "Federal Funds Rate": "Рішення ФРС щодо ставки",
+    "FOMC Statement": "Заява ФРС",
+    "FOMC Press Conference": "Пресконференція ФРС",
+    "FOMC Meeting Minutes": "Протокол засідання ФРС",
+    "Fed Chair Powell Speaks": "Виступ голови ФРС",
+    "Advance GDP q/q": "ВВП (попередня оцінка)",
+    "Prelim GDP q/q": "ВВП (уточнена оцінка)",
+    "Retail Sales m/m": "Роздрібні продажі",
+    "Core Retail Sales m/m": "Базові роздрібні продажі",
+    "ISM Manufacturing PMI": "Індекс ISM (виробництво)",
+    "ISM Services PMI": "Індекс ISM (послуги)",
+}
+EARNINGS_MIN_MCAP = 200e9  # лише компанії дорожчі за $200 млрд
+
+
+# ---------------------------------------------------------------- базове
+def log(msg: str):
+    print(msg, file=sys.stderr)
+
+
+def tg(method: str, **params):
+    token = os.environ["TELEGRAM_BOT_TOKEN"]
+    r = requests.post(f"https://api.telegram.org/bot{token}/{method}", json=params, timeout=30)
+    data = r.json()
+    if not data.get("ok"):
+        raise RuntimeError(f"Telegram {method}: {data}")
+    return data["result"]
+
+
+def chat_ids() -> list[str]:
+    return [c.strip() for c in os.environ.get("TELEGRAM_CHAT_ID", "").split(",") if c.strip()]
+
+
+def notify(text: str):
+    for cid in chat_ids():
+        tg("sendMessage", chat_id=cid, text=text, disable_web_page_preview=True)
+
+
+def load_state() -> dict:
+    try:
+        with open(STATE_FILE, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def save_state(state: dict):
+    with open(STATE_FILE, "w", encoding="utf-8") as f:
+        json.dump(state, f, ensure_ascii=False)
+
+
+def h(s: str) -> str:
+    return hashlib.sha1(s.strip().lower().encode()).hexdigest()[:16]
+
+
+# ---------------------------------------------------------------- індекс страху/жадібності
+FNG_UA = {
+    "Extreme Fear": "екстремальний страх",
+    "Fear": "страх",
+    "Neutral": "нейтрально",
+    "Greed": "жадібність",
+    "Extreme Greed": "екстремальна жадібність",
+}
+
+
+def fear_greed():
+    d = requests.get("https://api.alternative.me/fng/?limit=1", headers=UA, timeout=10).json()["data"][0]
+    return int(d["value"]), FNG_UA.get(d["value_classification"], d["value_classification"])
+
+
+def panel_lines() -> list[str]:
+    """Рядок для панелі. Ніколи не падає."""
+    try:
+        v, label = fear_greed()
+        icon = "😱" if v < 25 else "😟" if v < 45 else "😐" if v <= 55 else "🙂" if v <= 75 else "🤑"
+        return [f"{icon} Страх/жадібність (крипта): {v}/100 — {label}"]
+    except Exception as e:  # noqa: BLE001
+        log(f"[fng] {e}")
+        return []
+
+
+# ---------------------------------------------------------------- календар
+def fetch_events(state: dict | None = None) -> list[dict]:
+    """Важливі макроподії США цього тижня (з кешем у state на 6 год)."""
+    now = time.time()
+    if state is not None and now - state.get("cal_ts", 0) < 6 * 3600 and state.get("cal"):
+        raw = state["cal"]
+    else:
+        raw = requests.get(CALENDAR_URL, headers=UA, timeout=20).json()
+        if state is not None:
+            state["cal"], state["cal_ts"] = raw, now
+    events = []
+    for e in raw:
+        if e.get("country") != "USD" or e.get("impact") != "High":
+            continue
+        try:
+            dt = datetime.fromisoformat(e["date"])
+        except Exception:  # noqa: BLE001
+            continue
+        events.append({
+            "title": EVENT_NAMES.get(e.get("title", ""), e.get("title", "")),
+            "dt": dt,
+            "forecast": e.get("forecast") or "",
+            "previous": e.get("previous") or "",
+        })
+    return sorted(events, key=lambda x: x["dt"])
+
+
+def fetch_earnings(day: datetime) -> list[str]:
+    r = requests.get(
+        "https://api.nasdaq.com/api/calendar/earnings",
+        params={"date": day.strftime("%Y-%m-%d")},
+        headers={**UA, "Accept": "application/json"},
+        timeout=20,
+    )
+    rows = ((r.json().get("data") or {}).get("rows")) or []
+    result = []
+    for row in rows:
+        try:
+            mcap = float(re.sub(r"[^\d.]", "", row.get("marketCap") or "0") or 0)
+        except ValueError:
+            mcap = 0
+        if mcap < EARNINGS_MIN_MCAP:
+            continue
+        when = {"time-pre-market": "до відкриття", "time-after-hours": "після закриття"}.get(row.get("time"), "")
+        result.append((mcap, f"{row.get('symbol')} ({row.get('name', '').split(' ')[0]}){' — ' + when if when else ''}"))
+    return [s for _, s in sorted(result, reverse=True)][:8]
+
+
+def fmt_event(e: dict) -> str:
+    extra = []
+    if e["forecast"]:
+        extra.append(f"прогноз {e['forecast']}")
+    if e["previous"]:
+        extra.append(f"було {e['previous']}")
+    return f"{e['dt'].astimezone(BERLIN):%H:%M} {e['title']}" + (f" ({', '.join(extra)})" if extra else "")
+
+
+def calendar_block(session: str = "") -> str:
+    """Блок «📅 Сьогодні» для огляду. Ніколи не падає; порожній, якщо подій немає."""
+    now = datetime.now(timezone.utc)
+    today = now.astimezone(BERLIN).date()
+    lines = []
+    try:
+        lines += [f"• {fmt_event(e)}" for e in fetch_events()
+                  if e["dt"].astimezone(BERLIN).date() == today and e["dt"] >= now - timedelta(minutes=5)]
+    except Exception as e:  # noqa: BLE001
+        log(f"[calendar] {e}")
+    try:
+        ny_day = now.astimezone(ZoneInfo("America/New_York"))
+        earnings = fetch_earnings(ny_day)
+        if earnings:
+            lines.append("• Звіти: " + ", ".join(earnings))
+    except Exception as e:  # noqa: BLE001
+        log(f"[earnings] {e}")
+    if not lines:
+        return ""
+    return "\n\n📅 Сьогодні (час за Берліном):\n" + "\n".join(lines)
+
+
+def event_reminders(state: dict) -> list[str]:
+    now = datetime.now(timezone.utc)
+    reminded = set(state.get("reminded", []))
+    out = []
+    for e in fetch_events(state):
+        mins = (e["dt"] - now).total_seconds() / 60
+        key = h(e["title"] + e["dt"].isoformat())
+        if 25 <= mins <= 110 and key not in reminded:
+            reminded.add(key)
+            out.append(f"⏰ Через ~{round(mins / 5) * 5} хв: {fmt_event(e)}\nМожлива різка волатильність акцій, долара і крипти.")
+    state["reminded"] = list(reminded)[-200:]
+    return out
+
+
+# ---------------------------------------------------------------- різкий рух ціни
+def hourly_change_yahoo(sym: str):
+    r = requests.get(
+        f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}",
+        params={"range": "1d", "interval": "5m"},
+        headers=UA,
+        timeout=15,
+    )
+    res = r.json()["chart"]["result"][0]
+    ts = res["timestamp"]
+    closes = res["indicators"]["quote"][0]["close"]
+    pts = [(t, c) for t, c in zip(ts, closes) if c is not None]
+    if len(pts) < 2:
+        return None
+    last_t, last = pts[-1]
+    if time.time() - last_t > 20 * 60:  # ринок не торгується
+        return None
+    past = [c for t, c in pts if t <= last_t - 3600]
+    if not past:
+        return None
+    return last, (last / past[-1] - 1) * 100
+
+
+def price_alerts(state: dict) -> list[str]:
+    cg = {}
+    ids = ",".join(a[2] for a in PRICE_ALERTS if a[1] == "cg")
+    try:
+        data = requests.get(
+            "https://api.coingecko.com/api/v3/coins/markets",
+            params={"vs_currency": "usd", "ids": ids, "price_change_percentage": "1h"},
+            headers=UA,
+            timeout=15,
+        ).json()
+        cg = {d["id"]: (d["current_price"], d.get("price_change_percentage_1h_in_currency")) for d in data}
+    except Exception as e:  # noqa: BLE001
+        log(f"[alerts] coingecko: {e}")
+
+    last_alert = state.setdefault("price_alert", {})
+    lines = []
+    for name, src, sym, threshold in PRICE_ALERTS:
+        try:
+            if src == "cg":
+                price, chg = cg.get(sym, (None, None))
+            else:
+                res = hourly_change_yahoo(sym)
+                price, chg = res if res else (None, None)
+            if price is None or chg is None or abs(chg) < threshold:
+                continue
+            if time.time() - last_alert.get(name, 0) < PRICE_COOLDOWN_H * 3600:
+                continue
+            last_alert[name] = time.time()
+            arrow = "🟢📈" if chg > 0 else "🔴📉"
+            p = f"{price:,.0f}".replace(",", " ") if price >= 1000 else f"{price:,.2f}"
+            lines.append(f"{arrow} {name}: {chg:+.2f}% за годину → {p}")
+        except Exception as e:  # noqa: BLE001
+            log(f"[alerts] {name}: {e}")
+    if not lines:
+        return []
+    return ["🚨 Різкий рух ринку\n" + "\n".join(lines)]
+
+
+# ---------------------------------------------------------------- термінові новини
+def news_alerts(state: dict) -> list[str]:
+    now = time.time()
+    since = max(state.get("news_since", now - 75 * 60), now - 3 * 3600)
+    seen = set(state.get("seen", []))
+    candidates = []
+    for source, url in NEWS_FEEDS.items():
+        try:
+            feed = feedparser.parse(requests.get(url, headers=UA, timeout=20).content)
+        except Exception as e:  # noqa: BLE001
+            log(f"[news] {source}: {e}")
+            continue
+        for entry in feed.entries[:20]:
+            title = (entry.get("title") or "").strip()
+            pub = entry.get("published_parsed") or entry.get("updated_parsed")
+            if not title or not pub or time.mktime(pub) < since or h(title) in seen:
+                continue
+            seen.add(h(title))
+            if source == "Federal Reserve" or NEWS_KEYWORDS.search(title):
+                summary = re.sub(r"<[^>]+>", "", entry.get("summary") or "")[:250]
+                candidates.append({"source": source, "title": title, "summary": summary, "link": entry.get("link", "")})
+    state["news_since"] = now
+    state["seen"] = list(seen)[-600:]
+    log(f"[news] кандидатів: {len(candidates)}")
+    if not candidates or not os.environ.get("ANTHROPIC_API_KEY"):
+        return []
+
+    import anthropic
+
+    listing = "\n".join(f"{i}. [{c['source']}] {c['title']} — {c['summary']}" for i, c in enumerate(candidates))
+    prompt = f"""Ти — редактор термінових ринкових новин. Ось свіжі заголовки за останню годину:
+
+{listing}
+
+Обери ЛИШЕ ті, що можуть відчутно рухнути ринок прямо зараз (рішення/заяви ФРС, несподівані макродані, великі регуляторні рішення, злами бірж на сотні мільйонів, банкрутства великих компаній, геополітичні шоки). Звичайні огляди, думки аналітиків і дрібні новини — НЕ обирай. Зазвичай обраних 0, рідко 1–2, максимум 3.
+
+Відповідай ЛИШЕ JSON-масивом: [{{"i": номер, "impact": "один рядок українською: що сталося → вплив на активи ↑/↓"}}]. Якщо нічого важливого — [] ."""
+    try:
+        msg = anthropic.Anthropic().messages.create(
+            model=ALERT_MODEL, max_tokens=1500, messages=[{"role": "user", "content": prompt}]
+        )
+        text = "".join(b.text for b in msg.content if b.type == "text")
+        picked = json.loads(re.search(r"\[.*\]", text, re.S).group(0))
+    except Exception as e:  # noqa: BLE001
+        log(f"[news] аналіз: {e}")
+        return []
+    out = []
+    for p in picked[:3]:
+        try:
+            c = candidates[int(p["i"])]
+        except (KeyError, ValueError, IndexError, TypeError):
+            continue
+        out.append(f"⚡ Термінова новина ({c['source']})\n{p.get('impact', c['title'])}\n{c['link']}")
+    return out
+
+
+# ---------------------------------------------------------------- main
+def main():
+    if not chat_ids():
+        raise SystemExit("Не задано TELEGRAM_CHAT_ID")
+    state = load_state()
+    messages = []
+    for name, fn in (("нагадування", event_reminders), ("ціни", price_alerts), ("новини", news_alerts)):
+        try:
+            messages += fn(state)
+        except Exception as e:  # noqa: BLE001
+            log(f"[{name}] {e}")
+    save_state(state)
+    for m in messages:
+        notify(m)
+    print(f"Надіслано алертів: {len(messages)}")
+
+
+if __name__ == "__main__":
+    main()
