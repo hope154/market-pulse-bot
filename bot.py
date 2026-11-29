@@ -1,0 +1,273 @@
+"""Market Pulse — Telegram-бот з оглядом ринку перед торговими сесіями.
+
+Збирає свіжі новини (RSS) і котирування, передає їх Claude для аналізу
+і надсилає українською в Telegram.
+
+Змінні середовища (GitHub Secrets):
+  TELEGRAM_BOT_TOKEN  — токен від @BotFather
+  ANTHROPIC_API_KEY   — ключ Claude API (console.anthropic.com)
+  TELEGRAM_CHAT_ID    — ваш chat id (якщо не задано, бот спробує знайти його сам)
+  SESSION             — asia | europe | us | auto (за замовчуванням auto)
+"""
+
+import os
+import sys
+import re
+import time
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+import anthropic
+import feedparser
+import requests
+
+MODEL = os.environ.get("CLAUDE_MODEL", "claude-sonnet-5-5")
+UA = {"User-Agent": "Mozilla/5.0 (MarketPulseBot)"}
+NEWS_MAX_AGE_HOURS = 16
+MAX_ITEMS_PER_FEED = 12
+
+FEEDS = {
+    # Акції США / загальний ринок
+    "CNBC Top News": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114",
+    "CNBC Markets": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=15839069",
+    "MarketWatch": "https://feeds.content.dowjones.io/public/rss/mw_topstories",
+    "Yahoo Finance": "https://finance.yahoo.com/news/rssindex",
+    "Investing.com": "https://www.investing.com/rss/news_25.rss",
+    # Макро / ФРС
+    "Federal Reserve": "https://www.federalreserve.gov/feeds/press_all.xml",
+    "CNBC Economy": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258",
+    # Крипта
+    "CoinDesk": "https://www.coindesk.com/arc/outboundfeeds/rss/",
+    "Cointelegraph": "https://cointelegraph.com/rss",
+    "Decrypt": "https://decrypt.co/feed",
+}
+
+YAHOO_SYMBOLS = {
+    "^GSPC": "S&P 500",
+    "^IXIC": "Nasdaq",
+    "^DJI": "Dow Jones",
+    "^VIX": "VIX",
+    "ES=F": "S&P 500 ф'ючерс",
+    "NQ=F": "Nasdaq ф'ючерс",
+    "^TNX": "US 10Y дохідність",
+    "DX-Y.NYB": "Індекс долара DXY",
+    "GC=F": "Золото",
+    "CL=F": "Нафта WTI",
+}
+
+CRYPTO_IDS = {"bitcoin": "BTC", "ethereum": "ETH", "solana": "SOL", "binancecoin": "BNB", "ripple": "XRP"}
+
+SESSIONS = {
+    # назва, місто, локальний час відкриття
+    "asia": ("Азійська сесія (Токіо)", "Asia/Tokyo", "09:00"),
+    "europe": ("Європейська сесія (Лондон)", "Europe/London", "08:00"),
+    "us": ("Американська сесія (Нью-Йорк)", "America/New_York", "09:30"),
+}
+
+
+# ---------------------------------------------------------------- сесія
+def detect_session(now_utc: datetime) -> str | None:
+    """Визначає, перед якою сесією зараз запуск (з урахуванням літнього часу
+    і можливої затримки cron у GitHub до ~50 хв)."""
+    windows = {
+        "asia": ("Asia/Tokyo", (8, 15), (9, 5)),
+        "europe": ("Europe/London", (7, 15), (8, 25)),
+        "us": ("America/New_York", (8, 15), (9, 25)),
+    }
+    for name, (tz, start, end) in windows.items():
+        local = now_utc.astimezone(ZoneInfo(tz))
+        if local.weekday() >= 5:
+            continue
+        minutes = local.hour * 60 + local.minute
+        if start[0] * 60 + start[1] <= minutes < end[0] * 60 + end[1]:
+            return name
+    return None
+
+
+# ---------------------------------------------------------------- дані
+def fetch_news() -> list[dict]:
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=NEWS_MAX_AGE_HOURS)
+    seen, items = set(), []
+    for source, url in FEEDS.items():
+        try:
+            resp = requests.get(url, headers=UA, timeout=20)
+            feed = feedparser.parse(resp.content)
+        except Exception as e:  # noqa: BLE001
+            print(f"[news] {source}: {e}", file=sys.stderr)
+            continue
+        for entry in feed.entries[:MAX_ITEMS_PER_FEED]:
+            title = (entry.get("title") or "").strip()
+            if not title or title.lower() in seen:
+                continue
+            published = entry.get("published_parsed") or entry.get("updated_parsed")
+            if published:
+                dt = datetime.fromtimestamp(time.mktime(published), tz=timezone.utc)
+                if dt < cutoff:
+                    continue
+                when = dt.strftime("%d.%m %H:%M UTC")
+            else:
+                when = "?"
+            summary = (entry.get("summary") or "").replace("\n", " ")
+            # прибрати HTML-теги з опису
+            summary = re.sub(r"<[^>]+>", "", summary)[:300]
+            seen.add(title.lower())
+            items.append({"source": source, "title": title, "summary": summary, "when": when})
+    print(f"[news] зібрано {len(items)} новин", file=sys.stderr)
+    return items
+
+
+def fetch_yahoo() -> list[str]:
+    lines = []
+    for sym, name in YAHOO_SYMBOLS.items():
+        try:
+            r = requests.get(
+                f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}",
+                params={"range": "5d", "interval": "1d"},
+                headers=UA,
+                timeout=15,
+            )
+            meta = r.json()["chart"]["result"][0]["meta"]
+            price = meta["regularMarketPrice"]
+            prev = meta.get("chartPreviousClose") or meta.get("previousClose")
+            chg = (price / prev - 1) * 100 if prev else 0
+            lines.append(f"{name}: {price:,.2f} ({chg:+.2f}% за 5 днів)")
+        except Exception as e:  # noqa: BLE001
+            print(f"[yahoo] {sym}: {e}", file=sys.stderr)
+    return lines
+
+
+def fetch_crypto() -> list[str]:
+    try:
+        r = requests.get(
+            "https://api.coingecko.com/api/v3/simple/price",
+            params={
+                "ids": ",".join(CRYPTO_IDS),
+                "vs_currencies": "usd",
+                "include_24hr_change": "true",
+            },
+            headers=UA,
+            timeout=15,
+        )
+        data = r.json()
+        return [
+            f"{CRYPTO_IDS[k]}: ${v['usd']:,.2f} ({v.get('usd_24h_change', 0):+.2f}% за 24 год)"
+            for k, v in data.items()
+        ]
+    except Exception as e:  # noqa: BLE001
+        print(f"[crypto] {e}", file=sys.stderr)
+        return []
+
+
+# ---------------------------------------------------------------- аналіз
+def analyze(session_key: str, news: list[dict], quotes: list[str], crypto: list[str]) -> str:
+    title, tz, open_time = SESSIONS[session_key]
+    now_local = datetime.now(ZoneInfo("Europe/Berlin")).strftime("%d.%m.%Y %H:%M")
+    news_block = "\n".join(f"- [{n['source']}, {n['when']}] {n['title']} — {n['summary']}" for n in news) or "(новин не отримано)"
+
+    prompt = f"""Ти — досвідчений ринковий аналітик. Зараз {now_local} (Берлін). Попереду: {title}, відкриття о {open_time} за місцевим часом.
+
+КОТИРУВАННЯ:
+{chr(10).join(quotes) or "(немає даних)"}
+
+КРИПТА:
+{chr(10).join(crypto) or "(немає даних)"}
+
+СВІЖІ НОВИНИ (останні {NEWS_MAX_AGE_HOURS} год):
+{news_block}
+
+Напиши короткий огляд для Telegram УКРАЇНСЬКОЮ мовою. Фокус: крипта, акції США, макро та ФРС.
+Структура:
+1. 🧭 Настрій ринку — одне-два речення (risk-on / risk-off / нейтрально) з ключовими цифрами.
+2. 📰 Головні новини — 4–7 найважливіших. Для кожної: що сталося → як це ймовірно вплине (на які активи, напрям ↑/↓, сила впливу: слабко/помірно/сильно).
+3. 🏦 Макро і ФРС — що важливо зараз (ставки, інфляція, виступи, дані сьогодні), якщо є.
+4. ₿ Крипта — ключові рухи і драйвери.
+5. 👀 На що дивитися в цю сесію — 2–4 пункти (рівні, події, ризики).
+
+Правила: лише факти з наданих даних, нічого не вигадуй; якщо даних мало — так і скажи. Простий текст з емодзі, без Markdown-розмітки (без *, #, _). До 3000 символів. Наприкінці рядок: «Не є фінансовою порадою.»"""
+
+    client = anthropic.Anthropic()
+    msg = client.messages.create(
+        model=MODEL,
+        max_tokens=2000,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    body = "".join(b.text for b in msg.content if b.type == "text").strip()
+    header = f"📊 Market Pulse — {title}\n🕒 {now_local} (Берлін)\n\n"
+    return header + body
+
+
+# ---------------------------------------------------------------- Telegram
+def tg(method: str, **params):
+    token = os.environ["TELEGRAM_BOT_TOKEN"]
+    r = requests.post(f"https://api.telegram.org/bot{token}/{method}", json=params, timeout=30)
+    data = r.json()
+    if not data.get("ok"):
+        raise RuntimeError(f"Telegram {method}: {data}")
+    return data["result"]
+
+
+def resolve_chat_ids() -> list[str]:
+    raw = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    if raw:
+        return [c.strip() for c in raw.split(",") if c.strip()]
+    # Якщо chat id не задано — шукаємо, хто писав боту (останні 24 год)
+    updates = tg("getUpdates")
+    ids = []
+    for u in updates:
+        chat = (u.get("message") or {}).get("chat") or {}
+        if chat.get("type") == "private" and str(chat["id"]) not in ids:
+            ids.append(str(chat["id"]))
+    if not ids:
+        raise SystemExit(
+            "Не знайдено chat id. Натисніть Start у боті, запустіть workflow вручну "
+            "і збережіть показаний chat id у секрет TELEGRAM_CHAT_ID."
+        )
+    print(f"::notice::Знайдено chat id: {', '.join(ids)} — збережіть у секрет TELEGRAM_CHAT_ID")
+    return ids
+
+
+def send(text: str, chat_ids: list[str]):
+    limit = 4000
+    chunks, buf = [], ""
+    for para in text.split("\n"):
+        while len(para) > limit:  # надто довгий рядок — ріжемо примусово
+            if buf.strip():
+                chunks.append(buf)
+                buf = ""
+            chunks.append(para[:limit])
+            para = para[limit:]
+        if len(buf) + len(para) + 1 > limit:
+            chunks.append(buf)
+            buf = ""
+        buf += para + "\n"
+    if buf.strip():
+        chunks.append(buf)
+    chunks = [c for c in chunks if c.strip()]
+    for chat_id in chat_ids:
+        for chunk in chunks:
+            tg("sendMessage", chat_id=chat_id, text=chunk, disable_web_page_preview=True)
+
+
+# ---------------------------------------------------------------- main
+def main():
+    session = os.environ.get("SESSION", "auto").strip().lower() or "auto"
+    if session == "auto":
+        session = detect_session(datetime.now(timezone.utc))
+        if session is None:
+            print("Зараз не час перед сесією (інший запуск cron для літнього/зимового часу) — пропускаю.")
+            return
+    if session not in SESSIONS:
+        raise SystemExit(f"Невідома сесія: {session}")
+
+    chat_ids = resolve_chat_ids()
+    news = fetch_news()
+    quotes = fetch_yahoo()
+    crypto = fetch_crypto()
+    report = analyze(session, news, quotes, crypto)
+    print(report)
+    send(report, chat_ids)
+    print("Надіслано ✅")
+
+
+if __name__ == "__main__":
+    main()
