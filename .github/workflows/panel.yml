@@ -1,0 +1,25 @@
+name: Market Panel
+
+on:
+  schedule:
+    - cron: "0 */3 * * 1-5"   # будні: кожні 3 год (UTC)
+    - cron: "0 */4 * * 0,6"   # вихідні: кожні 4 год (працює лише крипта)
+  workflow_dispatch:
+
+jobs:
+  panel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Оновити панель з цінами
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MODE: panel
+        run: python bot.py
