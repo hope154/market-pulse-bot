@@ -44,11 +44,11 @@ FEEDS = {
 
 YAHOO_SYMBOLS = {
     "^GSPC": "S&P 500",
-    "^IXIC": "Nasdaq",
+    "^NDX": "Nasdaq-100",
     "^DJI": "Dow Jones",
     "^VIX": "VIX",
     "ES=F": "S&P 500 ф'ючерс",
-    "NQ=F": "Nasdaq ф'ючерс",
+    "NQ=F": "Nasdaq-100 ф'ючерс",
     "^TNX": "US 10Y дохідність",
     "DX-Y.NYB": "Індекс долара DXY",
     "GC=F": "Золото",
@@ -175,20 +175,20 @@ def analyze(session_key: str, news: list[dict], quotes: list[str], crypto: list[
 СВІЖІ НОВИНИ (останні {NEWS_MAX_AGE_HOURS} год):
 {news_block}
 
-Напиши короткий огляд для Telegram УКРАЇНСЬКОЮ мовою. Фокус: крипта, акції США, макро та ФРС.
-Структура:
-1. 🧭 Настрій ринку — одне-два речення (risk-on / risk-off / нейтрально) з ключовими цифрами.
-2. 📰 Головні новини — 4–7 найважливіших. Для кожної: що сталося → як це ймовірно вплине (на які активи, напрям ↑/↓, сила впливу: слабко/помірно/сильно).
-3. 🏦 Макро і ФРС — що важливо зараз (ставки, інфляція, виступи, дані сьогодні), якщо є.
-4. ₿ Крипта — ключові рухи і драйвери.
-5. 👀 На що дивитися в цю сесію — 2–4 пункти (рівні, події, ризики).
+Напиши СТИСЛИЙ огляд для Telegram УКРАЇНСЬКОЮ (фокус: крипта, акції США, макро/ФРС). Максимум 1000 символів.
+Формат (рівно так, без зайвих розділів):
+🧭 Настрій: одне речення, 2–3 ключові цифри.
+📰 Головне:
+• подія → вплив: актив ↑/↓ (слабко/помірно/сильно)
+(3–4 пункти, кожен — один рядок до 110 символів; крипту і ФРС включай сюди, якщо важливо)
+👀 Сьогодні: 2 пункти, по одному короткому рядку.
 
-Правила: лише факти з наданих даних, нічого не вигадуй; якщо даних мало — так і скажи. Простий текст з емодзі, без Markdown-розмітки (без *, #, _). До 3000 символів. Наприкінці рядок: «Не є фінансовою порадою.»"""
+Правила: лише факти з наданих даних, нічого не вигадуй. Без вступів, пояснень і застережень про якість даних. Простий текст з емодзі, без Markdown (*, #, _). Останній рядок: «Не фінпорада.»"""
 
     client = anthropic.Anthropic()
     msg = client.messages.create(
         model=MODEL,
-        max_tokens=2000,
+        max_tokens=800,
         messages=[{"role": "user", "content": prompt}],
     )
     body = "".join(b.text for b in msg.content if b.type == "text").strip()
@@ -250,8 +250,142 @@ def send(text: str, chat_ids: list[str]):
             tg("sendMessage", chat_id=chat_id, text=chunk, disable_web_page_preview=True)
 
 
+# ---------------------------------------------------------------- панель з кнопками
+PANEL_MARK = "📊 Пульс ринку"
+
+# (назва, джерело, символ, посилання на графік)
+PANEL_ASSETS = [
+    ("BTC", "cg", "bitcoin", "https://www.tradingview.com/symbols/BTCUSD/"),
+    ("ETH", "cg", "ethereum", "https://www.tradingview.com/symbols/ETHUSD/"),
+    ("SOL", "cg", "solana", "https://www.tradingview.com/symbols/SOLUSD/"),
+    ("XRP", "cg", "ripple", "https://www.tradingview.com/symbols/XRPUSD/"),
+    ("S&P 500", "yf", "^GSPC", "https://www.tradingview.com/symbols/SPX/"),
+    ("Nasdaq-100", "yf", "^NDX", "https://www.tradingview.com/symbols/NASDAQ-NDX/"),
+    ("Золото", "yf", "GC=F", "https://www.tradingview.com/symbols/TVC-GOLD/"),
+    ("Нафта", "yf", "CL=F", "https://www.tradingview.com/symbols/TVC-USOIL/"),
+]
+
+MARKET_HOURS = [  # біржа, часовий пояс, відкриття, закриття
+    ("Азія", "Asia/Tokyo", (9, 0), (15, 0)),
+    ("Європа", "Europe/London", (8, 0), (16, 30)),
+    ("США", "America/New_York", (9, 30), (16, 0)),
+]
+
+
+def open_markets(now_utc: datetime) -> list[str]:
+    result = []
+    for name, tz, (oh, om), (ch, cm) in MARKET_HOURS:
+        local = now_utc.astimezone(ZoneInfo(tz))
+        m = local.hour * 60 + local.minute
+        if local.weekday() < 5 and oh * 60 + om <= m < ch * 60 + cm:
+            result.append(name)
+    return result
+
+
+def daily_change_yahoo(sym: str):
+    """Ціна і зміна від закриття попереднього дня."""
+    r = requests.get(
+        f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}",
+        params={"range": "1d", "interval": "15m"},
+        headers=UA,
+        timeout=15,
+    )
+    meta = r.json()["chart"]["result"][0]["meta"]
+    price = meta["regularMarketPrice"]
+    prev = meta.get("chartPreviousClose") or meta.get("previousClose")
+    return price, (price / prev - 1) * 100 if prev else 0.0
+
+
+def fmt_price(p: float) -> str:
+    if p >= 1000:
+        return f"{p:,.0f}".replace(",", " ")
+    return f"{p:,.2f}" if p >= 1 else f"{p:.4g}"
+
+
+def build_panel(now_utc: datetime):
+    cg = {}
+    try:
+        ids = ",".join(a[2] for a in PANEL_ASSETS if a[1] == "cg")
+        cg = requests.get(
+            "https://api.coingecko.com/api/v3/simple/price",
+            params={"ids": ids, "vs_currencies": "usd", "include_24hr_change": "true"},
+            headers=UA,
+            timeout=15,
+        ).json()
+    except Exception as e:  # noqa: BLE001
+        print(f"[panel] coingecko: {e}", file=sys.stderr)
+
+    rows = []  # (назва, ціна, зміна %, url)
+    for name, src, sym, url in PANEL_ASSETS:
+        try:
+            if src == "cg":
+                price, chg = cg[sym]["usd"], cg[sym].get("usd_24h_change", 0.0)
+            else:
+                price, chg = daily_change_yahoo(sym)
+            rows.append((name, price, chg, url))
+        except Exception as e:  # noqa: BLE001
+            print(f"[panel] {name}: {e}", file=sys.stderr)
+    if not rows:
+        raise RuntimeError("Не вдалося отримати жодної ціни для панелі")
+
+    def icon(c):
+        return "🟢" if c >= 0.05 else "🔴" if c <= -0.05 else "⚪"
+
+    berlin = now_utc.astimezone(ZoneInfo("Europe/Berlin"))
+    markets = open_markets(now_utc)
+    status = "🟢 Відкриті: " + ", ".join(markets) if markets else "🌙 Біржі акцій закриті · крипта 24/7"
+    mover = max(rows, key=lambda r: abs(r[2]))
+    interval = "3" if berlin.weekday() < 5 else "4"
+
+    lines = [
+        f"{PANEL_MARK} · {berlin:%d.%m %H:%M} (Берлін)",
+        status,
+        "",
+        *[f"{icon(c)} {n}: {'$' if src_is_usd(n) else ''}{fmt_price(p)}" for n, p, c, _ in rows],
+        "",
+        f"⚡ Найбільший рух: {mover[0]} {mover[2]:+.2f}%",
+        f"Крипта — за 24 год, акції/товари — від учорашнього закриття. Оновлення кожні {interval} год.",
+    ]
+    text = "\n".join(lines)
+
+    buttons = [
+        {"text": f"{icon(c)} {n} {c:+.2f}%", "url": url} for n, p, c, url in rows
+    ]
+    keyboard = [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
+    return text, {"inline_keyboard": keyboard}
+
+
+def src_is_usd(name: str) -> bool:
+    return name in {"BTC", "ETH", "SOL", "XRP", "Золото", "Нафта"}
+
+
+def update_panel(chat_ids: list[str]):
+    text, markup = build_panel(datetime.now(timezone.utc))
+    for chat_id in chat_ids:
+        pinned = tg("getChat", chat_id=chat_id).get("pinned_message") or {}
+        is_ours = (pinned.get("from") or {}).get("is_bot") and (pinned.get("text") or "").startswith(PANEL_MARK)
+        if is_ours:
+            try:
+                tg("editMessageText", chat_id=chat_id, message_id=pinned["message_id"],
+                   text=text, reply_markup=markup, disable_web_page_preview=True)
+                print(f"Панель оновлено ({chat_id})")
+                continue
+            except RuntimeError as e:
+                if "not modified" in str(e):
+                    continue
+                print(f"[panel] не вдалося відредагувати, створюю нову: {e}", file=sys.stderr)
+        msg = tg("sendMessage", chat_id=chat_id, text=text, reply_markup=markup,
+                 disable_web_page_preview=True, disable_notification=True)
+        tg("pinChatMessage", chat_id=chat_id, message_id=msg["message_id"], disable_notification=True)
+        print(f"Панель створено і закріплено ({chat_id})")
+
+
 # ---------------------------------------------------------------- main
 def main():
+    if os.environ.get("MODE", "report").strip().lower() == "panel":
+        update_panel(resolve_chat_ids())
+        return
+
     session = os.environ.get("SESSION", "auto").strip().lower() or "auto"
     if session == "auto":
         session = detect_session(datetime.now(timezone.utc))
@@ -269,6 +403,10 @@ def main():
     print(report)
     send(report, chat_ids)
     print("Надіслано ✅")
+    try:  # на початку кожної сесії панель теж оновлюється
+        update_panel(chat_ids)
+    except Exception as e:  # noqa: BLE001
+        print(f"[panel] {e}", file=sys.stderr)
 
 
 if __name__ == "__main__":
