@@ -3,16 +3,53 @@
 Кожен запуск сам вирішує, що робити:
 - алерти (різкий рух цін, термінові новини, нагадування про події) — щоразу;
 - огляд ринку — якщо зараз час перед сесією Азії/Європи/США (не більше одного разу на сесію);
-- панель з цінами — у будні кожні 3 год, у вихідні кожні 4 год (і після кожного огляду).
+- панель з цінами — щогодини + коротка відповідь на неї зі сповіщенням («бот працює»).
 """
 
 import os
+import re
 import sys
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 import bot
 import extras
+
+
+def heartbeat(chat_ids: list[str], berlin: datetime, text: str, markup: dict):
+    """Щогодини: коротка відповідь на закріплену панель (зі сповіщенням).
+    Попередня така відповідь видаляється, щоб чат не засмічувався."""
+    buttons = [b["text"] for row in markup["inline_keyboard"] for b in row]
+    pick = [b for b in buttons if any(k in b for k in ("BTC", "ETH", "S&P 500", "Nasdaq"))]
+    fng = re.search(r"Страх/жадібність, крипта: (\d+)/100 — ([^\n(]+)", text)
+    vix = re.search(r"VIX \(індекс страху S&P\): ([\d.]+)", text)
+    lines = [f"🔄 Оновлено {berlin:%H:%M} — бот працює ✅", " · ".join(pick)]
+    extra = []
+    if fng:
+        extra.append(f"Страх крипта {fng.group(1)} ({fng.group(2).strip()})")
+    if vix:
+        extra.append(f"VIX {vix.group(1)}")
+    if extra:
+        lines.append(" · ".join(extra))
+    msg = "\n".join(lines)
+
+    state = extras.load_state()
+    hb = state.setdefault("heartbeat", {})
+    for cid in chat_ids:
+        pinned = bot.tg("getChat", chat_id=cid).get("pinned_message") or {}
+        params = {"chat_id": cid, "text": msg, "disable_web_page_preview": True}
+        if pinned.get("message_id"):
+            params["reply_parameters"] = {"message_id": pinned["message_id"], "allow_sending_without_reply": True}
+        sent = bot.tg("sendMessage", **params)
+        old = hb.get(cid)
+        if old:
+            try:
+                bot.tg("deleteMessage", chat_id=cid, message_id=old)
+            except Exception as e:  # noqa: BLE001
+                print(f"[heartbeat] не вдалося видалити старе: {e}", file=sys.stderr)
+        hb[cid] = sent["message_id"]
+    extras.save_state(state)
+    print("Heartbeat надіслано")
 
 
 def main():
@@ -45,13 +82,17 @@ def main():
         else:
             print(f"Огляд {key} уже надіслано — пропускаю")
 
-    # 3) панель
-    every = 3 if berlin.weekday() < 5 else 4
-    if not reported and berlin.hour % every == 0:
-        try:
-            bot.update_panel(bot.resolve_chat_ids())
-        except Exception as e:  # noqa: BLE001
-            failed.append(f"панель: {e}")
+    # 3) панель — щогодини + коротка відповідь на неї зі сповіщенням («бот працює»)
+    try:
+        text, markup = bot.build_panel(now)
+        cached = (text, markup)
+        bot.build_panel = lambda _now: cached  # щоб не тягнути ціни вдруге
+        chat_ids = bot.resolve_chat_ids()
+        if not reported:
+            bot.update_panel(chat_ids)
+        heartbeat(chat_ids, berlin, text, markup)
+    except Exception as e:  # noqa: BLE001
+        failed.append(f"панель: {e}")
 
     if failed:
         print("Помилки:\n" + "\n".join(failed), file=sys.stderr)
