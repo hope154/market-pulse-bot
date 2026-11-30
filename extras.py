@@ -205,7 +205,116 @@ def indicator_lines() -> list[str]:
         lines.append(f"🏦 Дохідність 10Y США: {tnx:.2f}% · 💵 Індекс долара DXY: {dxy:.1f}")
     except Exception as e:  # noqa: BLE001
         log(f"[ind] rates: {e}")
+    return lines + investor_lines()
+
+
+# ---------------------------------------------------------------- думка інвесторів
+PM_API = "https://gamma-api.polymarket.com/events"
+MONTH_IN = {
+    "January": "січні", "February": "лютому", "March": "березні", "April": "квітні", "May": "травні",
+    "June": "червні", "July": "липні", "August": "серпні", "September": "вересні", "October": "жовтні",
+    "November": "листопаді", "December": "грудні",
+}
+FED_OUT = {
+    "No change": "без змін", "25 bps decrease": "зниження на 0,25%", "50+ bps decrease": "зниження на 0,5%+",
+    "25 bps increase": "підвищення на 0,25%", "50+ bps increase": "підвищення на 0,5%+",
+}
+
+
+def pm_events(tag: str, limit: int = 5) -> list[dict]:
+    return requests.get(
+        PM_API,
+        params={"closed": "false", "tag_slug": tag, "limit": limit, "order": "volume24hr", "ascending": "false"},
+        headers=UA, timeout=15,
+    ).json()
+
+
+def pm_outcomes(ev: dict) -> list[tuple[str, float]]:
+    res = []
+    for m in ev.get("markets", []):
+        if m.get("closed") or not m.get("active", True):
+            continue
+        try:
+            p = float(json.loads(m["outcomePrices"])[0])
+        except Exception:  # noqa: BLE001
+            continue
+        res.append(((m.get("groupItemTitle") or m.get("question") or "").strip(), p))
+    return res
+
+
+def fed_odds_line() -> str | None:
+    evs = [e for e in pm_events("fed", 8) if e.get("title", "").startswith("Fed Decision in")]
+    if not evs:
+        return None
+    ev = min(evs, key=lambda e: e.get("endDate", "9"))
+    outs = sorted((o for o in pm_outcomes(ev) if o[1] >= 0.03), key=lambda o: -o[1])[:3]
+    if not outs:
+        return None
+    month = ev["title"].replace("Fed Decision in", "").strip(" ?")
+    parts = [f"{FED_OUT.get(t, t)} — {p * 100:.0f}%" for t, p in outs]
+    return f"🎯 Ставки на рішення ФРС у {MONTH_IN.get(month, month)} (Polymarket): " + " · ".join(parts)
+
+
+def deribit(method: str, **params):
+    return requests.get(f"https://www.deribit.com/api/v2/public/{method}", params=params, headers=UA, timeout=15).json()["result"]
+
+
+def options_line() -> tuple[str, float]:
+    book = deribit("get_book_summary_by_currency", currency="BTC", kind="option")
+    calls = sum(x["open_interest"] for x in book if x["instrument_name"].endswith("-C"))
+    puts = sum(x["open_interest"] for x in book if x["instrument_name"].endswith("-P"))
+    pcr = puts / calls if calls else 0
+    mood = ("сильний оптимізм" if pcr < 0.6 else "більше ставок на зростання" if pcr < 0.9
+            else "рівновага" if pcr <= 1.1 else "більше страховок від падіння")
+    end = int(time.time() * 1000)
+    dvol = deribit("get_volatility_index_data", currency="BTC", start_timestamp=end - 3 * 3600 * 1000,
+                   end_timestamp=end, resolution="3600")["data"][-1][4]
+    funding = deribit("ticker", instrument_name="BTC-PERPETUAL")["funding_8h"] * 100
+    return (f"🧮 Опціони BTC (Deribit): put/call {pcr:.2f} — {mood} · очікувана волатильність DVOL {dvol:.0f}",
+            funding)
+
+
+def investor_lines() -> list[str]:
+    """Короткі рядки для панелі/огляду: ставки на ФРС і позиціонування в опціонах BTC."""
+    lines = []
+    try:
+        line = fed_odds_line()
+        if line:
+            lines.append(line)
+    except Exception as e:  # noqa: BLE001
+        log(f"[inv] fed: {e}")
+    try:
+        lines.append(options_line()[0])
+    except Exception as e:  # noqa: BLE001
+        log(f"[inv] options: {e}")
     return lines
+
+
+def investor_data() -> list[str]:
+    """Сирі дані про очікування інвесторів для аналізу Claude (рядки з позначкою ІНВЕСТОРИ)."""
+    out = [f"ІНВЕСТОРИ: {l}" for l in investor_lines()]
+    try:
+        out.append(f"ІНВЕСТОРИ: фандинг BTC-перпетуалу за 8 год {options_line()[1]:+.4f}% (плюс — лонги платять шортам)")
+    except Exception as e:  # noqa: BLE001
+        log(f"[inv] funding: {e}")
+    horizon = time.time() + 60 * 86400
+    for tag in ("bitcoin", "economy", "stocks"):
+        try:
+            for ev in pm_events(tag, 4):
+                try:
+                    end = datetime.fromisoformat(ev["endDate"].replace("Z", "+00:00")).timestamp()
+                except Exception:  # noqa: BLE001
+                    continue
+                if end > horizon:
+                    continue
+                outs = pm_outcomes(ev)
+                mid = [o for o in outs if 0.1 <= o[1] <= 0.9][:6] or sorted(outs, key=lambda o: -o[1])[:2]
+                if mid:
+                    out.append("ІНВЕСТОРИ: Polymarket «" + ev.get("title", "") + "»: "
+                               + ", ".join(f"{t} {p * 100:.0f}%" for t, p in mid))
+        except Exception as e:  # noqa: BLE001
+            log(f"[inv] polymarket {tag}: {e}")
+    return out
 
 
 def panel_lines() -> list[str]:
