@@ -344,7 +344,7 @@ def build_panel(now_utc: datetime):
         *[f"{icon(c)} {n}: {'$' if src_is_usd(n) else ''}{fmt_price(p)}" for n, p, c, _ in rows],
         "",
         f"⚡ Найбільший рух: {mover[0]} {mover[2]:+.2f}%", *__import__("extras").panel_lines(),
-        f"Крипта — за 24 год, акції/товари — від учорашнього закриття. Оновлення кожні {interval} год.",
+        f"Крипта — за 24 год, акції/товари — від учорашнього закриття. Оновлюється щогодини.",
     ]
     text = "\n".join(lines)
 
