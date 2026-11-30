@@ -1,0 +1,43 @@
+name: Tick
+
+# Запускається ззовні (cron-job.org) щогодини о :30 за Берліном.
+on:
+  workflow_dispatch:
+    inputs:
+      session:
+        description: "Примусово надіслати огляд (asia / europe / us). Порожньо = автоматично"
+        required: false
+        default: ""
+
+concurrency:
+  group: tick
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/cache/restore@v4
+        with:
+          path: state.json
+          key: alerts-state-${{ github.run_id }}
+          restore-keys: alerts-state-
+      - name: Тік
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          FORCE_SESSION: ${{ inputs.session }}
+        run: python tick.py
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: state.json
+          key: alerts-state-${{ github.run_id }}
