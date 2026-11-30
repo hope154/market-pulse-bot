@@ -129,20 +129,89 @@ FNG_UA = {
 }
 
 
+CNN_UA = {
+    "extreme fear": "екстремальний страх",
+    "fear": "страх",
+    "neutral": "нейтрально",
+    "greed": "жадібність",
+    "extreme greed": "екстремальна жадібність",
+}
+
+
+def fg_icon(v: float) -> str:
+    return "😱" if v < 25 else "😟" if v < 45 else "😐" if v <= 55 else "🙂" if v <= 75 else "🤑"
+
+
+def trend(now: float, before: float | None) -> str:
+    if before is None:
+        return ""
+    d = round(now - before)
+    return f" ({'↑' if d > 0 else '↓' if d < 0 else '='}{abs(d) if d else ''} за добу)"
+
+
 def fear_greed():
-    d = requests.get("https://api.alternative.me/fng/?limit=1", headers=UA, timeout=10).json()["data"][0]
-    return int(d["value"]), FNG_UA.get(d["value_classification"], d["value_classification"])
+    data = requests.get("https://api.alternative.me/fng/?limit=2", headers=UA, timeout=10).json()["data"]
+    v = int(data[0]["value"])
+    prev = int(data[1]["value"]) if len(data) > 1 else None
+    return v, FNG_UA.get(data[0]["value_classification"], data[0]["value_classification"]), prev
+
+
+def fear_greed_stocks():
+    d = requests.get(
+        "https://production.dataviz.cnn.io/index/fearandgreed/graphdata",
+        headers={**UA, "Referer": "https://edition.cnn.com/", "Accept": "application/json"},
+        timeout=10,
+    ).json()["fear_and_greed"]
+    return float(d["score"]), CNN_UA.get(str(d["rating"]).lower(), d["rating"]), d.get("previous_close")
+
+
+def yahoo_price(sym: str) -> float:
+    r = requests.get(
+        f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}",
+        params={"range": "1d", "interval": "15m"}, headers=UA, timeout=15,
+    )
+    return float(r.json()["chart"]["result"][0]["meta"]["regularMarketPrice"])
+
+
+def indicator_lines() -> list[str]:
+    """Ринкові індикатори одним блоком. Кожен рядок окремо: якщо джерело недоступне — рядок пропускається."""
+    lines = []
+    try:
+        v, label, prev = fear_greed()
+        lines.append(f"{fg_icon(v)} Страх/жадібність, крипта: {v}/100 — {label}{trend(v, prev)}")
+    except Exception as e:  # noqa: BLE001
+        log(f"[ind] fng crypto: {e}")
+    try:
+        v, label, prev = fear_greed_stocks()
+        lines.append(f"{fg_icon(v)} Страх/жадібність, акції США (CNN): {v:.0f}/100 — {label}{trend(v, prev)}")
+    except Exception as e:  # noqa: BLE001
+        log(f"[ind] fng stocks: {e}")
+    try:
+        vix = yahoo_price("^VIX")
+        mood = "спокій" if vix < 15 else "норма" if vix < 20 else "підвищена тривога" if vix < 30 else "паніка"
+        lines.append(f"🌡 VIX (індекс страху S&P): {vix:.1f} — {mood}")
+    except Exception as e:  # noqa: BLE001
+        log(f"[ind] vix: {e}")
+    try:
+        g = requests.get("https://api.coingecko.com/api/v3/global", headers=UA, timeout=15).json()["data"]
+        dom = g["market_cap_percentage"]["btc"]
+        cap = g["total_market_cap"]["usd"] / 1e12
+        chg = g.get("market_cap_change_percentage_24h_usd", 0.0)
+        lines.append(f"₿ Домінація BTC: {dom:.1f}% · вся крипта ${cap:.2f} трлн ({chg:+.1f}% за 24 год)")
+    except Exception as e:  # noqa: BLE001
+        log(f"[ind] global: {e}")
+    try:
+        tnx, dxy = yahoo_price("^TNX"), yahoo_price("DX-Y.NYB")
+        lines.append(f"🏦 Дохідність 10Y США: {tnx:.2f}% · 💵 Індекс долара DXY: {dxy:.1f}")
+    except Exception as e:  # noqa: BLE001
+        log(f"[ind] rates: {e}")
+    return lines
 
 
 def panel_lines() -> list[str]:
-    """Рядок для панелі. Ніколи не падає."""
-    try:
-        v, label = fear_greed()
-        icon = "😱" if v < 25 else "😟" if v < 45 else "😐" if v <= 55 else "🙂" if v <= 75 else "🤑"
-        return [f"{icon} Страх/жадібність (крипта): {v}/100 — {label}"]
-    except Exception as e:  # noqa: BLE001
-        log(f"[fng] {e}")
-        return []
+    """Блок індикаторів для панелі. Ніколи не падає."""
+    lines = indicator_lines()
+    return ["", "📈 Індикатори:", *lines, ""] if lines else []
 
 
 # ---------------------------------------------------------------- календар
@@ -219,9 +288,13 @@ def calendar_block(session: str = "") -> str:
             lines.append("• Звіти: " + ", ".join(earnings))
     except Exception as e:  # noqa: BLE001
         log(f"[earnings] {e}")
-    if not lines:
-        return ""
-    return "\n\n📅 Сьогодні (час за Берліном):\n" + "\n".join(lines)
+    out = ""
+    if lines:
+        out += "\n\n📅 Сьогодні (час за Берліном):\n" + "\n".join(lines)
+    ind = indicator_lines()
+    if ind:
+        out += "\n\n📈 Індикатори:\n" + "\n".join(ind)
+    return out
 
 
 def event_reminders(state: dict) -> list[str]:
