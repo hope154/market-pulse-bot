@@ -152,9 +152,9 @@ def build_dossier(sym: str, news: list[dict]) -> str:
     try:
         st = price_stats(sym)
         p = st.get("price_now", st["price"])
-        parts = [f"ціна ${p:,.2f}"]
+        parts = [f"закриття ${st['price']:,.2f}", f"зараз ${p:,.2f}"]
         if st["premarket"] is not None:
-            parts.append(f"премаркет {st['premarket']:+.2f}%")
+            parts.append(f"поза основною сесією {st['premarket']:+.2f}% від закриття")
         if st["chg_1d"] is not None:
             parts.append(f"вчора {st['chg_1d']:+.2f}%")
         if st["chg_5d"] is not None:
@@ -207,7 +207,7 @@ def analyze(dossiers: list[str], earnings: list[str]) -> str:
 📈 Акції в фокусі
 
 Для кожної акції (до 5):
-🔹 ТИКЕР $ціна (премаркет ±x%, якщо є)
+🔹 ТИКЕР $ціна «зараз» (зміна поза основною сесією ±x%, якщо є); сценарії рахуй від ціни «зараз»
 Що сталося: одне речення з новин.
 Сценарії на сьогодні: ↑ до +a% — якщо ...; ↓ до −b% — якщо ... (тобто ціна ≈ $X / $Y)
 Аналітики: купувати/тримати/продавати і середня ціль з потенціалом у % — лише якщо ці дані є; якщо є свіже підвищення/зниження рейтингу в новинах — згадай.
