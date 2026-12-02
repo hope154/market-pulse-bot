@@ -1,0 +1,259 @@
+"""📈 Акції в фокусі — окреме повідомлення перед відкриттям ринку США.
+
+Для 3–5 акцій, про які зараз говорять новини (або які звітують сьогодні):
+- що сталося;
+- сценарії руху ціни на день (↑/↓ у %), прив'язані до типового денного руху акції;
+- що кажуть аналітики: рейтинги купувати/тримати/продавати і середня цільова ціна;
+- окремо: що відзначають аналітики (підвищення/зниження рейтингів, найбільший потенціал до цілі)
+  і коротка думка бота.
+
+Це огляд думок і сценаріїв, а не інвестиційна порада.
+"""
+
+import math
+import os
+import re
+import statistics
+import sys
+import time
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+
+import feedparser
+import requests
+
+UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"}
+MODEL = os.environ.get("CLAUDE_MODEL", "claude-sonnet-5-5")
+MAX_STOCKS = 5
+
+# Великі компанії, за якими стежимо; значення — як їх називають у новинах
+WATCH = {
+    "NVDA": r"nvidia", "AAPL": r"apple", "MSFT": r"microsoft", "AMZN": r"amazon",
+    "GOOGL": r"alphabet|google", "META": r"\bmeta\b|facebook", "TSLA": r"tesla", "AVGO": r"broadcom",
+    "AMD": r"\bamd\b", "NFLX": r"netflix", "JPM": r"jpmorgan", "COIN": r"coinbase",
+    "MSTR": r"microstrategy|\bstrategy inc", "PLTR": r"palantir", "CRM": r"salesforce", "ADBE": r"adobe",
+    "ORCL": r"oracle", "INTC": r"\bintel\b", "TSM": r"\btsmc\b|taiwan semiconductor", "LLY": r"eli lilly",
+}
+
+
+def log(msg: str):
+    print(msg, file=sys.stderr)
+
+
+# ---------------------------------------------------------------- дані
+def price_stats(sym: str) -> dict:
+    """Ціна, зміна за день/5 днів, премаркет і типовий денний рух (1σ за 20 днів)."""
+    r = requests.get(
+        f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}",
+        params={"range": "2mo", "interval": "1d"}, headers=UA, timeout=15,
+    ).json()["chart"]["result"][0]
+    closes = [c for c in r["indicators"]["quote"][0]["close"] if c is not None]
+    rets = [math.log(b / a) for a, b in zip(closes[-21:-1], closes[-20:])]
+    sigma = statistics.pstdev(rets) * 100 if len(rets) > 5 else None
+    last = closes[-1]
+    out = {
+        "price": last,
+        "chg_1d": (closes[-1] / closes[-2] - 1) * 100 if len(closes) > 1 else None,
+        "chg_5d": (closes[-1] / closes[-6] - 1) * 100 if len(closes) > 5 else None,
+        "sigma": sigma,
+        "premarket": None,
+    }
+    try:  # премаркет / позаторгові ціни
+        rp = requests.get(
+            f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}",
+            params={"range": "1d", "interval": "5m", "includePrePost": "true"}, headers=UA, timeout=15,
+        ).json()["chart"]["result"][0]
+        pts = [c for c in rp["indicators"]["quote"][0]["close"] if c is not None]
+        if pts and abs(pts[-1] / last - 1) > 0.0001:
+            out["premarket"] = (pts[-1] / last - 1) * 100
+            out["price_now"] = pts[-1]
+    except Exception as e:  # noqa: BLE001
+        log(f"[stocks] {sym} premarket: {e}")
+    return out
+
+
+def _num(v):
+    try:
+        return float(re.sub(r"[^\d.\-]", "", str(v)))
+    except ValueError:
+        return None
+
+
+def analyst_view(sym: str) -> dict | None:
+    """Консенсус аналітиків (Nasdaq): середня/мін/макс ціль і кількість рейтингів."""
+    r = requests.get(
+        f"https://api.nasdaq.com/api/analyst/{sym}/targetprice",
+        headers={**UA, "Accept": "application/json"}, timeout=15,
+    ).json()
+    data = (r or {}).get("data") or {}
+    co = data.get("consensusOverview") or data
+    flat = {k.lower(): v for k, v in co.items()} if isinstance(co, dict) else {}
+    res = {
+        "target": _num(flat.get("pricetarget")),
+        "low": _num(flat.get("lowpricetarget")),
+        "high": _num(flat.get("highpricetarget")),
+        "buy": _num(flat.get("buy")),
+        "hold": _num(flat.get("hold")),
+        "sell": _num(flat.get("sell")),
+    }
+    return res if res["target"] or res["buy"] is not None else None
+
+
+def ticker_news(sym: str, limit: int = 6) -> list[str]:
+    feed = feedparser.parse(requests.get(
+        "https://feeds.finance.yahoo.com/rss/2.0/headline",
+        params={"s": sym, "region": "US", "lang": "en-US"}, headers=UA, timeout=15,
+    ).content)
+    out, cutoff = [], time.time() - 3 * 86400
+    for e in feed.entries:
+        pub = e.get("published_parsed")
+        if pub and time.mktime(pub) < cutoff:
+            continue
+        out.append(e.get("title", "").strip())
+        if len(out) >= limit:
+            break
+    return out
+
+
+# ---------------------------------------------------------------- вибір акцій
+def pick_tickers(news: list[dict], earnings: list[str]) -> list[str]:
+    counts = {}
+    text = [f"{n.get('title', '')} {n.get('summary', '')}".lower() for n in news]
+    for sym, pat in WATCH.items():
+        rx = re.compile(pat + r"|\b" + sym.lower() + r"\b")
+        c = sum(1 for t in text if rx.search(t))
+        if c:
+            counts[sym] = c
+    picked = []
+    for sym in earnings:  # хто звітує сьогодні — у пріоритеті
+        if sym not in picked:
+            picked.append(sym)
+    for sym, _ in sorted(counts.items(), key=lambda kv: -kv[1]):
+        if sym not in picked:
+            picked.append(sym)
+    return picked[:MAX_STOCKS]
+
+
+def fallback_movers(n: int) -> list[str]:
+    moves = []
+    for sym in WATCH:
+        try:
+            st = price_stats(sym)
+            if st["chg_1d"] is not None:
+                moves.append((abs(st["chg_1d"]), sym))
+        except Exception:  # noqa: BLE001
+            continue
+    return [s for _, s in sorted(moves, reverse=True)[:n]]
+
+
+# ---------------------------------------------------------------- аналіз
+def build_dossier(sym: str, news: list[dict]) -> str:
+    lines = [f"=== {sym} ==="]
+    try:
+        st = price_stats(sym)
+        p = st.get("price_now", st["price"])
+        parts = [f"ціна ${p:,.2f}"]
+        if st["premarket"] is not None:
+            parts.append(f"премаркет {st['premarket']:+.2f}%")
+        if st["chg_1d"] is not None:
+            parts.append(f"вчора {st['chg_1d']:+.2f}%")
+        if st["chg_5d"] is not None:
+            parts.append(f"5 днів {st['chg_5d']:+.2f}%")
+        if st["sigma"]:
+            parts.append(f"типовий денний рух ±{st['sigma']:.1f}% (1σ за 20 днів)")
+        lines.append("ЦІНА: " + ", ".join(parts))
+    except Exception as e:  # noqa: BLE001
+        log(f"[stocks] {sym} price: {e}")
+        p = None
+    try:
+        av = analyst_view(sym)
+        if av:
+            parts = []
+            if av["buy"] is not None:
+                parts.append(f"купувати {av['buy']:.0f} / тримати {av['hold'] or 0:.0f} / продавати {av['sell'] or 0:.0f}")
+            if av["target"]:
+                up = f" ({(av['target'] / p - 1) * 100:+.0f}% від поточної)" if p else ""
+                parts.append(f"середня ціль ${av['target']:,.2f}{up}")
+            if av["low"] and av["high"]:
+                parts.append(f"діапазон цілей ${av['low']:,.0f}–${av['high']:,.0f}")
+            lines.append("АНАЛІТИКИ (консенсус Nasdaq): " + "; ".join(parts))
+    except Exception as e:  # noqa: BLE001
+        log(f"[stocks] {sym} analysts: {e}")
+    heads = []
+    try:
+        heads = ticker_news(sym)
+    except Exception as e:  # noqa: BLE001
+        log(f"[stocks] {sym} news: {e}")
+    pat = re.compile(WATCH.get(sym, re.escape(sym.lower())) + r"|\b" + sym.lower() + r"\b")
+    heads += [f"{n['title']} — {n.get('summary', '')[:160]}" for n in news
+              if pat.search(f"{n['title']} {n.get('summary', '')}".lower())][:5]
+    if heads:
+        lines.append("НОВИНИ:\n" + "\n".join(f"- {h}" for h in heads[:10]))
+    return "\n".join(lines)
+
+
+def analyze(dossiers: list[str], earnings: list[str]) -> str:
+    import anthropic
+
+    now = datetime.now(ZoneInfo("Europe/Berlin")).strftime("%d.%m.%Y %H:%M")
+    prompt = f"""Ти — досвідчений аналітик фондового ринку США. Зараз {now} (Берлін), скоро відкриття торгів у Нью-Йорку.
+Сьогодні звітують: {", ".join(earnings) or "немає даних"}.
+
+ДАНІ ПО АКЦІЯХ:
+{chr(10).join(dossiers)}
+
+Напиши повідомлення для Telegram УКРАЇНСЬКОЮ. Формат рівно такий (простий текст з емодзі, без Markdown *, #, _):
+
+📈 Акції в фокусі
+
+Для кожної акції (до 5):
+🔹 ТИКЕР $ціна (премаркет ±x%, якщо є)
+Що сталося: одне речення з новин.
+Сценарії на сьогодні: ↑ до +a% — якщо ...; ↓ до −b% — якщо ... (тобто ціна ≈ $X / $Y)
+Аналітики: купувати/тримати/продавати і середня ціль з потенціалом у % — лише якщо ці дані є; якщо є свіже підвищення/зниження рейтингу в новинах — згадай.
+
+💡 Що відзначають аналітики: 2–3 пункти — свіжі зміни рейтингів і цілей з новин; у яких акцій зі списку найбільший потенціал до середньої цілі за консенсусом.
+
+🤔 Думка бота: 2–3 речення твого власного аналізу — який загальний настрій, де бачиш найбільше можливостей і найбільші ризики, і чому. Будь збалансованим: для кожної можливості назви ризик.
+
+Правила:
+- Сценарії прив'язуй до «типового денного руху» акції: зазвичай від 0,5σ до 1,5σ; у день звіту — до 2–3σ. Не вигадуй точність, округлюй до 0,5%.
+- Цифри аналітиків і новини бери ЛИШЕ з наданих даних, нічого не вигадуй. Якщо даних немає — так і напиши або пропусти.
+- Не давай прямих вказівок «купуйте/продавайте». Пиши «аналітики рекомендують…», «на мою оцінку…».
+- До 1800 символів.
+- Останній рядок: «Не фінпорада: сценарії — оцінка ймовірних рухів, а не прогноз.»"""
+    msg = anthropic.Anthropic().messages.create(
+        model=MODEL, max_tokens=4000, messages=[{"role": "user", "content": prompt}]
+    )
+    return "".join(b.text for b in msg.content if b.type == "text").strip()
+
+
+def run(chat_ids: list[str], news: list[dict] | None = None):
+    import bot
+    import extras
+
+    if news is None:
+        news = bot.fetch_news()
+    earnings = []
+    try:
+        ny = datetime.now(timezone.utc).astimezone(ZoneInfo("America/New_York"))
+        earnings = [s.split(" ")[0] for s in extras.fetch_earnings(ny)]
+    except Exception as e:  # noqa: BLE001
+        log(f"[stocks] earnings: {e}")
+    tickers = pick_tickers(news, earnings)
+    if len(tickers) < 3:
+        tickers += [s for s in fallback_movers(MAX_STOCKS) if s not in tickers][: MAX_STOCKS - len(tickers)]
+    log(f"[stocks] обрано: {tickers}")
+    if not tickers:
+        return
+    dossiers = [build_dossier(s, news) for s in tickers]
+    text = analyze(dossiers, earnings)
+    print(text)
+    bot.send(text, chat_ids)
+    print("Акції в фокусі надіслано ✅")
+
+
+if __name__ == "__main__":
+    import bot
+
+    run(bot.resolve_chat_ids())
