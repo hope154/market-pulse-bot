@@ -1,4 +1,4 @@
-"""📈 Акції в фокусі — окреме повідомлення перед відкриттям ринку США.
+"""Прогнози: 🎯 по активах бота (після кожного огляду) і 🤖 ШІ-акції в фокусі (перед відкриттям США).
 
 Для 3–5 акцій, про які зараз говорять новини (або які звітують сьогодні):
 - що сталося;
@@ -26,14 +26,24 @@ UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.3
 MODEL = os.environ.get("CLAUDE_MODEL", "claude-sonnet-5-5")
 MAX_STOCKS = 5
 
-# Великі компанії, за якими стежимо; значення — як їх називають у новинах
+# ШІ-компанії, за якими стежимо; значення — як їх називають у новинах
 WATCH = {
-    "NVDA": r"nvidia", "AAPL": r"apple", "MSFT": r"microsoft", "AMZN": r"amazon",
-    "GOOGL": r"alphabet|google", "META": r"\bmeta\b|facebook", "TSLA": r"tesla", "AVGO": r"broadcom",
-    "AMD": r"\bamd\b", "NFLX": r"netflix", "JPM": r"jpmorgan", "COIN": r"coinbase",
-    "MSTR": r"microstrategy|\bstrategy inc", "PLTR": r"palantir", "CRM": r"salesforce", "ADBE": r"adobe",
-    "ORCL": r"oracle", "INTC": r"\bintel\b", "TSM": r"\btsmc\b|taiwan semiconductor", "LLY": r"eli lilly",
+    "NVDA": r"nvidia", "MSFT": r"microsoft", "GOOGL": r"alphabet|google", "META": r"\bmeta\b",
+    "AMZN": r"amazon|\baws\b", "AVGO": r"broadcom", "AMD": r"\bamd\b", "TSM": r"\btsmc\b|taiwan semiconductor",
+    "PLTR": r"palantir", "ORCL": r"oracle", "ARM": r"\barm holdings\b", "MU": r"micron", "SMCI": r"supermicro|super micro",
 }
+
+# Активи, що вже є в боті (панель): назва, тикер Yahoo, як шукати в новинах
+ASSETS = [
+    ("BTC", "BTC-USD", r"bitcoin|\bbtc\b|crypto"),
+    ("ETH", "ETH-USD", r"ether|\beth\b|crypto"),
+    ("SOL", "SOL-USD", r"solana|\bsol\b"),
+    ("XRP", "XRP-USD", r"\bxrp\b|ripple"),
+    ("S&P 500 (ф'ючерс)", "ES=F", r"s&p|stocks|wall street|equities|\bfed\b"),
+    ("Nasdaq-100 (ф'ючерс)", "NQ=F", r"nasdaq|tech stocks|\bai\b|chip"),
+    ("Золото", "GC=F", r"\bgold\b"),
+    ("Нафта WTI", "CL=F", r"\boil\b|crude|opec|brent|\bwti\b"),
+]
 
 
 def log(msg: str):
@@ -125,8 +135,8 @@ def pick_tickers(news: list[dict], earnings: list[str]) -> list[str]:
         if c:
             counts[sym] = c
     picked = []
-    for sym in earnings:  # хто звітує сьогодні — у пріоритеті
-        if sym not in picked:
+    for sym in earnings:  # ШІ-компанії, що звітують сьогодні, — у пріоритеті
+        if sym in WATCH and sym not in picked:
             picked.append(sym)
     for sym, _ in sorted(counts.items(), key=lambda kv: -kv[1]):
         if sym not in picked:
@@ -196,7 +206,7 @@ def analyze(dossiers: list[str], earnings: list[str]) -> str:
     import anthropic
 
     now = datetime.now(ZoneInfo("Europe/Berlin")).strftime("%d.%m.%Y %H:%M")
-    prompt = f"""Ти — досвідчений аналітик фондового ринку США. Зараз {now} (Берлін), скоро відкриття торгів у Нью-Йорку.
+    prompt = f"""Ти — досвідчений аналітик ринку ШІ-компаній США. Зараз {now} (Берлін), скоро відкриття торгів у Нью-Йорку.
 Сьогодні звітують: {", ".join(earnings) or "немає даних"}.
 
 ДАНІ ПО АКЦІЯХ:
@@ -204,7 +214,7 @@ def analyze(dossiers: list[str], earnings: list[str]) -> str:
 
 Напиши повідомлення для Telegram УКРАЇНСЬКОЮ. Формат рівно такий (простий текст з емодзі, без Markdown *, #, _):
 
-📈 Акції в фокусі
+🤖 ШІ-акції в фокусі
 
 Для кожної акції (до 5):
 🔹 ТИКЕР $ціна «зараз» (зміна поза основною сесією ±x%, якщо є); сценарії рахуй від ціни «зараз»
@@ -241,7 +251,7 @@ def run(chat_ids: list[str], news: list[dict] | None = None):
     except Exception as e:  # noqa: BLE001
         log(f"[stocks] earnings: {e}")
     tickers = pick_tickers(news, earnings)
-    if len(tickers) < 3:
+    if len(tickers) < 4:
         tickers += [s for s in fallback_movers(MAX_STOCKS) if s not in tickers][: MAX_STOCKS - len(tickers)]
     log(f"[stocks] обрано: {tickers}")
     if not tickers:
@@ -250,7 +260,89 @@ def run(chat_ids: list[str], news: list[dict] | None = None):
     text = analyze(dossiers, earnings)
     print(text)
     bot.send(text, chat_ids)
-    print("Акції в фокусі надіслано ✅")
+    print("ШІ-акції надіслано ✅")
+
+
+# ---------------------------------------------------------------- прогноз по активах бота
+SESSION_TITLES = {"asia": "азійську сесію", "europe": "європейську сесію", "us": "американську сесію"}
+
+
+def assets_dossier(news: list[dict]) -> str:
+    out = []
+    for name, sym, pat in ASSETS:
+        lines = [f"=== {name} ==="]
+        try:
+            st = price_stats(sym)
+            p = st.get("price_now", st["price"])
+            parts = [f"зараз ${p:,.2f}"]
+            if st["chg_1d"] is not None:
+                parts.append(f"за добу {st['chg_1d']:+.2f}%")
+            if st["chg_5d"] is not None:
+                parts.append(f"5 днів {st['chg_5d']:+.2f}%")
+            if st["sigma"]:
+                parts.append(f"типовий денний рух ±{st['sigma']:.1f}% (1σ за 20 днів)")
+            lines.append("ЦІНА: " + ", ".join(parts))
+        except Exception as e:  # noqa: BLE001
+            log(f"[assets] {name}: {e}")
+        rx = re.compile(pat)
+        heads = [f"- {n['title']}" for n in news if rx.search(f"{n['title']} {n.get('summary', '')}".lower())][:6]
+        if heads:
+            lines.append("НОВИНИ:\n" + "\n".join(heads))
+        out.append("\n".join(lines))
+    return "\n".join(out)
+
+
+def run_assets(chat_ids: list[str], session: str = "", news: list[dict] | None = None):
+    """🎯 Прогноз по активах бота: сценарії руху і що думають інвестори."""
+    import anthropic
+    import bot
+    import extras
+
+    if news is None:
+        news = bot.fetch_news()
+    dossier = assets_dossier(news)
+    context = []
+    for fn in (extras.indicator_lines, extras.investor_data):
+        try:
+            context += fn()
+        except Exception as e:  # noqa: BLE001
+            log(f"[assets] context: {e}")
+    now = datetime.now(ZoneInfo("Europe/Berlin")).strftime("%d.%m.%Y %H:%M")
+    horizon = SESSION_TITLES.get(session, "найближчу добу")
+    prompt = f"""Ти — досвідчений аналітик ринків (крипта, індекси США, сировина). Зараз {now} (Берлін). Горизонт прогнозу — на {horizon} (~8–24 год).
+
+ДАНІ ПО АКТИВАХ:
+{dossier}
+
+НАСТРІЙ І ОЧІКУВАННЯ ІНВЕСТОРІВ:
+{chr(10).join(context) or "(немає даних)"}
+
+Напиши повідомлення для Telegram УКРАЇНСЬКОЮ (простий текст з емодзі, без Markdown *, #, _). Формат:
+
+🎯 Прогноз на {horizon}
+
+Для кожного активу (BTC, ETH, SOL, XRP, S&P 500, Nasdaq-100, Золото, Нафта) — 2 рядки:
+🔸 НАЗВА $ціна — базовий сценарій: ↑/↓/↔ (ймовірніше зростання / падіння / боковик)
+   ↑ до +a% ($X), якщо …; ↓ до −b% ($Y), якщо … · Інвестори: що показують ставки/опціони/індекси страху/прогнози банків з новин (коротко, лише з даних)
+
+💡 Що радять і на що ставлять інвестори: 2–3 пункти — що прогнозують банки й аналітики (з новин), на що ставлять гроші ринки прогнозів, куди тече капітал.
+
+🤔 Думка бота: 2–3 речення власного аналізу — який актив виглядає найсильніше і найслабше зараз і чому, головний ризик.
+
+Правила:
+- Межі руху прив'язуй до «типового денного руху» активу: зазвичай 0,5–1,5σ. Округлюй до 0,5%. Ціни в дужках рахуй від «зараз».
+- Базовий сценарій обирай на основі новин, імпульсу (зміна за добу/5 днів) і настрою інвесторів; якщо сигнали суперечливі — ↔.
+- Факти, цифри й прогнози банків бери ЛИШЕ з наданих даних; нічого не вигадуй.
+- Не пиши «купуйте/продавайте»; пиши «інвестори ставлять на…», «аналітики очікують…», «на мою оцінку…».
+- До 2000 символів.
+- Останній рядок: «Не фінпорада: сценарії — оцінка ймовірних рухів, а не прогноз.»"""
+    msg = anthropic.Anthropic().messages.create(
+        model=MODEL, max_tokens=4000, messages=[{"role": "user", "content": prompt}]
+    )
+    text = "".join(b.text for b in msg.content if b.type == "text").strip()
+    print(text)
+    bot.send(text, chat_ids)
+    print("Прогноз по активах надіслано ✅")
 
 
 if __name__ == "__main__":
