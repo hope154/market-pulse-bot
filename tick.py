@@ -3,7 +3,7 @@
 Кожен запуск сам вирішує, що робити:
 - алерти (різкий рух цін, термінові новини, нагадування про події) — щоразу;
 - огляд ринку — якщо зараз час перед сесією Азії/Європи/США (не більше одного разу на сесію);
-  перед США ще й «📈 Акції в фокусі» (stocks.py);
+  після огляду — «🎯 Прогноз» по активах бота, а перед США ще й «🤖 ШІ-акції в фокусі» (stocks.py);
 - панель з цінами — щогодини + коротка відповідь на неї зі сповіщенням («бот працює»).
 """
 
@@ -70,11 +70,12 @@ def main():
     state = extras.load_state()
     session = (os.environ.get("FORCE_SESSION") or "").strip().lower() or bot.detect_session(now)
     reported = False
-    if session == "stocks":  # ручний запуск лише «Акцій у фокусі»
-        try:
-            stocks.run(bot.resolve_chat_ids())
-        except Exception as e:  # noqa: BLE001
-            failed.append(f"акції: {e}")
+    if session == "stocks":  # ручний запуск лише прогнозів (активи + ШІ-акції)
+        for name, fn in (("прогноз", lambda ids: stocks.run_assets(ids, "")), ("ШІ-акції", stocks.run)):
+            try:
+                fn(bot.resolve_chat_ids())
+            except Exception as e:  # noqa: BLE001
+                failed.append(f"{name}: {e}")
         session = None
     if session:
         key = f"{berlin:%Y-%m-%d}-{session}"
@@ -85,11 +86,15 @@ def main():
                 os.environ["SESSION"] = session
                 bot.main()  # огляд + оновлення панелі
                 reported = True
-                if session == "us":  # перед США — ще й «Акції в фокусі»
+                try:  # після кожного огляду — прогноз по активах бота
+                    stocks.run_assets(bot.resolve_chat_ids(), session)
+                except Exception as e:  # noqa: BLE001
+                    failed.append(f"прогноз: {e}")
+                if session == "us":  # перед США — ще й ШІ-акції
                     try:
                         stocks.run(bot.resolve_chat_ids())
                     except Exception as e:  # noqa: BLE001
-                        failed.append(f"акції: {e}")
+                        failed.append(f"ШІ-акції: {e}")
             except Exception as e:  # noqa: BLE001
                 failed.append(f"огляд {session}: {e}")
         else:
