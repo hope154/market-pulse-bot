@@ -30,9 +30,16 @@ def record(text: str):
     import extras
     import quotes
 
-    found = {}
-    for name, arrow in LINE.findall(text):
-        found.setdefault(name, arrow)  # перша стрілка в рядку активу — базовий сценарій
+    found, conf = {}, {}
+    for m in LINE.finditer(text):
+        name, arrow = m.group(1), m.group(2)
+        if name in found:
+            continue
+        found[name] = arrow  # перша стрілка в рядку активу — базовий сценарій
+        line = text[m.start(): text.find("\n", m.end()) if text.find("\n", m.end()) > 0 else len(text)]
+        c = re.search(r"впевненість:?\s*(висок|середн|низьк)", line, re.I)
+        if c:
+            conf[name] = {"висок": "high", "середн": "mid", "низьк": "low"}[c.group(1).lower()]
     if not found:
         log("[accuracy] у прогнозі не знайдено сценаріїв")
         return
@@ -49,7 +56,7 @@ def record(text: str):
         except Exception as e:  # noqa: BLE001
             log(f"[accuracy] {name}: {e}")
             continue
-        preds.append({"ts": now, "asset": name, "sym": sym, "dir": arrow, "p0": p0, "fc": now})
+        preds.append({"ts": now, "asset": name, "sym": sym, "dir": arrow, "p0": p0, "fc": now, "conf": conf.get(name)})
     del preds[:-400]
     extras.save_state(state)
     print(f"Записано прогнозів для перевірки: {len(found)}")
@@ -95,6 +102,8 @@ def summary(state: dict) -> dict:
         "week": rate(week),
         "month": rate(month),
         "assets": {k: rate(v) for k, v in per.items()},
+        "conf": {c: rate([p for p in month if p.get("conf") == c]) for c in ("high", "mid", "low")
+                 if any(p.get("conf") == c for p in month)},
         "recent": [{k: p[k] for k in ("ts", "asset", "dir", "chg", "hit")} for p in sorted(done, key=lambda x: -x["ts"])[:24]],
         "pending": sum(1 for p in state.get("preds", []) if "hit" not in p),
         "horizon_h": HORIZON_H,
