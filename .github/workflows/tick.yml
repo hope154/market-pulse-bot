@@ -70,6 +70,8 @@ jobs:
   poller:
     runs-on: ubuntu-latest
     timeout-minutes: 65
+    permissions:
+      contents: write  # зашифровані особисті дані в гілці data
     concurrency:
       group: poller
       cancel-in-progress: true
@@ -84,4 +86,5 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: python poller.py
