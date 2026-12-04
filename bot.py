@@ -318,12 +318,18 @@ def build_panel(now_utc: datetime):
     except Exception as e:  # noqa: BLE001
         print(f"[panel] coingecko: {e}", file=sys.stderr)
 
+    # поза основною сесією США індекси стоять на вчорашньому закритті — показуємо ф'ючерси
+    us_open = "США" in open_markets(now_utc)
+    futures = {"^GSPC": "ES=F", "^NDX": "NQ=F"}
     rows = []  # (назва, ціна, зміна %, url)
     for name, src, sym, url in PANEL_ASSETS:
         try:
             if src == "cg":
                 price, chg = cg[sym]["usd"], cg[sym].get("usd_24h_change", 0.0)
             else:
+                if not us_open and sym in futures:
+                    sym = futures[sym]
+                __import__("card").YF[name] = sym  # графік на картці — по тому ж символу
                 price, chg = daily_change_yahoo(sym)
             rows.append((name, price, chg, url))
         except Exception as e:  # noqa: BLE001
@@ -348,7 +354,8 @@ def build_panel(now_utc: datetime):
         *[f"{icon(c)} {n}: {'$' if src_is_usd(n) else ''}{fmt_price(p)}" for n, p, c, _ in rows],
         "",
         f"⚡ Найбільший рух: {mover[0]} {mover[2]:+.2f}%", *__import__("extras").panel_lines(),
-        f"Крипта — за 24 год, акції/товари — від учорашнього закриття. Оновлюється щогодини.",
+        "Крипта — за 24 год, акції/товари — від учорашнього закриття"
+        + ("" if us_open else "; S&P і Nasdaq — ф'ючерси (біржа США закрита)") + ". Оновлюється щогодини.",
     ]
     text = "\n".join(lines)
 
