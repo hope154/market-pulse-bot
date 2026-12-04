@@ -98,8 +98,12 @@ def chat_ids() -> list[str]:
 
 
 def notify(text: str):
-    for cid in chat_ids():
-        tg("sendMessage", chat_id=cid, text=text, disable_web_page_preview=True)
+    """Алерти більше не надсилаються в Telegram — вони зберігаються і показуються на сайті."""
+    state = load_state()
+    alerts = state.setdefault("alerts", [])
+    alerts.insert(0, {"text": text, "ts": int(time.time())})
+    del alerts[40:]
+    save_state(state)
 
 
 def load_state() -> dict:
@@ -551,7 +555,7 @@ def main():
     save_state(state)
     for m in messages:
         notify(m)
-    print(f"Надіслано алертів: {len(messages)}")
+    print(f"Алертів для сайту: {len(messages)}")
 
 
 if __name__ == "__main__":
