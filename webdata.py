@@ -132,6 +132,39 @@ def build(text: str, rows, now_utc: datetime | None = None):
         txt = design.strip_emoji(a.get("text", ""))
         alerts.append({**a, "text": txt, "text_en": design.translate(txt, state)})
 
+    cal = calendar(state)
+    reactions, regime = {}, []
+    try:
+        import insights
+
+        insights.learn_dates(state)
+        groups = []
+        for e in cal["events"]:  # спершу групи подій цього тижня
+            g = insights.EVENT_GROUP.get(e["title_en"])
+            if g and g not in groups:
+                groups.append(g)
+        groups += [g for g in insights.GROUP_DESC if g not in groups]
+        seeded = 0
+        for g in groups:
+            rec = state.get("evdates", {}).get(g)
+            if not rec or time.time() - rec.get("seeded", 0) > 45 * 86400:
+                if seeded >= 3:  # не більше 3 нових пошуків дат за один запуск
+                    continue
+                seeded += 1
+            r = insights.event_reactions(state, g)
+            if r:
+                reactions[g] = {k: {kk: round(vv, 3) if isinstance(vv, float) else vv for kk, vv in v.items()} for k, v in r.items()}
+        for e in cal["events"]:
+            g = insights.EVENT_GROUP.get(e["title_en"])
+            if g in reactions:
+                e["group"] = g
+                e["react_uk"] = [insights.reaction_line(sym, r, "uk") for sym, r in reactions[g].items()]
+                e["react_en"] = [insights.reaction_line(sym, r, "en") for sym, r in reactions[g].items()]
+                e["react_n"] = max(r["n"] for r in reactions[g].values())
+        regime = insights.regime()
+    except Exception as e:  # noqa: BLE001
+        print(f"[site] insights: {e}", file=sys.stderr)
+
     data = {
         "updated": int(time.time()),
         "updated_str": f"{berlin:%d.%m.%Y %H:%M}",
@@ -145,7 +178,10 @@ def build(text: str, rows, now_utc: datetime | None = None):
         "indicators_en": ind_en,
         "latest": latest,
         "alerts": alerts,
-        "calendar": calendar(state),
+        "calendar": cal,
+        "reactions": reactions,
+        "evdates": {g: v.get("dates", []) for g, v in state.get("evdates", {}).items()},
+        "regime": regime,
         "accuracy": accuracy.summary(state),
     }
     extras.save_state(state)  # кеш перекладів і календаря
@@ -159,7 +195,7 @@ def build(text: str, rows, now_utc: datetime | None = None):
     except Exception as e:  # noqa: BLE001
         print(f"[site] title: {e}", file=sys.stderr)
     print(f"Сайт зібрано: {len(rows)} активів, огляди: {list(latest)}, алертів: {len(alerts)}, "
-          f"подій: {len(data['calendar']['events'])}, перевірено прогнозів: {data['accuracy']['month']['total']}")
+          f"подій: {len(data['calendar']['events'])}, реакцій: {len(reactions)}, кореляцій: {len(regime)}, перевірено прогнозів: {data['accuracy']['month']['total']}")
 
 
 if __name__ == "__main__":  # окремий запуск: python webdata.py
