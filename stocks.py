@@ -233,7 +233,7 @@ def analyze(dossiers: list[str], earnings: list[str]) -> str:
 - До 1800 символів.
 - Останній рядок: «Не фінпорада: сценарії — оцінка ймовірних рухів, а не прогноз.»"""
     msg = anthropic.Anthropic().messages.create(
-        model=MODEL, max_tokens=4000, messages=[{"role": "user", "content": prompt}]
+        model=MODEL, max_tokens=8000, messages=[{"role": "user", "content": prompt}]
     )
     return "".join(b.text for b in msg.content if b.type == "text").strip()
 
@@ -340,7 +340,7 @@ def run_assets(chat_ids: list[str], session: str = "", news: list[dict] | None =
     text = ""
     for attempt in range(3):  # якщо відповідь обірвалася — перепитати
         msg = anthropic.Anthropic().messages.create(
-            model=MODEL, max_tokens=4000, messages=[{"role": "user", "content": prompt}]
+            model=MODEL, max_tokens=8000, messages=[{"role": "user", "content": prompt}]
         )
         text = "".join(b.text for b in msg.content if b.type == "text").strip()
         log(f"[assets] спроба {attempt + 1}: stop={msg.stop_reason}, {len(text)} символів")
