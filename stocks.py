@@ -336,10 +336,15 @@ def run_assets(chat_ids: list[str], session: str = "", news: list[dict] | None =
 - Не пиши «купуйте/продавайте»; пиши «інвестори ставлять на…», «аналітики очікують…», «на мою оцінку…».
 - До 2000 символів.
 - Останній рядок: «Не фінпорада: сценарії — оцінка ймовірних рухів, а не прогноз.»"""
-    msg = anthropic.Anthropic().messages.create(
-        model=MODEL, max_tokens=4000, messages=[{"role": "user", "content": prompt}]
-    )
-    text = "".join(b.text for b in msg.content if b.type == "text").strip()
+    text = ""
+    for attempt in range(3):  # якщо відповідь обірвалася — перепитати
+        msg = anthropic.Anthropic().messages.create(
+            model=MODEL, max_tokens=4000, messages=[{"role": "user", "content": prompt}]
+        )
+        text = "".join(b.text for b in msg.content if b.type == "text").strip()
+        log(f"[assets] спроба {attempt + 1}: stop={msg.stop_reason}, {len(text)} символів")
+        if msg.stop_reason == "end_turn" and len(text) > 800 and text.count("🔸") >= 6:
+            break
     print(text)
     __import__("design").send_html(text, chat_ids, "forecast")
     print("Прогноз по активах надіслано ✅")
