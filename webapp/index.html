@@ -101,6 +101,7 @@ window.addEventListener('unhandledrejection', function (e) { var v = document.ge
 window.onerror = function (msg) { var v = document.getElementById('view'); if (v && !v.getAttribute('data-ok')) v.innerHTML = '<div class="empty">Не вдалося показати дані: ' + msg + '</div>'; };
 </script>
 <script>
+(function () {
 const tg = window.Telegram && Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#fafaf8'); tg.setBackgroundColor('#fafaf8'); } catch (e) {} }
 
@@ -159,12 +160,12 @@ function spark(pts) {
     <circle cx="${ex}" cy="${ey}" r="2.6" fill="#fafaf8" stroke="#0a0a0a" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
-function head(title, note) { return `<div class="sec-h"><h2>${esc(title)}</h2><span>${esc(note || '')}</span></div>`; }
+function secHead(title, note) { return `<div class="sec-h"><h2>${esc(title)}</h2><span>${esc(note || '')}</span></div>`; }
 
 function market() {
   if (!DATA.assets || !DATA.assets.length) return '<div class="empty">Немає даних</div>';
   const note = DATA.futures ? 'S&P і Nasdaq — ф’ючерси' : 'Крипта — 24 год';
-  return head('Ринок', note) + '<div class="grid">' + DATA.assets.map((a, i) => {
+  return secHead('Ринок', note) + '<div class="grid">' + DATA.assets.map((a, i) => {
     const c = dir(a.chg);
     return `<a class="tile" href="${esc(a.url)}" data-url="${esc(a.url)}">
       <div class="n"><i>${String(i + 1).padStart(2, '0')}</i>${esc(a.name)}${a.live ? '<span class="live">LIVE</span>' : ''}</div>
@@ -188,7 +189,7 @@ function mood() {
       <div class="bar"><i style="width:${pos}%"></i></div><div class="scale"><span>${sc[0]}</span><span>${sc[1]}</span></div></div>`;
   }).join('');
   const rest = L.filter(l => !/Страх\/жадібність|VIX/.test(l));
-  return head('Настрій', 'Індекси страху й очікування інвесторів')
+  return secHead('Настрій', 'Індекси страху й очікування інвесторів')
     + `<div class="box">${gauges || '<div class="empty">Немає даних</div>'}</div>`
     + `<div class="box">${rest.map(l => `<div class="ind">${esc(l)}</div>`).join('') || '<div class="empty">Немає даних</div>'}</div>`;
 }
@@ -209,14 +210,14 @@ function fmtText(text) {
 
 function textBlock(kind) {
   const it = (DATA.latest || {})[kind];
-  if (!it) return head(TITLES[kind]) + '<div class="empty">Ще немає. Огляди й прогнози з’являються перед сесіями: Азія ~01:00, Європа ~08:30, США ~14:30 (Берлін).</div>';
-  return head(TITLES[kind], when(it.ts) + ' Берлін') + `<div class="box txt">${fmtText(it.text)}</div>`;
+  if (!it) return secHead(TITLES[kind]) + '<div class="empty">Ще немає. Огляди й прогнози з’являються перед сесіями: Азія ~01:00, Європа ~08:30, США ~14:30 (Берлін).</div>';
+  return secHead(TITLES[kind], when(it.ts) + ' Берлін') + `<div class="box txt">${fmtText(it.text)}</div>`;
 }
 
 function alerts() {
   const A = DATA.alerts || [];
-  if (!A.length) return head('Алерти') + '<div class="empty">Поки тихо. Тут з’являються різкі рухи цін, термінові новини й нагадування про події.</div>';
-  return head('Алерти', 'Останні ' + A.length) + A.map(a => {
+  if (!A.length) return secHead('Алерти') + '<div class="empty">Поки тихо. Тут з’являються різкі рухи цін, термінові новини й нагадування про події.</div>';
+  return secHead('Алерти', 'Останні ' + A.length) + A.map(a => {
     const x = esc(a.text).replace(/(https?:\/\/\S+)/g, '<a href="$1" data-url="$1">$1</a>');
     return `<div class="alert"><div class="w">${when(a.ts)} Берлін</div><div class="x">${x}</div></div>`;
   }).join('');
@@ -275,6 +276,7 @@ async function load() {
   liveCrypto();
 }
 load();
+})();
 </script>
 </body>
 </html>
