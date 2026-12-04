@@ -577,7 +577,7 @@ def check_moves():
     """Різкий рух активу зі списку/портфеля -> коротке пояснення причини (раз на кожен новий поріг за день)."""
     today = f"{datetime.now(BERLIN):%Y-%m-%d}"
     for cid, u in list(store.data.items()):
-        if not u.get("moves", True) or not u.get("lang"):
+        if not u.get("moves", True) or not u.get("lang") or u.get("off"):
             continue
         mv = u.setdefault("mv", {})
         for sym in my_syms(cid):
@@ -599,6 +599,10 @@ def check_moves():
                 mv[sym] = [today, b]
                 store.touch()
             except Exception as e:  # noqa: BLE001
+                if "blocked" in str(e) or "deactivated" in str(e) or "chat not found" in str(e):
+                    u["off"] = True  # бот заблокований — більше не пишемо, поки людина не напише сама
+                    store.touch()
+                    break
                 design.log(f"[poller] move send: {str(e)[:80]}")
 
 
@@ -608,7 +612,7 @@ def check_digest():
         return
     today = f"{now:%Y-%m-%d}"
     for cid, u in list(store.data.items()):
-        if not u.get("digest", True) or not u.get("lang") or u.get("dg") == today:
+        if not u.get("digest", True) or not u.get("lang") or u.get("dg") == today or u.get("off"):
             continue
         try:
             text = insights.digest(watch(cid), lang_of(cid), holdings_of(cid))
@@ -649,6 +653,8 @@ COMMANDS = {
 
 def on_message(msg):
     cid = msg["chat"]["id"]
+    if store.user(cid).pop("off", None):  # знову пише — значить розблокував
+        store.touch()
     if "lang" not in store.user(cid):  # перша взаємодія — мова з налаштувань Telegram
         code = ((msg.get("from") or {}).get("language_code") or "uk")[:2]
         store.user(cid)["lang"] = "uk" if code in ("uk", "ru", "be") else "en"
