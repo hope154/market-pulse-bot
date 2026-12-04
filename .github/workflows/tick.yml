@@ -1,22 +1,29 @@
 name: Tick
 
 # Запускається ззовні (cron-job.org) щогодини о :30 за Берліном.
+# tick   — огляди, прогнози, алерти, панель-картка, дані для Mini App;
+# pages  — публікує Mini App (GitHub Pages);
+# poller — ~58 хв відповідає на команди й кнопки (наступний запуск його змінює).
 on:
   workflow_dispatch:
     inputs:
       session:
-        description: "Примусово надіслати огляд (asia / europe / us). Порожньо = автоматично"
+        description: "Примусово: asia / europe / us (огляд) або stocks (лише прогнози). Порожньо = автоматично"
         required: false
         default: ""
 
-concurrency:
-  group: tick
-  cancel-in-progress: false
+permissions:
+  contents: read
+  pages: write
+  id-token: write
 
 jobs:
   tick:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
+    concurrency:
+      group: tick
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,17 +34,54 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: state.json
-          key: alerts-state-${{ github.run_id }}
+          key: alerts-state-${ github.run_id }}
           restore-keys: alerts-state-
       - name: Тік
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          FORCE_SESSION: ${{ inputs.session }}
+          TELEGRAM_BOT_TOKEN: ${ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${ secrets.TELEGRAM_CHAT_ID }}
+          ANTHROPIC_API_KEY: ${ secrets.ANTHROPIC_API_KEY }}
+          FORCE_SESSION: ${ inputs.session }}
         run: python tick.py
       - uses: actions/cache/save@v4
         if: always()
         with:
           path: state.json
-          key: alerts-state-${{ github.run_id }}
+          key: alerts-state-${ github.run_id }}
+      - name: Сайт для Mini App
+        if: always()
+        run: test -f _site/data.json || (mkdir -p _site && cp -r webapp/* _site/)
+      - uses: actions/upload-pages-artifact@v3
+        if: always()
+        with:
+          path: _site
+
+  pages:
+    needs: tick
+    if: ${ !cancelled() }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  poller:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    concurrency:
+      group: poller
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Команди й кнопки
+        env:
+          TELEGRAM_BOT_TOKEN: ${ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${ secrets.TELEGRAM_CHAT_ID }}
+        run: python poller.py
