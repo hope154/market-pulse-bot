@@ -28,7 +28,7 @@ def heartbeat(chat_ids: list[str], berlin: datetime, text: str, markup: dict):
     pick = [b for b in buttons if any(k in b for k in ("BTC", "ETH", "S&P 500", "Nasdaq"))]
     fng = re.search(r"Страх/жадібність, крипта: (\d+)/100 — ([^\n(]+)", text)
     vix = re.search(r"VIX \(індекс страху S&P\): ([\d.]+)", text)
-    lines = [f"🔄 Оновлено {berlin:%H:%M} — бот працює ✅", " · ".join(pick)]
+    lines = [f"Оновлено {berlin:%H:%M} — бот працює", " · ".join(design.strip_emoji(p) for p in pick)]
     extra = []
     if fng:
         extra.append(f"Страх крипта {fng.group(1)} ({fng.group(2).strip()})")
