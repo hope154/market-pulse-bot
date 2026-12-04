@@ -91,6 +91,8 @@
   .rec { display: grid; grid-template-columns: 84px 1fr 34px 64px 30px; gap: 6px; padding: 7px 0; border-bottom: 1px solid var(--light); font-size: 12.5px; }
   .rec .ok { font-weight: 900; text-align: right; }
   .note { font-size: 11.5px; color: var(--mid); margin-top: 8px; }
+  .rx { margin-top: 6px; padding: 6px 8px; border-left: 3px solid var(--ink); font-size: 12px; }
+  .rx .rh { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 2px; }
   @media (max-width: 460px) { .top { grid-template-columns: auto auto; } .top .mid { display: none; } }
 </style>
 </head>
@@ -146,6 +148,10 @@ const I18N = {
     days: ['НД', 'ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ'], calNote: 'Лише найважливіші події США. Час — Берлін.',
     lessonsT: 'Уроки з помилок', reviewT: 'Розбір помилок', lessonsNote: 'Бот сам розбирає свої промахи й враховує ці правила в наступних прогнозах. Лише для статистики, не для торгівлі.',
     names: {},
+    reactT: 'Як зазвичай реагують', reactN: 'подій', reactNote: '«±» — середній рух у день останніх таких подій; поруч — звичайний день. Статистика, не прогноз.',
+    regimeT: 'Що рухається разом · 30 днів', regimeNote: 'Кореляція: +1 — завжди разом, 0 — незалежно, −1 — навпаки. Показує, що зараз рухає ринок.',
+    confT: 'Точність за впевненістю', confNote: 'Якщо впевнені прогнози влучають частіше — бот добре оцінює власну впевненість.',
+    conf: { high: 'Висока', mid: 'Середня', low: 'Низька' },
   },
   en: {
     tag: 'Prices · Reviews · Forecasts · Calendar', foot: 'Not financial advice · Data: Yahoo, CoinGecko, CNN, Alternative.me, Polymarket, Deribit, ForexFactory, Nasdaq',
@@ -164,6 +170,10 @@ const I18N = {
     days: ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'], calNote: 'Only the most important US events. Times in Berlin.',
     lessonsT: 'Lessons from mistakes', reviewT: 'Mistake review', lessonsNote: 'The bot reviews its own misses and applies these rules to the next forecasts. For statistics only, not for trading.',
     names: { 'Золото': 'Gold', 'Нафта': 'Oil' },
+    reactT: 'Typical reaction', reactN: 'events', reactNote: '“±” is the average move on the day of recent such events; next to it — a normal day. Statistics, not a forecast.',
+    regimeT: 'What moves together · 30 days', regimeNote: 'Correlation: +1 always together, 0 independent, −1 opposite. Shows what is driving the market now.',
+    confT: 'Accuracy by confidence', confNote: 'If confident forecasts hit more often, the bot judges its own confidence well.',
+    conf: { high: 'High', mid: 'Medium', low: 'Low' },
     mood: { 'екстремальний страх': 'extreme fear', 'страх': 'fear', 'нейтрально': 'neutral', 'жадібність': 'greed', 'екстремальна жадібність': 'extreme greed',
             'спокій': 'calm', 'норма': 'normal', 'підвищена тривога': 'elevated', 'паніка': 'panic' },
     markets: { 'Азія': 'Asia', 'Європа': 'Europe', 'США': 'US' },
@@ -277,7 +287,9 @@ function mood() {
   }).join('');
   return secHead('mood', L().moodNote)
     + `<div class="box">${gauges || `<div class="empty">${L().none}</div>`}</div>`
-    + `<div class="box">${rest.map(l => `<div class="ind">${esc(l)}</div>`).join('') || `<div class="empty">${L().none}</div>`}</div>`;
+    + `<div class="box">${rest.map(l => `<div class="ind">${esc(l)}</div>`).join('') || `<div class="empty">${L().none}</div>`}</div>`
+    + ((DATA.regime || []).length ? `<div class="box"><div class="t" style="font-weight:800;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px">${L().regimeT}</div>`
+      + DATA.regime.map(r => `<div class="ind">${esc(r[LANG] || r.uk)}</div>`).join('') + `<div class="note">${esc(L().regimeNote)}</div></div>` : '');
 }
 
 function fmtText(text) {
@@ -316,6 +328,10 @@ function accuracy() {
       + `<div class="txt">${esc(LANG === 'en' && r.text_en ? r.text_en : r.text)}</div></div>`;
   });
   if (!A.month.total) return out + `<div class="empty">${L().accNone}</div>` + learn + `<div class="note">${esc(L().accRule)}</div>`;
+  const cf = Object.entries(A.conf || {}).filter(([, r]) => r.total);
+  if (cf.length) out += `<div class="box"><div class="t" style="font-weight:800;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px">${L().confT}</div>`
+    + cf.map(([k, r]) => `<div class="arow"><b>${esc(L().conf[k] || k)}</b><div class="bar"><i style="width:${r.hits / r.total * 100}%"></i></div><span>${pct(r)} · ${r.hits}/${r.total}</span></div>`).join('')
+    + `<div class="note">${esc(L().confNote)}</div></div>`;
   const per = Object.entries(A.assets || {});
   out += `<div class="box"><div class="t" style="font-weight:800;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px">${L().perAsset}</div>`
     + per.map(([k, r]) => `<div class="arow"><b>${esc(nm(k))}</b><div class="bar"><i style="width:${r.total ? r.hits / r.total * 100 : 0}%"></i></div><span>${pct(r)} · ${r.hits}/${r.total}</span></div>`).join('') + '</div>';
@@ -330,6 +346,7 @@ function calendarView() {
   let out = secHead('calendar', L().calNote);
   if (!ev.length) out += `<div class="empty">${L().noEvents}</div>`;
   let lastDay = '';
+  const shownGroups = new Set();
   const now = Date.now() / 1000;
   ev.forEach(e => {
     const d = new Date(e.ts * 1000);
@@ -340,12 +357,19 @@ function calendarView() {
     if (dayKey !== lastDay) { out += `<div class="day">${L().days[wd < 0 ? 0 : wd]} ${dayKey}</div>`; lastDay = dayKey; }
     const fc = [e.forecast ? L().forecastF + ' ' + e.forecast : '', e.previous ? L().prev + ' ' + e.previous : ''].filter(Boolean).join(' · ');
     const why = LANG === 'en' ? e.why_en : e.why_uk;
+    let react = '';
+    const rl = (LANG === 'en' ? e.react_en : e.react_uk) || [];
+    if (rl.length && !shownGroups.has(e.group)) {
+      shownGroups.add(e.group);
+      react = `<div class="rx"><div class="rh">${esc(L().reactT)} · ${e.react_n} ${esc(L().reactN)}</div>${rl.map(x => `<div>${esc(x)}</div>`).join('')}</div>`;
+    }
     out += `<div class="ev ${e.ts < now - 1800 ? 'past' : ''}"><div class="tm">${get('hour')}:${get('minute')}</div><div>
-      <div class="ti">${esc(LANG === 'en' ? e.title_en : e.title_uk)}</div>${fc ? `<div class="fc">${esc(fc)}</div>` : ''}${why ? `<div class="wy">${esc(why)}</div>` : ''}</div></div>`;
+      <div class="ti">${esc(LANG === 'en' ? e.title_en : e.title_uk)}</div>${fc ? `<div class="fc">${esc(fc)}</div>` : ''}${why ? `<div class="wy">${esc(why)}</div>` : ''}${react}</div></div>`;
   });
   (C.earnings || []).forEach(g => {
     out += `<div class="day">${L().earnings} · ${esc(g.date)}</div>` + (LANG === 'en' ? g.items_en : g.items_uk).map(s => `<div class="ind">${esc(s)}</div>`).join('');
   });
+  if (ev.some(e => e.react_uk)) out += `<div class="note">${esc(L().reactNote)}</div>`;
   return out;
 }
 
