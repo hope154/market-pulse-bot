@@ -188,7 +188,7 @@ def analyze(session_key: str, news: list[dict], quotes: list[str], crypto: list[
     client = anthropic.Anthropic()
     msg = client.messages.create(
         model=MODEL,
-        max_tokens=4000,
+        max_tokens=8000,
         messages=[{"role": "user", "content": prompt}],
     )
     body = "".join(b.text for b in msg.content if b.type == "text").strip()
