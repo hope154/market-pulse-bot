@@ -259,7 +259,7 @@ def run(chat_ids: list[str], news: list[dict] | None = None):
     dossiers = [build_dossier(s, news) for s in tickers]
     text = analyze(dossiers, earnings)
     print(text)
-    bot.send(text, chat_ids)
+    __import__("design").send_html(text, chat_ids, "ai")
     print("ШІ-акції надіслано ✅")
 
 
@@ -341,7 +341,7 @@ def run_assets(chat_ids: list[str], session: str = "", news: list[dict] | None =
     )
     text = "".join(b.text for b in msg.content if b.type == "text").strip()
     print(text)
-    bot.send(text, chat_ids)
+    __import__("design").send_html(text, chat_ids, "forecast")
     print("Прогноз по активах надіслано ✅")
 
 
