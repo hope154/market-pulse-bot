@@ -97,6 +97,7 @@
   <div class="foot"><div class="stars" id="stars"></div><div>Не фінпорада · Дані: Yahoo, CoinGecko, CNN, Alternative.me, Polymarket, Deribit</div><div id="bc"></div></div>
 </div>
 <script>
+window.addEventListener('unhandledrejection', function (e) { var v = document.getElementById('view'); if (v) v.innerHTML = '<div class="empty">Помилка: ' + (e.reason && e.reason.message ? e.reason.message : e.reason) + '</div>'; });
 window.onerror = function (msg) { var v = document.getElementById('view'); if (v && !v.getAttribute('data-ok')) v.innerHTML = '<div class="empty">Не вдалося показати дані: ' + msg + '</div>'; };
 </script>
 <script>
@@ -224,7 +225,12 @@ function alerts() {
 function render() {
   const v = document.getElementById('view');
   v.setAttribute('data-ok', '1');
-  v.innerHTML = TAB === 'market' ? market() : TAB === 'mood' ? mood() : TAB === 'alerts' ? alerts() : textBlock(TAB);
+  try {
+    v.innerHTML = TAB === 'market' ? market() : TAB === 'mood' ? mood() : TAB === 'alerts' ? alerts() : textBlock(TAB);
+  } catch (e) {
+    v.innerHTML = '<div class="empty">Помилка показу: ' + esc(e && e.message ? e.message : e) + '</div>';
+    return;
+  }
   v.querySelectorAll('[data-url]').forEach(a => a.addEventListener('click', e => {
     if (tg && tg.openLink) { e.preventDefault(); tg.openLink(a.dataset.url); }
   }));
