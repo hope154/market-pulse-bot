@@ -12,9 +12,9 @@ from zoneinfo import ZoneInfo
 
 import requests
 
-APP_URL = "https://hope154.github.io/market-pulse-bot/"
+APP_URL = "https://hope154.github.io/market-pulse-bot/?v=3"
 BERLIN = ZoneInfo("Europe/Berlin")
-PROFILE_V = 2
+PROFILE_V = 3
 
 EMOJI = re.compile(
     "[\U0001F000-\U0001FAFF\U0001F1E6-\U0001F1FF☀-➿⬀-⯿⌀-⏿"
