@@ -1,6 +1,7 @@
 """Збирає сайт (GitHub Pages): webapp/ + data.json + хромований заголовок title.png.
 
-Запускається в кінці кожного тіку; workflow публікує папку _site на GitHub Pages.
+data.json: ціни, індикатори, огляди/прогнози (укр + англ), алерти, календар подій тижня,
+точність прогнозів. Запускається в кінці кожного тіку.
 """
 
 import json
@@ -8,10 +9,47 @@ import os
 import shutil
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 OUT = "_site"
+BERLIN = ZoneInfo("Europe/Berlin")
+
+# чому подія важлива (ключ — англійська назва з ForexFactory)
+WHY = {
+    "CPI m/m": ("Головний показник інфляції. Вища за прогноз — ФРС довше тримає високі ставки, тиск на акції й крипту.",
+                "Main inflation gauge. Hotter than expected means the Fed keeps rates high longer, pressure on stocks and crypto."),
+    "CPI y/y": ("Річна інфляція. Від неї залежать очікування щодо ставки ФРС.",
+                "Annual inflation. Drives expectations for the Fed rate path."),
+    "Core CPI m/m": ("Інфляція без їжі й енергії — ФРС дивиться саме на неї.",
+                     "Inflation excluding food and energy — the measure the Fed watches most."),
+    "PPI m/m": ("Ціни виробників — ранній сигнал майбутньої інфляції.", "Producer prices — an early signal for future inflation."),
+    "Core PPI m/m": ("Базові ціни виробників без їжі й енергії.", "Core producer prices excluding food and energy."),
+    "Core PCE Price Index m/m": ("Улюблений показник інфляції ФРС.", "The Fed's preferred inflation measure."),
+    "Non-Farm Employment Change": ("Нові робочі місця в США. Сильні дані — менше шансів на зниження ставки; найбільший рух ринку місяця.",
+                                   "US jobs added. Strong data means fewer rate cuts; often the biggest market mover of the month."),
+    "ADP Non-Farm Employment Change": ("Приватна оцінка зайнятості за 2 дні до NFP.", "Private payrolls estimate two days before NFP."),
+    "Unemployment Rate": ("Безробіття. Зростання — сигнал охолодження економіки й можливого зниження ставки.",
+                          "Unemployment. A rise signals a cooling economy and possible rate cuts."),
+    "Unemployment Claims": ("Щотижневі заявки на допомогу — швидкий індикатор ринку праці.",
+                            "Weekly jobless claims — a fast labor-market indicator."),
+    "JOLTS Job Openings": ("Кількість вакансій — наскільки гарячий ринок праці.", "Job openings — how hot the labor market is."),
+    "Federal Funds Rate": ("Рішення ФРС щодо ставки — головна подія для всіх ринків.",
+                           "Fed rate decision — the key event for all markets."),
+    "FOMC Statement": ("Заява ФРС: натяки на майбутні кроки зі ставкою.", "Fed statement: hints about future rate moves."),
+    "FOMC Press Conference": ("Пресконференція голови ФРС — часто сильніше рухає ринок, ніж саме рішення.",
+                              "Fed chair press conference — often moves markets more than the decision itself."),
+    "FOMC Meeting Minutes": ("Протокол минулого засідання ФРС: як голосували й що обговорювали.",
+                             "Minutes of the last Fed meeting: how members voted and what they discussed."),
+    "Fed Chair Powell Speaks": ("Виступ голови ФРС: будь-який натяк на ставку рухає ринок.",
+                                "Fed chair speech: any hint about rates moves markets."),
+    "Advance GDP q/q": ("Перша оцінка зростання економіки США за квартал.", "First estimate of US quarterly economic growth."),
+    "Prelim GDP q/q": ("Уточнена оцінка ВВП США.", "Revised estimate of US GDP."),
+    "Retail Sales m/m": ("Витрати споживачів — 70% економіки США.", "Consumer spending — about 70% of the US economy."),
+    "Core Retail Sales m/m": ("Роздрібні продажі без авто.", "Retail sales excluding autos."),
+    "ISM Manufacturing PMI": ("Настрій у промисловості. Нижче 50 — спад.", "Manufacturing sentiment. Below 50 means contraction."),
+    "ISM Services PMI": ("Настрій у сфері послуг — найбільшій частині економіки.", "Services sentiment — the largest part of the economy."),
+}
 
 
 def indicators_from(text: str) -> list[str]:
@@ -27,30 +65,90 @@ def indicators_from(text: str) -> list[str]:
     return lines
 
 
+def calendar(state: dict) -> dict:
+    import extras
+
+    out = {"events": [], "earnings": []}
+    try:
+        extras.fetch_events(state)  # оновлює кеш state["cal"]
+        for e in state.get("cal") or []:
+            if e.get("country") != "USD" or e.get("impact") != "High":
+                continue
+            try:
+                dt = datetime.fromisoformat(e["date"])
+            except Exception:  # noqa: BLE001
+                continue
+            title = e.get("title", "")
+            why = WHY.get(title, ("", ""))
+            out["events"].append({
+                "ts": int(dt.timestamp()), "title_en": title, "title_uk": extras.EVENT_NAMES.get(title, title),
+                "forecast": e.get("forecast") or "", "previous": e.get("previous") or "",
+                "why_uk": why[0], "why_en": why[1],
+            })
+        out["events"].sort(key=lambda x: x["ts"])
+    except Exception as ex:  # noqa: BLE001
+        print(f"[site] calendar: {ex}", file=sys.stderr)
+    try:
+        ny = datetime.now(timezone.utc).astimezone(ZoneInfo("America/New_York"))
+        for day in (ny, ny + timedelta(days=1 if ny.weekday() < 4 else 7 - ny.weekday())):
+            items = extras.fetch_earnings(day)
+            if items:
+                out["earnings"].append({"date": f"{day:%d.%m}", "items_uk": items,
+                                        "items_en": [s.replace("до відкриття", "before open").replace("після закриття", "after close")
+                                                     for s in items]})
+    except Exception as ex:  # noqa: BLE001
+        print(f"[site] earnings: {ex}", file=sys.stderr)
+    return out
+
+
 def build(text: str, rows, now_utc: datetime | None = None):
+    import accuracy
     import bot
     import card
     import design
     import extras
 
+    try:
+        accuracy.evaluate()
+        accuracy.review()
+    except Exception as e:  # noqa: BLE001
+        print(f"[site] accuracy: {e}", file=sys.stderr)
+
     now_utc = now_utc or datetime.now(timezone.utc)
-    berlin = now_utc.astimezone(ZoneInfo("Europe/Berlin"))
+    berlin = now_utc.astimezone(BERLIN)
     markets = bot.open_markets(now_utc)
-    us_open = "США" in markets
     state = extras.load_state()
+
+    ind = [design.strip_emoji(l) for l in indicators_from(text)]
+    ind_en = design.translate("\n".join(ind), state).split("\n") if ind else []
+    if len(ind_en) != len(ind):
+        ind_en = []
+    latest = {}
+    for k, v in state.get("latest", {}).items():
+        txt = design.strip_emoji(v.get("text", ""))
+        latest[k] = {**v, "text": txt, "text_en": v.get("text_en") or design.translate(txt, state)}
+    alerts = []
+    for a in state.get("alerts", [])[:40]:
+        txt = design.strip_emoji(a.get("text", ""))
+        alerts.append({**a, "text": txt, "text_en": design.translate(txt, state)})
+
     data = {
         "updated": int(time.time()),
         "updated_str": f"{berlin:%d.%m.%Y %H:%M}",
         "markets": markets,
-        "futures": not us_open,
+        "futures": "США" not in markets,
         "assets": [
             {"name": n, "price": p, "chg": round(c, 3), "url": u, "spark": [round(x, 6) for x in card.spark(n)]}
             for n, p, c, u in rows
         ],
-        "indicators": [design.strip_emoji(l) for l in indicators_from(text)],
-        "latest": {k: {**v, "text": design.strip_emoji(v.get("text", ""))} for k, v in state.get("latest", {}).items()},
-        "alerts": [{**a, "text": design.strip_emoji(a.get("text", ""))} for a in state.get("alerts", [])][:40],
+        "indicators": ind,
+        "indicators_en": ind_en,
+        "latest": latest,
+        "alerts": alerts,
+        "calendar": calendar(state),
+        "accuracy": accuracy.summary(state),
     }
+    extras.save_state(state)  # кеш перекладів і календаря
     if os.path.exists(OUT):
         shutil.rmtree(OUT)
     shutil.copytree("webapp", OUT)
@@ -60,7 +158,8 @@ def build(text: str, rows, now_utc: datetime | None = None):
         card.title_png(os.path.join(OUT, "title.png"))
     except Exception as e:  # noqa: BLE001
         print(f"[site] title: {e}", file=sys.stderr)
-    print(f"Сайт зібрано: {len(rows)} активів, огляди: {list(data['latest'])}, алертів: {len(data['alerts'])}")
+    print(f"Сайт зібрано: {len(rows)} активів, огляди: {list(latest)}, алертів: {len(alerts)}, "
+          f"подій: {len(data['calendar']['events'])}, перевірено прогнозів: {data['accuracy']['month']['total']}")
 
 
 if __name__ == "__main__":  # окремий запуск: python webdata.py
