@@ -200,7 +200,7 @@ def tile(img, box, idx, name, price, chg, pts):
     d = ImageDraw.Draw(img)
     x0, y0, x1, y1 = box
     d.rectangle(box, outline=INK, width=2)
-    usd = name not in ("S&P 500", "Nasdaq-100")
+    usd = name not in ("S&P 500", "Nasdaq-100", "Dow", "DXY", "VIX")
     d.text((x0 + 20, y0 + 16), f"{idx:02d}", font=font(15), fill=MID)
     d.text((x0 + 54, y0 + 14), name.upper(), font=font(19, True), fill=INK)
     d.text((x0 + 20, y0 + 48), ("$" if usd else "") + fmt_price(price), font=font(40, True), fill=INK)
@@ -218,7 +218,7 @@ def tile(img, box, idx, name, price, chg, pts):
     sparkline(img, (x0 + 290, y0 + 26, x1 - 22, y1 - 22), pts)
 
 
-def gauge(d, box, title, value, lo, hi, label, invert=False):
+def gauge(d, box, title, value, lo, hi, label, invert=False, lang="uk"):
     x0, y0, x1, _ = box
     d.text((x0, y0), title.upper(), font=font(15, True), fill=INK)
     vt = f"{value:.0f}" if hi > 60 else f"{value:.1f}"
@@ -231,12 +231,29 @@ def gauge(d, box, title, value, lo, hi, label, invert=False):
     for k in range(1, 10):  # поділки
         xx = x0 + (x1 - x0) * k / 10
         d.line((xx, by + 14, xx, by + 20), fill=INK, width=1)
-    d.text((x0, by + 22), "СТРАХ" if not invert else "СПОКІЙ", font=font(12), fill=MID)
-    rt = "ЖАДІБНІСТЬ" if not invert else "ПАНІКА"
+    lt, rt = SCALE[lang][1 if invert else 0]
+    d.text((x0, by + 22), lt, font=font(12), fill=MID)
     d.text((x1 - d.textlength(rt, font=font(12)), by + 22), rt, font=font(12), fill=MID)
 
 
-def render(rows, gauges, subtitle: str, status: str = "") -> bytes:
+SCALE = {"uk": (("СТРАХ", "ЖАДІБНІСТЬ"), ("СПОКІЙ", "ПАНІКА")), "en": (("FEAR", "GREED"), ("CALM", "PANIC"))}
+TXT = {
+    "uk": {"tag": "ЦІНИ · ГРАФІКИ ЗА 24 ГОДИНИ · ІНДЕКСИ СТРАХУ", "foot": "НЕ ФІНПОРАДА · ДАНІ: YAHOO, COINGECKO, CNN, ALTERNATIVE.ME"},
+    "en": {"tag": "PRICES · 24H CHARTS · FEAR INDEXES", "foot": "NOT FINANCIAL ADVICE · DATA: YAHOO, COINGECKO, CNN, ALTERNATIVE.ME"},
+}
+EN = {"Страх/жадібність · крипта": "Fear/greed · crypto", "Страх/жадібність · акції": "Fear/greed · stocks",
+      "екстремальний страх": "extreme fear", "страх": "fear", "нейтрально": "neutral", "жадібність": "greed",
+      "екстремальна жадібність": "extreme greed", "спокій": "calm", "норма": "normal",
+      "підвищена тривога": "elevated", "паніка": "panic", "Золото": "Gold", "Нафта": "Oil", "Срібло": "Silver"}
+
+
+def tr(s: str, lang: str) -> str:
+    return EN.get(s, s) if lang == "en" else s
+
+
+def render(rows, gauges, subtitle: str, status: str = "", lang: str = "uk") -> bytes:
+    n_rows = max(1, math.ceil(len(rows[:8]) / 2))
+    H = 1240 - (4 - n_rows) * 166
     img = Image.new("RGB", (W, H), PAPER)
     d = ImageDraw.Draw(img)
     M = 48
@@ -261,7 +278,7 @@ def render(rows, gauges, subtitle: str, status: str = "") -> bytes:
     img.paste(word, (wx, 112), word)
     d = ImageDraw.Draw(img)
     ty = 112 + word.height + 16
-    tag = "ЦІНИ · ГРАФІКИ ЗА 24 ГОДИНИ · ІНДЕКСИ СТРАХУ"
+    tag = TXT[lang]["tag"]
     d.text(((W - d.textlength(tag, font=font(20, True))) / 2, ty), tag, font=font(20, True), fill=INK)
     iy = ty + 46
     crosshair(d, (W // 2 - 230, iy), 10)
@@ -282,23 +299,24 @@ def render(rows, gauges, subtitle: str, status: str = "") -> bytes:
     for i, (name, price, chg, pts) in enumerate(rows[:8]):
         cx = M + (i % cols) * (tw + gap)
         cy = y + (i // cols) * (th + 16)
-        tile(img, (cx, cy, cx + tw, cy + th), i + 1, name, price, chg, pts)
+        tile(img, (cx, cy, cx + tw, cy + th), i + 1, tr(name, lang), price, chg, pts)
     d = ImageDraw.Draw(img)
 
     # шкали настрою
-    gy = y + 4 * (th + 16) + 8
+    gy = y + n_rows * (th + 16) + 8
     d.line((M, gy, W - M, gy), fill=INK, width=2)
     if gauges:
         gw = (W - 2 * M - 40 * (len(gauges) - 1)) // len(gauges)
         for i, (title, value, lo, hi, label) in enumerate(gauges):
             gx = M + i * (gw + 40)
-            gauge(d, (gx, gy + 20, gx + gw, gy + 140), title, value, lo, hi, label, invert=title.startswith("VIX"))
+            gauge(d, (gx, gy + 20, gx + gw, gy + 140), tr(title, lang), value, lo, hi, tr(label, lang),
+                  invert=title.startswith("VIX"), lang=lang)
     # підвал
     fy = H - 44
     d.line((M, fy - 14, W - M, fy - 14), fill=INK, width=1)
     for k in range(5):
         star(d, (M + 10 + k * 22, fy + 8), 7 if k % 2 == 0 else 5)
-    d.text((M + 130, fy), "НЕ ФІНПОРАДА · ДАНІ: YAHOO, COINGECKO, CNN, ALTERNATIVE.ME", font=font(12), fill=INK)
+    d.text((M + 130, fy), TXT[lang]["foot"], font=font(12), fill=INK)
     barcode(d, (W - M - 180, fy, W - M, fy + 16), seed=13)
 
     out = io.BytesIO()
