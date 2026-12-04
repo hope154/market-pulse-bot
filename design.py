@@ -14,7 +14,7 @@ import requests
 
 APP_URL = "https://hope154.github.io/market-pulse-bot/?v=3"
 BERLIN = ZoneInfo("Europe/Berlin")
-PROFILE_V = 3
+PROFILE_V = 4
 
 EMOJI = re.compile(
     "[\U0001F000-\U0001FAFF\U0001F1E6-\U0001F1FF☀-➿⬀-⯿⌀-⏿"
@@ -49,12 +49,48 @@ def tg(method: str, files=None, **params):
 
 
 # ---------------------------------------------------------------- огляди → сайт
-def remember(kind: str, text: str):
-    """Зберігає останній огляд/прогноз у state.json — його показує сайт."""
+def translate(text: str, state: dict | None = None) -> str:
+    """Переклад українського ринкового тексту англійською (Haiku, дешево). Кешується в state["tr"]."""
+    import hashlib
+
     import extras
 
+    if not text.strip() or not os.environ.get("ANTHROPIC_API_KEY"):
+        return ""
+    st = state if state is not None else extras.load_state()
+    cache = st.setdefault("tr", {})
+    key = hashlib.sha1(text.encode()).hexdigest()[:16]
+    if key in cache:
+        return cache[key]
+    try:
+        import anthropic
+
+        msg = anthropic.Anthropic().messages.create(
+            model=os.environ.get("ALERT_MODEL", "claude-haiku-5-5"), max_tokens=3000,
+            messages=[{"role": "user", "content": (
+                "Translate this Ukrainian financial market text into natural, concise English. Keep line breaks, "
+                "numbers, tickers, $ prices, % and arrows (↑ ↓ ↔ →) exactly. No emoji. Output only the translation.\n\n"
+                + text)}])
+        out = "".join(b.text for b in msg.content if b.type == "text").strip()
+    except Exception as e:  # noqa: BLE001
+        log(f"[design] translate: {str(e)[:120]}")
+        return ""
+    cache[key] = out
+    for k in list(cache)[:-300]:
+        cache.pop(k, None)
+    if state is None:
+        extras.save_state(st)
+    return out
+
+
+def remember(kind: str, text: str):
+    """Зберігає останній огляд/прогноз (укр + англ) у state.json — його показує сайт."""
+    import extras
+
+    clean = strip_emoji(text)
+    item = {"text": clean, "ts": int(time.time()), "text_en": translate(clean)}
     state = extras.load_state()
-    state.setdefault("latest", {})[kind] = {"text": strip_emoji(text), "ts": int(time.time())}
+    state.setdefault("latest", {})[kind] = item
     extras.save_state(state)
 
 
@@ -65,6 +101,11 @@ def send_html(text: str, chat_ids: list[str], kind: str = "report", buttons=None
         print(f"Збережено для сайту: {kind}")
     except Exception as e:  # noqa: BLE001
         log(f"[design] remember: {e}")
+    if kind == "forecast":
+        try:
+            __import__("accuracy").record(text)
+        except Exception as e:  # noqa: BLE001
+            log(f"[design] accuracy: {e}")
 
 
 def app_button(text: str = "Відкрити сайт"):
@@ -156,17 +197,43 @@ def update_panel_photo(chat_ids: list[str], text: str, markup: dict, rows) -> No
 
 # ---------------------------------------------------------------- профіль бота
 COMMANDS = [
-    ("prices", "Ціни зараз"),
-    ("site", "Огляди, прогнози, алерти"),
+    ("prices", "Картка з твоїм списком"),
+    ("list", "Мій список активів"),
+    ("add", "Додати актив: /add NVDA"),
+    ("alert", "Алерт: /alert BTC < 50000"),
+    ("alerts", "Мої алерти"),
+    ("portfolio", "Мій портфель"),
+    ("hold", "Портфель: /hold BTC 0.05 60000"),
+    ("site", "Огляди, прогнози, календар"),
+    ("lang", "Мова / Language"),
+    ("help", "Що вміє бот"),
+]
+COMMANDS_EN = [
+    ("prices", "Card with your list"),
+    ("list", "My watchlist"),
+    ("add", "Add asset: /add NVDA"),
+    ("alert", "Alert: /alert BTC < 50000"),
+    ("alerts", "My alerts"),
+    ("portfolio", "My portfolio"),
+    ("hold", "Portfolio: /hold BTC 0.05 60000"),
+    ("site", "Reviews, forecasts, calendar"),
+    ("lang", "Language / Мова"),
+    ("help", "What the bot can do"),
 ]
 DESCRIPTION = (
     "MARKET PULSE — ціни ринку щогодини.\n\n"
-    "У боті: закріплена картка з цінами BTC, ETH, SOL, XRP, S&P 500, Nasdaq, золота й нафти "
-    "та щогодинне оновлення.\n\n"
-    "На сайті: огляди перед сесіями, прогнози, ШІ-акції, індекси страху й алерти.\n\n"
+    "У боті: картка з цінами, свій список активів, алерти на ціну, портфель.\n\n"
+    "На сайті: огляди перед сесіями, прогнози і їхня точність, ШІ-акції, календар подій, індекси страху.\n\n"
     "Не фінпорада."
 )
-SHORT = "Ціни ринку щогодини. Огляди, прогнози й алерти — на сайті."
+SHORT = "Ціни, свій список, алерти й портфель. Огляди, прогнози й календар — на сайті."
+DESCRIPTION_EN = (
+    "MARKET PULSE — market prices every hour.\n\n"
+    "In the bot: price card, your own watchlist, price alerts, portfolio.\n\n"
+    "On the site: pre-session reviews, forecasts and their accuracy, AI stocks, event calendar, fear indexes.\n\n"
+    "Not financial advice."
+)
+SHORT_EN = "Prices, watchlist, alerts and portfolio. Reviews, forecasts and calendar on the site."
 
 
 def setup_profile(force: bool = False):
@@ -176,8 +243,11 @@ def setup_profile(force: bool = False):
     if not force and state.get("profile_v") == PROFILE_V:
         return
     tg("setMyCommands", commands=[{"command": c, "description": d} for c, d in COMMANDS])
+    tg("setMyCommands", commands=[{"command": c, "description": d} for c, d in COMMANDS_EN], language_code="en")
     tg("setMyDescription", description=DESCRIPTION)
+    tg("setMyDescription", description=DESCRIPTION_EN, language_code="en")
     tg("setMyShortDescription", short_description=SHORT)
+    tg("setMyShortDescription", short_description=SHORT_EN, language_code="en")
     tg("setChatMenuButton", menu_button={"type": "web_app", "text": "Сайт", "web_app": {"url": APP_URL}})
     state = extras.load_state()
     state["profile_v"] = PROFILE_V
