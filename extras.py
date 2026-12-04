@@ -75,6 +75,9 @@ EVENT_NAMES = {
     "Core Retail Sales m/m": "Базові роздрібні продажі",
     "ISM Manufacturing PMI": "Індекс ISM (виробництво)",
     "ISM Services PMI": "Індекс ISM (послуги)",
+    "Average Hourly Earnings m/m": "Середня погодинна зарплата м/м",
+    "Prelim UoM Consumer Sentiment": "Настрої споживачів (Мічиган)",
+    "Final GDP q/q": "ВВП (фінальна оцінка)",
 }
 EARNINGS_MIN_MCAP = 200e9  # лише компанії дорожчі за $200 млрд
 
