@@ -317,6 +317,7 @@ def run_assets(chat_ids: list[str], session: str = "", news: list[dict] | None =
 НАСТРІЙ І ОЧІКУВАННЯ ІНВЕСТОРІВ:
 {chr(10).join(context) or "(немає даних)"}
 
+{__import__("accuracy").lessons_prompt()}
 Напиши повідомлення для Telegram УКРАЇНСЬКОЮ (простий текст з емодзі, без Markdown *, #, _). Формат:
 
 🎯 Прогноз на {horizon}
