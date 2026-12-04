@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <title>Market Pulse</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root { --ink: #0a0a0a; --paper: #fafaf8; --mid: #777; --light: #d8d8d4; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; background: var(--paper); color: var(--ink);
+  html, body { margin: 0; background: var(--paper); color: var(--ink); overflow-x: hidden;
     font: 14px/1.5 "Helvetica Neue", Helvetica, Arial, "Segoe UI", Roboto, sans-serif; }
   .wrap { max-width: 720px; margin: 0 auto; padding: 16px 16px 40px; }
   svg { display: block; }
@@ -16,6 +17,7 @@
     padding-bottom: 12px; border-bottom: 2px solid var(--ink); }
   .top .b { font-weight: 800; font-size: 11px; letter-spacing: .04em; white-space: nowrap; }
   .top .s { font-size: 10px; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+  .top > div { min-width: 0; overflow: hidden; }
   .top .mid { display: flex; gap: 10px; align-items: center; justify-content: center; }
   .top .right { display: flex; gap: 10px; align-items: center; text-align: right; }
   .hero { text-align: center; padding: 18px 0 10px; }
@@ -91,9 +93,12 @@
     <button data-t="ai">ШІ-акції</button>
     <button data-t="alerts">Алерти</button>
   </nav>
-  <main id="view"></main>
+  <main id="view"><div class="empty">Завантаження даних…</div></main>
   <div class="foot"><div class="stars" id="stars"></div><div>Не фінпорада · Дані: Yahoo, CoinGecko, CNN, Alternative.me, Polymarket, Deribit</div><div id="bc"></div></div>
 </div>
+<script>
+window.onerror = function (msg) { var v = document.getElementById('view'); if (v && !v.getAttribute('data-ok')) v.innerHTML = '<div class="empty">Не вдалося показати дані: ' + msg + '</div>'; };
+</script>
 <script>
 const tg = window.Telegram && Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#fafaf8'); tg.setBackgroundColor('#fafaf8'); } catch (e) {} }
@@ -218,6 +223,7 @@ function alerts() {
 
 function render() {
   const v = document.getElementById('view');
+  v.setAttribute('data-ok', '1');
   v.innerHTML = TAB === 'market' ? market() : TAB === 'mood' ? mood() : TAB === 'alerts' ? alerts() : textBlock(TAB);
   v.querySelectorAll('[data-url]').forEach(a => a.addEventListener('click', e => {
     if (tg && tg.openLink) { e.preventDefault(); tg.openLink(a.dataset.url); }
@@ -238,7 +244,7 @@ async function liveCrypto() {
     const j = await r.json();
     for (const a of DATA.assets) {
       const k = CG[a.name];
-      if (k && j[k]) { a.price = j[k].usd; a.chg = j[k].usd_24h_change ?? a.chg; a.live = true;
+      if (k && j[k]) { a.price = j[k].usd; if (typeof j[k].usd_24h_change === 'number') a.chg = j[k].usd_24h_change; a.live = true;
         if (a.spark && a.spark.length) a.spark[a.spark.length - 1] = a.price; }
     }
     if (TAB === 'market') render();
@@ -246,9 +252,11 @@ async function liveCrypto() {
 }
 
 async function load() {
-  try {
-    DATA = await (await fetch('data.json?t=' + Date.now())).json();
-  } catch (e) {
+  for (let i = 0; i < 3 && !DATA; i++) {
+    try { DATA = await (await fetch('data.json?t=' + Date.now(), { cache: 'no-store' })).json(); }
+    catch (e) { await new Promise(r => setTimeout(r, 1500)); }
+  }
+  if (!DATA) {
     document.getElementById('view').innerHTML = '<div class="empty">Не вдалося завантажити дані. Спробуй пізніше.</div>';
     return;
   }
