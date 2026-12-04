@@ -6,177 +6,220 @@
 <title>Market Pulse</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  :root {
-    --bg0: #05070e; --bg1: #0d1322; --glass: rgba(255,255,255,.045); --line: rgba(210,220,240,.18);
-    --text: #eef2f8; --dim: #9aa6bb; --up: #3ef096; --down: #ff5470; --flat: #aab4c4;
-    --chrome: linear-gradient(180deg,#fff 0%,#c4ccda 38%,#626c80 50%,#e1e7f0 56%,#96a0b2 100%);
-  }
+  :root { --ink: #0a0a0a; --paper: #fafaf8; --mid: #777; --light: #d8d8d4; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; background: var(--bg0); color: var(--text);
-    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-  body { min-height: 100vh; background:
-    radial-gradient(600px 400px at -10% -10%, rgba(70,110,255,.28), transparent 60%),
-    radial-gradient(500px 420px at 110% 105%, rgba(180,80,255,.22), transparent 60%),
-    linear-gradient(180deg, var(--bg0), var(--bg1) 60%, var(--bg0)); background-attachment: fixed; }
-  body::before { content: ""; position: fixed; inset: 0; pointer-events: none;
-    background-image: linear-gradient(rgba(120,150,220,.05) 1px, transparent 1px),
-                      linear-gradient(90deg, rgba(120,150,220,.05) 1px, transparent 1px);
-    background-size: 32px 32px; }
-  .wrap { position: relative; max-width: 640px; margin: 0 auto; padding: 18px 14px 40px; }
-  header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
-  h1 { margin: 0; font-size: clamp(22px, 7.4vw, 30px); white-space: nowrap; font-weight: 900; letter-spacing: .5px; line-height: 1;
-    background: var(--chrome); -webkit-background-clip: text; background-clip: text; color: transparent;
-    filter: drop-shadow(0 0 10px rgba(120,170,255,.45)) drop-shadow(0 2px 0 rgba(10,14,24,.9)); }
-  .sub { color: var(--dim); font-size: 12.5px; margin-top: 6px; }
-  .status { font-size: 12px; font-weight: 700; padding: 6px 11px; border-radius: 99px; white-space: nowrap;
-    border: 1px solid var(--line); background: var(--glass); }
-  .status i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: #96a0ff; }
-  .status.open i { background: var(--up); box-shadow: 0 0 8px var(--up); }
-  nav { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 12px; scrollbar-width: none; position: sticky; top: 0;
-    z-index: 5; backdrop-filter: blur(10px); }
+  html, body { margin: 0; background: var(--paper); color: var(--ink);
+    font: 14px/1.5 "Helvetica Neue", Helvetica, Arial, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px 16px 40px; }
+  svg { display: block; }
+  .top { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center;
+    padding-bottom: 12px; border-bottom: 2px solid var(--ink); }
+  .top .b { font-weight: 800; font-size: 11px; letter-spacing: .04em; white-space: nowrap; }
+  .top .s { font-size: 10px; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+  .top .mid { display: flex; gap: 10px; align-items: center; justify-content: center; }
+  .top .right { display: flex; gap: 10px; align-items: center; text-align: right; }
+  .hero { text-align: center; padding: 18px 0 10px; }
+  .hero img { width: 100%; max-width: 640px; height: auto; display: block; margin: 0 auto; }
+  .tag { font-weight: 800; font-size: 13px; letter-spacing: .05em; margin-top: 10px; text-transform: uppercase; }
+  .icons { display: flex; gap: 14px; align-items: center; justify-content: center; margin: 12px 0 4px; }
+  .icons .y2k { font-weight: 900; font-size: 15px; letter-spacing: -.02em; }
+  nav { display: flex; gap: 0; overflow-x: auto; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink);
+    margin-top: 14px; position: sticky; top: 0; background: var(--paper); z-index: 5; scrollbar-width: none; }
   nav::-webkit-scrollbar { display: none; }
-  nav button { flex: 0 0 auto; border: 1px solid var(--line); background: var(--glass); color: var(--dim);
-    font: 600 13.5px inherit; padding: 8px 14px; border-radius: 99px; cursor: pointer; }
-  nav button.on { color: #0a0e18; background: var(--chrome); border-color: rgba(255,255,255,.6);
-    box-shadow: 0 0 14px rgba(140,180,255,.35); }
+  nav button { flex: 1 0 auto; border: 0; border-right: 1px solid var(--ink); background: transparent; color: var(--ink);
+    font-family: inherit; font-weight: 800; font-size: 11.5px; line-height: 1; letter-spacing: .06em; text-transform: uppercase; padding: 13px 12px; cursor: pointer; }
+  nav button:last-child { border-right: 0; }
+  nav button.on { background: var(--ink); color: var(--paper); }
+  .sec-h { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 0 10px; }
+  .sec-h h2 { margin: 0; font-size: 20px; font-weight: 900; letter-spacing: -.01em; text-transform: uppercase; }
+  .sec-h span { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--mid); }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .tile { position: relative; padding: 12px 12px 10px; border-radius: 18px; overflow: hidden;
-    background: linear-gradient(180deg, rgba(40,48,70,.75), rgba(16,20,32,.85));
-    border: 1px solid transparent;
-    background-clip: padding-box; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); text-decoration: none; color: inherit; display: block; }
-  .tile::before { content: ""; position: absolute; inset: 0; border-radius: 18px; padding: 1.5px; pointer-events: none;
-    background: linear-gradient(180deg,#f0f4fa,#6e788c 45%,#464e60 55%,#c8d0de);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor; mask-composite: exclude; }
-  .name { font-weight: 700; font-size: 13px; color: #d8deea; }
-  .price { font-weight: 800; font-size: 21px; margin: 2px 0 6px; letter-spacing: -.3px; }
-  .chg { display: inline-block; font-weight: 800; font-size: 12px; padding: 2px 8px; border-radius: 99px; border: 1px solid; }
-  .up { color: var(--up); border-color: rgba(62,240,150,.7); background: rgba(62,240,150,.12); }
-  .down { color: var(--down); border-color: rgba(255,84,112,.7); background: rgba(255,84,112,.12); }
-  .flat { color: var(--flat); border-color: rgba(170,180,196,.6); background: rgba(170,180,196,.1); }
-  svg.sp { display: block; width: 100%; height: 44px; margin-top: 8px; overflow: visible; }
-  .card { padding: 14px; border-radius: 18px; background: linear-gradient(180deg, rgba(36,44,64,.7), rgba(14,18,28,.85));
-    border: 1px solid var(--line); margin-bottom: 10px; }
-  .gauge { margin-bottom: 14px; }
-  .gauge .top { display: flex; justify-content: space-between; align-items: baseline; }
-  .gauge b { font-size: 24px; }
-  .bar { position: relative; height: 10px; border-radius: 6px; margin-top: 8px;
-    background: linear-gradient(90deg, #ff5470, #c9a46a 50%, #3ef096); }
-  .bar.inv { background: linear-gradient(90deg, #3ef096, #c9a46a 50%, #ff5470); }
-  .bar i { position: absolute; top: 50%; width: 20px; height: 20px; border-radius: 50%; transform: translate(-50%,-50%);
-    background: #fff; border: 3px solid #283040; box-shadow: 0 0 10px rgba(255,255,255,.5); }
-  .ind { padding: 9px 0; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px; }
-  .ind:first-child { border-top: 0; }
-  .txt { white-space: pre-wrap; font-size: 14.5px; }
-  .txt .h { font-weight: 800; color: #fff; }
-  .txt .disc { color: var(--dim); font-style: italic; }
-  .when { color: var(--dim); font-size: 12px; margin-bottom: 8px; }
-  .empty { color: var(--dim); text-align: center; padding: 30px 10px; }
-  .foot { color: var(--dim); font-size: 11.5px; text-align: center; margin-top: 18px; }
-  .live { color: var(--up); font-weight: 700; }
+  @media (max-width: 380px) { .grid { grid-template-columns: 1fr; } }
+  .tile { border: 2px solid var(--ink); padding: 10px 12px 10px; text-decoration: none; color: inherit; display: block; }
+  .tile .n { display: flex; gap: 8px; align-items: baseline; font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+  .tile .n i { font-style: normal; font-weight: 400; color: var(--mid); }
+  .tile .p { font-size: 24px; font-weight: 900; letter-spacing: -.02em; margin: 4px 0 6px; }
+  .chg { display: inline-block; font-weight: 800; font-size: 12px; padding: 3px 8px; border: 2px solid var(--ink); }
+  .chg.down { background: var(--ink); color: var(--paper); }
+  .live { font-size: 9.5px; font-weight: 800; letter-spacing: .08em; border: 1px solid var(--ink); padding: 1px 4px; margin-left: auto; }
+  svg.sp { width: 100%; height: 46px; margin-top: 8px; overflow: visible; }
+  .gauge { padding: 12px 0; border-bottom: 1px solid var(--ink); }
+  .gauge:last-child { border-bottom: 0; }
+  .gauge .t { font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+  .gauge .v { display: flex; gap: 10px; align-items: baseline; margin: 2px 0 8px; }
+  .gauge .v b { font-size: 30px; font-weight: 900; }
+  .gauge .v span { font-size: 11px; text-transform: uppercase; color: var(--mid); letter-spacing: .04em; }
+  .bar { height: 12px; border: 2px solid var(--ink); position: relative; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink); }
+  .scale { display: flex; justify-content: space-between; font-size: 9.5px; color: var(--mid); margin-top: 4px; letter-spacing: .05em; }
+  .box { border: 2px solid var(--ink); padding: 14px; margin-bottom: 10px; }
+  .ind { padding: 9px 0; border-top: 1px solid var(--light); font-size: 13.5px; }
+  .ind:first-child { border-top: 0; padding-top: 0; }
+  .txt { white-space: pre-wrap; font-size: 14px; }
+  .txt .h { font-weight: 900; text-transform: uppercase; letter-spacing: .03em; font-size: 12.5px; }
+  .txt .a { font-weight: 900; }
+  .txt .t1 { font-weight: 900; font-size: 17px; text-transform: uppercase; letter-spacing: -.01em; }
+  .txt .disc { color: var(--mid); font-size: 11.5px; }
+  .alert { border-bottom: 1px solid var(--ink); padding: 12px 0; }
+  .alert .w { font-size: 10.5px; color: var(--mid); letter-spacing: .05em; text-transform: uppercase; margin-bottom: 4px; }
+  .alert .x { white-space: pre-wrap; font-size: 13.5px; }
+  .alert a { color: var(--ink); word-break: break-all; }
+  .empty { color: var(--mid); text-align: center; padding: 34px 10px; border: 2px dashed var(--light); }
+  .foot { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; margin-top: 26px;
+    padding-top: 12px; border-top: 2px solid var(--ink); font-size: 10px; letter-spacing: .05em; text-transform: uppercase; }
+  .foot .stars { display: flex; gap: 6px; }
+  @media (max-width: 460px) { .top { grid-template-columns: auto auto; } .top .mid { display: none; } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div>
-      <h1>MARKET PULSE</h1>
-      <div class="sub" id="upd">Завантаження…</div>
-    </div>
-    <div class="status" id="status"><i></i><span>—</span></div>
-  </header>
+  <div class="top">
+    <div style="display:flex;gap:10px;align-items:center" id="globe1"><div><div class="b">MARKET PULSE BOT</div><div class="s">Crypto // Stocks // Macro</div></div></div>
+    <div class="mid" id="star1"><div><div class="b">LIVE MARKET DATA</div><div class="s" id="upd">Завантаження…</div></div></div>
+    <div class="right"><div><div class="b" id="upd2">001</div><div class="s" id="status">—</div></div><span id="star2"></span></div>
+  </div>
+  <div class="hero">
+    <img src="title.png" alt="MARKET PULSE" onerror="this.outerHTML='<div style=&quot;font:900 44px/1 Helvetica,Arial;letter-spacing:-.03em&quot;>MARKET PULSE</div>'">
+    <div class="tag">Ціни · Огляди · Прогнози · Алерти</div>
+    <div class="icons" id="icons"></div>
+  </div>
   <nav id="tabs">
-    <button data-t="market" class="on">📊 Ринок</button>
-    <button data-t="mood">😱 Настрій</button>
-    <button data-t="report">📰 Огляд</button>
-    <button data-t="forecast">🎯 Прогноз</button>
-    <button data-t="ai">🤖 ШІ-акції</button>
+    <button data-t="market" class="on">Ринок</button>
+    <button data-t="mood">Настрій</button>
+    <button data-t="report">Огляд</button>
+    <button data-t="forecast">Прогноз</button>
+    <button data-t="ai">ШІ-акції</button>
+    <button data-t="alerts">Алерти</button>
   </nav>
   <main id="view"></main>
-  <div class="foot">Крипта — за 24 год, акції й товари — від учорашнього закриття. Не фінпорада.</div>
+  <div class="foot"><div class="stars" id="stars"></div><div>Не фінпорада · Дані: Yahoo, CoinGecko, CNN, Alternative.me, Polymarket, Deribit</div><div id="bc"></div></div>
 </div>
 <script>
 const tg = window.Telegram && Telegram.WebApp;
-if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#05070e'); tg.setBackgroundColor('#05070e'); } catch (e) {} }
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#fafaf8'); tg.setBackgroundColor('#fafaf8'); } catch (e) {} }
 
 const CG = { BTC: 'bitcoin', ETH: 'ethereum', SOL: 'solana', XRP: 'ripple' };
 const USD = new Set(['BTC', 'ETH', 'SOL', 'XRP', 'Золото', 'Нафта']);
+const TITLES = { market: 'Ринок', mood: 'Настрій', report: 'Огляд перед сесією', forecast: 'Прогноз по активах', ai: 'ШІ-акції в фокусі', alerts: 'Алерти' };
 let DATA = null, TAB = 'market';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const fmt = p => p >= 1000 ? Math.round(p).toLocaleString('uk-UA').replace(/ /g, ' ')
-  : p >= 1 ? p.toFixed(2) : p.toPrecision(4);
-const cls = c => c >= 0.05 ? 'up' : c <= -0.05 ? 'down' : 'flat';
-const arrow = c => c >= 0.05 ? '▲' : c <= -0.05 ? '▼' : '•';
+const fmt = p => p >= 1000 ? Math.round(p).toLocaleString('uk-UA').replace(/ /g, ' ') : p >= 1 ? p.toFixed(2) : p.toFixed(4);
+const dir = c => c >= 0.05 ? 'up' : c <= -0.05 ? 'down' : 'flat';
+const arrow = c => c >= 0.05 ? '▲' : c <= -0.05 ? '▼' : '■';
+const when = ts => new Date(ts * 1000).toLocaleString('uk-UA', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
-function spark(pts, c) {
+// ---------- графіка постера (SVG, без емодзі)
+function star(r = 9) {
+  const p = [];
+  for (let i = 0; i < 8; i++) { const a = Math.PI / 4 * i - Math.PI / 2, rr = i % 2 ? r * 0.18 : r; p.push((r + rr * Math.cos(a)).toFixed(2) + ',' + (r + rr * Math.sin(a)).toFixed(2)); }
+  return `<svg width="${2 * r}" height="${2 * r}" viewBox="0 0 ${2 * r} ${2 * r}"><polygon points="${p.join(' ')}" fill="#0a0a0a"/></svg>`;
+}
+function globe(r = 13) {
+  const s = 2 * r + 2, c = r + 1;
+  return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" fill="none" stroke="#0a0a0a" stroke-width="1.2">
+    <circle cx="${c}" cy="${c}" r="${r}"/><ellipse cx="${c}" cy="${c}" rx="${r * .4}" ry="${r}"/><ellipse cx="${c}" cy="${c}" rx="${r * .75}" ry="${r}"/>
+    <ellipse cx="${c}" cy="${c}" rx="${r}" ry="${r * .4}"/><line x1="1" y1="${c}" x2="${s - 1}" y2="${c}"/><line x1="${c}" y1="1" x2="${c}" y2="${s - 1}"/></svg>`;
+}
+function cross(r = 9) {
+  const s = 2 * r + 10, c = s / 2;
+  return `<svg width="${s}" height="${s}" fill="none" stroke="#0a0a0a"><circle cx="${c}" cy="${c}" r="${r}" stroke-width="1.6"/><circle cx="${c}" cy="${c}" r="2.5" fill="#0a0a0a"/>
+    <line x1="0" y1="${c}" x2="${s}" y2="${c}"/><line x1="${c}" y1="0" x2="${c}" y2="${s}"/></svg>`;
+}
+function barcode(w = 110, h = 18, seed = 7) {
+  let x = 0, k = seed, out = '';
+  while (x < w) { k = (k * 1103515245 + 12345) & 0x7fffffff; const bw = 1 + k % 3; if ((k >> 5) % 3) out += `<rect x="${x}" y="0" width="${bw}" height="${h}"/>`; x += bw + 1 + (k >> 9) % 3; }
+  return `<svg width="${w}" height="${h}" fill="#0a0a0a">${out}</svg>`;
+}
+document.getElementById('globe1').insertAdjacentHTML('afterbegin', globe(13));
+document.getElementById('star1').insertAdjacentHTML('afterbegin', star(9));
+document.getElementById('star2').innerHTML = star(11);
+document.getElementById('icons').innerHTML = cross() + globe(10) + barcode(90, 18) + star(8) + '<span class="y2k">Y2K</span>'
+  + '<svg width="44" height="16" fill="none" stroke="#0a0a0a" stroke-width="1.6"><ellipse cx="22" cy="8" rx="20" ry="6"/></svg>' + cross();
+document.getElementById('stars').innerHTML = [6, 4, 6, 4, 6].map(r => star(r)).join('');
+document.getElementById('bc').innerHTML = barcode(120, 16, 13);
+
+// ---------- розділи
+function spark(pts) {
   if (!pts || pts.length < 2) return '';
-  const lo = Math.min(...pts), hi = Math.max(...pts), r = (hi - lo) || 1, W = 100, H = 40;
-  const xy = pts.map((p, i) => [(i / (pts.length - 1)) * W, H - ((p - lo) / r) * H]);
+  const lo = Math.min(...pts), hi = Math.max(...pts), r = (hi - lo) || 1;
+  const xy = pts.map((p, i) => [(i / (pts.length - 1)) * 100, 40 - ((p - lo) / r) * 40]);
   const d = xy.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
-  const col = c === 'up' ? '#3ef096' : c === 'down' ? '#ff5470' : '#aab4c4';
-  const id = 'g' + Math.random().toString(36).slice(2, 7);
   const [ex, ey] = xy[xy.length - 1];
   return `<svg class="sp" viewBox="0 0 100 40" preserveAspectRatio="none">
-    <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
-    <path d="${d} L100 40 L0 40 Z" fill="url(#${id})"/>
-    <path d="${d}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" style="filter:drop-shadow(0 0 3px ${col})"/>
-    <circle cx="${ex}" cy="${ey}" r="2.2" fill="#fff"/></svg>`;
+    <defs><pattern id="h" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="#c9c9c4" stroke-width="1.4"/></pattern></defs>
+    <path d="${d} L100 40 L0 40 Z" fill="url(#h)"/>
+    <path d="${d}" fill="none" stroke="#0a0a0a" stroke-width="2.2" vector-effect="non-scaling-stroke"/>
+    <circle cx="${ex}" cy="${ey}" r="2.6" fill="#fafaf8" stroke="#0a0a0a" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
 }
+
+function head(title, note) { return `<div class="sec-h"><h2>${esc(title)}</h2><span>${esc(note || '')}</span></div>`; }
 
 function market() {
   if (!DATA.assets || !DATA.assets.length) return '<div class="empty">Немає даних</div>';
-  return '<div class="grid">' + DATA.assets.map(a => {
-    const c = cls(a.chg);
+  const note = DATA.futures ? 'S&P і Nasdaq — ф’ючерси' : 'Крипта — 24 год';
+  return head('Ринок', note) + '<div class="grid">' + DATA.assets.map((a, i) => {
+    const c = dir(a.chg);
     return `<a class="tile" href="${esc(a.url)}" data-url="${esc(a.url)}">
-      <div class="name">${esc(a.name)}${a.live ? ' <span class="live">● live</span>' : ''}</div>
-      <div class="price">${USD.has(a.name) ? '$' : ''}${fmt(a.price)}</div>
+      <div class="n"><i>${String(i + 1).padStart(2, '0')}</i>${esc(a.name)}${a.live ? '<span class="live">LIVE</span>' : ''}</div>
+      <div class="p">${USD.has(a.name) ? '$' : ''}${fmt(a.price)}</div>
       <span class="chg ${c}">${arrow(a.chg)} ${a.chg >= 0 ? '+' : ''}${a.chg.toFixed(2)}%</span>
-      ${spark(a.spark, c)}</a>`;
+      ${spark(a.spark)}</a>`;
   }).join('') + '</div>';
 }
 
-function gaugesHTML() {
+function mood() {
   const g = [], L = DATA.indicators || [];
   for (const l of L) {
     let m;
-    if ((m = l.match(/Страх\/жадібність, крипта: (\d+)\/100 — ([^(]+)/))) g.push(['Страх/жадібність · крипта', +m[1], 0, 100, m[2], false]);
-    else if ((m = l.match(/акції США \(CNN\): (\d+)\/100 — ([^(]+)/))) g.push(['Страх/жадібність · акції США', +m[1], 0, 100, m[2], false]);
-    else if ((m = l.match(/VIX \(індекс страху S&P\): ([\d.]+) — (.+)/))) g.push(['VIX · волатильність S&P 500', +m[1], 10, 40, m[2], true]);
+    if ((m = l.match(/Страх\/жадібність, крипта: (\d+)\/100 — ([^(]+)/))) g.push(['Страх / жадібність · крипта', +m[1], 0, 100, m[2], ['Страх', 'Жадібність']]);
+    else if ((m = l.match(/акції США \(CNN\): (\d+)\/100 — ([^(]+)/))) g.push(['Страх / жадібність · акції США', +m[1], 0, 100, m[2], ['Страх', 'Жадібність']]);
+    else if ((m = l.match(/VIX \(індекс страху S&P\): ([\d.]+) — (.+)/))) g.push(['VIX · волатильність S&P 500', +m[1], 10, 40, m[2], ['Спокій', 'Паніка']]);
   }
-  return g.map(([t, v, lo, hi, lab, inv]) => {
+  const gauges = g.map(([t, v, lo, hi, lab, sc]) => {
     const pos = Math.max(0, Math.min(1, (v - lo) / (hi - lo))) * 100;
-    return `<div class="gauge"><div class="top"><span class="name">${esc(t)}</span><span><b>${hi > 60 ? v.toFixed(0) : v.toFixed(1)}</b> <span class="sub">${esc(lab.trim())}</span></span></div>
-      <div class="bar ${inv ? 'inv' : ''}"><i style="left:${pos}%"></i></div></div>`;
+    return `<div class="gauge"><div class="t">${esc(t)}</div><div class="v"><b>${hi > 60 ? v.toFixed(0) : v.toFixed(1)}</b><span>${esc(lab.trim())}</span></div>
+      <div class="bar"><i style="width:${pos}%"></i></div><div class="scale"><span>${sc[0]}</span><span>${sc[1]}</span></div></div>`;
   }).join('');
+  const rest = L.filter(l => !/Страх\/жадібність|VIX/.test(l));
+  return head('Настрій', 'Індекси страху й очікування інвесторів')
+    + `<div class="box">${gauges || '<div class="empty">Немає даних</div>'}</div>`
+    + `<div class="box">${rest.map(l => `<div class="ind">${esc(l)}</div>`).join('') || '<div class="empty">Немає даних</div>'}</div>`;
 }
 
-function mood() {
-  const rest = (DATA.indicators || []).filter(l => !/Страх\/жадібність|VIX/.test(l));
-  return `<div class="card">${gaugesHTML() || '<div class="empty">Немає даних</div>'}</div>
-    <div class="card">${rest.map(l => `<div class="ind">${esc(l)}</div>`).join('') || '<div class="empty">Немає даних</div>'}</div>`;
-}
-
-const SEC = /^\s*(🧭|📰|💬|👀|📅|📈|🎯|🔸|🔹|💡|🤔|🤖|⏰|📊)/;
-function textBlock(kind) {
-  const it = (DATA.latest || {})[kind];
-  if (!it) return '<div class="empty">Ще немає. Бот надсилає огляди й прогнози перед сесіями: Азія ~01:00, Європа ~08:30, США ~14:30 (Берлін).</div>';
-  const when = new Date(it.ts * 1000).toLocaleString('uk-UA', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  const html = it.text.split('\n').map(l => {
-    if (/^\s*Не фінпорада/.test(l)) return `<span class="disc">${esc(l)}</span>`;
-    if (SEC.test(l)) {
-      const m = l.match(/^(\s*\S+\s+)(.{1,45}?:)(.*)$/);
-      return m ? `${esc(m[1])}<span class="h">${esc(m[2])}</span>${esc(m[3])}` : `<span class="h">${esc(l)}</span>`;
+function fmtText(text) {
+  const lines = text.split('\n');
+  return lines.map((l, i) => {
+    if (i === 0) return `<span class="t1">${esc(l)}</span>`;
+    if (/^Не фінпорада/.test(l)) return `<span class="disc">${esc(l)}</span>`;
+    if (/^[A-ZА-ЯІЇЄҐ][\wА-Яа-яІіЇїЄєҐґ&'’\-. ]{0,16} \$/.test(l)) {
+      const k = l.indexOf(' $'); return `<span class="a">${esc(l.slice(0, k))}</span>${esc(l.slice(k))}`;
     }
+    const m = l.match(/^([A-ZА-ЯІЇЄҐ][^:$]{1,40}?):(.*)$/);
+    if (m && !/^\d/.test(m[1])) return `<span class="h">${esc(m[1])}:</span>${esc(m[2])}`;
     return esc(l);
   }).join('\n');
-  return `<div class="when">🕒 ${when} (Берлін)</div><div class="card txt">${html}</div>`;
+}
+
+function textBlock(kind) {
+  const it = (DATA.latest || {})[kind];
+  if (!it) return head(TITLES[kind]) + '<div class="empty">Ще немає. Огляди й прогнози з’являються перед сесіями: Азія ~01:00, Європа ~08:30, США ~14:30 (Берлін).</div>';
+  return head(TITLES[kind], when(it.ts) + ' Берлін') + `<div class="box txt">${fmtText(it.text)}</div>`;
+}
+
+function alerts() {
+  const A = DATA.alerts || [];
+  if (!A.length) return head('Алерти') + '<div class="empty">Поки тихо. Тут з’являються різкі рухи цін, термінові новини й нагадування про події.</div>';
+  return head('Алерти', 'Останні ' + A.length) + A.map(a => {
+    const x = esc(a.text).replace(/(https?:\/\/\S+)/g, '<a href="$1" data-url="$1">$1</a>');
+    return `<div class="alert"><div class="w">${when(a.ts)} Берлін</div><div class="x">${x}</div></div>`;
+  }).join('');
 }
 
 function render() {
   const v = document.getElementById('view');
-  v.innerHTML = TAB === 'market' ? market() : TAB === 'mood' ? mood() : textBlock(TAB);
-  v.querySelectorAll('a.tile').forEach(a => a.addEventListener('click', e => {
+  v.innerHTML = TAB === 'market' ? market() : TAB === 'mood' ? mood() : TAB === 'alerts' ? alerts() : textBlock(TAB);
+  v.querySelectorAll('[data-url]').forEach(a => a.addEventListener('click', e => {
     if (tg && tg.openLink) { e.preventDefault(); tg.openLink(a.dataset.url); }
   }));
 }
@@ -191,12 +234,11 @@ document.getElementById('tabs').addEventListener('click', e => {
 
 async function liveCrypto() {
   try {
-    const ids = Object.values(CG).join(',');
-    const r = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true`);
+    const r = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${Object.values(CG).join(',')}&vs_currencies=usd&include_24hr_change=true`);
     const j = await r.json();
     for (const a of DATA.assets) {
       const k = CG[a.name];
-      if (k && j[k]) { a.price = j[k].usd; a.chg = j[k].usd_24h_change || a.chg; a.live = true;
+      if (k && j[k]) { a.price = j[k].usd; a.chg = j[k].usd_24h_change ?? a.chg; a.live = true;
         if (a.spark && a.spark.length) a.spark[a.spark.length - 1] = a.price; }
     }
     if (TAB === 'market') render();
@@ -205,20 +247,17 @@ async function liveCrypto() {
 
 async function load() {
   try {
-    const r = await fetch('data.json?t=' + Date.now());
-    DATA = await r.json();
+    DATA = await (await fetch('data.json?t=' + Date.now())).json();
   } catch (e) {
     document.getElementById('view').innerHTML = '<div class="empty">Не вдалося завантажити дані. Спробуй пізніше.</div>';
     return;
   }
-  document.getElementById('upd').textContent = 'Оновлено ' + DATA.updated_str + ' (Берлін)';
-  const st = document.getElementById('status');
-  const open = DATA.markets && DATA.markets.length;
-  st.classList.toggle('open', !!open);
-  st.querySelector('span').textContent = open ? 'Відкриті: ' + DATA.markets.join(', ') : 'Біржі закриті · крипта 24/7';
+  document.getElementById('upd').textContent = DATA.updated_str + ' Берлін';
+  document.getElementById('upd2').textContent = DATA.updated_str.slice(0, 5) + ' · ' + DATA.updated_str.slice(11);
+  document.getElementById('status').textContent = DATA.markets && DATA.markets.length ? 'Відкриті: ' + DATA.markets.join(', ') : 'Біржі закриті';
   const start = new URLSearchParams(location.search).get('tab') || (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param);
-  if (start && document.querySelector(`nav button[data-t="${start}"]`)) document.querySelector(`nav button[data-t="${start}"]`).click();
-  else render();
+  const btn = start && document.querySelector(`nav button[data-t="${start}"]`);
+  if (btn) btn.click(); else render();
   liveCrypto();
 }
 load();
