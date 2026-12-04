@@ -2,3 +2,5 @@ anthropic>=0.40
 feedparser>=6.0
 requests>=2.31
 pillow>=10.0
+numpy>=1.26
+scipy>=1.11
