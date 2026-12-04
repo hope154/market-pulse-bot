@@ -1,8 +1,7 @@
-"""Оформлення: HTML-повідомлення зі згортальними блоками, закріплена панель-картинка,
-профіль бота (опис, меню команд, кнопка Mini App) і збереження останніх оглядів для Mini App.
+"""Оформлення: у Telegram — лише закріплена картка з цінами й щогодинне оновлення (без емодзі).
+Огляди, прогнози, ШІ-акції й алерти зберігаються в state.json і публікуються на сайті (Mini App).
 """
 
-import html
 import json
 import os
 import re
@@ -15,18 +14,20 @@ import requests
 
 APP_URL = "https://hope154.github.io/market-pulse-bot/"
 BERLIN = ZoneInfo("Europe/Berlin")
-PROFILE_V = 1
+PROFILE_V = 2
 
-# рядки, з яких починається новий розділ повідомлення
-SECTION = re.compile(r"^\s*(🧭|📰|💬|👀|📅|📈|🎯|🔸|🔹|💡|🤔|🤖|⏰|📌)")
-DISCLAIMER = re.compile(r"^\s*Не фінпорада")
+EMOJI = re.compile(
+    "[\U0001F000-\U0001FAFF\U0001F1E6-\U0001F1FF☀-➿⬀-⯿⌀-⏿"
+    "️‍⃣←-↙↩-↪⤴⤵〰〽]"
+)
+ARROWS_KEEP = {"↑", "→", "↓", "↔"}  # стрілки ↑ → ↓ ↔ — це текст, лишаємо
 
-# які розділи видно одразу, решта — у згортальному блоці «натисни, щоб розгорнути»
-VISIBLE = {
-    "report": ("🧭", "📰"),
-    "forecast": ("🎯", "🤔"),
-    "ai": ("🤖", "🤔"),
-}
+
+def strip_emoji(text: str) -> str:
+    out = EMOJI.sub(lambda m: m.group(0) if m.group(0) in ARROWS_KEEP else "", text)
+    out = re.sub(r"(?m)^[ \t]+", "", out)
+    out = re.sub(r"[ \t]{2,}", " ", out)
+    return out.strip()
 
 
 def log(msg: str):
@@ -47,119 +48,26 @@ def tg(method: str, files=None, **params):
     return data["result"]
 
 
-# ---------------------------------------------------------------- HTML-оформлення
-def _bold_head(line: str) -> str:
-    """Виділяє заголовок розділу жирним (line уже екранований)."""
-    m = re.match(r"^(\s*\S+\s+)(.{1,45}?:)(.*)$", line)
-    if m and not line.lstrip().startswith(("🔸", "🔹")):
-        return f"{m.group(1)}<b>{m.group(2)}</b>{m.group(3)}"
-    m = re.match(r"^(\s*(?:🔸|🔹)\s*)(.+?)(\s+\$.*|\s+—.*)?$", line)
-    if m:
-        return f"{m.group(1)}<b>{m.group(2)}</b>{m.group(3) or ''}"
-    if len(line) <= 60:
-        return f"<b>{line}</b>"
-    return line
-
-
-def summary_line(kind: str, text: str) -> str:
-    """Коротке резюме, яке видно навіть у згорнутому вигляді."""
-    if kind == "forecast":
-        items = re.findall(r"🔸\s*(.+?)\s+\$[^\n]*?([↑↓↔])", text)
-        if items:
-            return "Коротко: " + " · ".join(f"{n.strip()} {a}" for n, a in items)
-    if kind == "ai":
-        items = re.findall(r"🔹\s*([A-Z]{1,5})\b", text)
-        if items:
-            return "Акції: " + ", ".join(dict.fromkeys(items))
-    return ""
-
-
-def to_html(text: str, kind: str = "report", title: str = "") -> str:
-    lines = text.strip().split("\n")
-    head, sections, footer = [], [], []
-    for ln in lines:
-        if DISCLAIMER.match(ln):
-            footer.append(ln.strip())
-        elif SECTION.match(ln):
-            sections.append([ln])
-        elif sections:
-            sections[-1].append(ln)
-        else:
-            head.append(ln)
-
-    visible = VISIBLE.get(kind, ())
-    out, hidden = [], []
-
-    def flush():
-        if hidden:
-            body = (hidden[0] + "\n" + "\n\n".join(hidden[1:])).strip("\n")
-            out.append(f"<blockquote expandable>{body}</blockquote>")
-            hidden.clear()
-
-    head = [h for h in head if h.strip()]
-    if title:
-        out.append(f"<b>{html.escape(title)}</b>")
-    for i, h in enumerate(head):
-        e = html.escape(h)
-        out.append(f"<b>{e}</b>" if i == 0 and not title else f"<i>{e}</i>" if "🕒" in h else e)
-    summ = summary_line(kind, text)
-    first = True
-    for sec in sections:
-        esc = [html.escape(x) for x in sec]
-        esc[0] = _bold_head(esc[0])
-        block = "\n".join(esc).strip("\n")
-        is_visible = sec[0].lstrip().startswith(visible) if visible else True
-        if is_visible:
-            flush()
-            out.append(("\n" if out else "") + block)
-            if first and summ:
-                out.append(f"<b>{html.escape(summ)}</b>")
-        else:
-            if not hidden:
-                hidden.append("<b>▸ Детальніше</b>")
-            hidden.append(block)
-        first = False
-    flush()
-    if footer:
-        out.append(f"\n<i>{html.escape(footer[0])}</i>")
-    return "\n".join(out).replace("\n\n\n", "\n\n")
-
-
+# ---------------------------------------------------------------- огляди → сайт
 def remember(kind: str, text: str):
-    """Зберігає останній огляд/прогноз у state.json — для Mini App і команд."""
+    """Зберігає останній огляд/прогноз у state.json — його показує сайт."""
     import extras
 
     state = extras.load_state()
-    latest = state.setdefault("latest", {})
-    latest[kind] = {"text": text, "ts": int(time.time())}
+    state.setdefault("latest", {})[kind] = {"text": strip_emoji(text), "ts": int(time.time())}
     extras.save_state(state)
 
 
 def send_html(text: str, chat_ids: list[str], kind: str = "report", buttons=None, title: str = ""):
-    """Надсилає повідомлення з HTML-оформленням і згортальними блоками.
-    Якщо Telegram не прийняв HTML — надсилає простим текстом (старий спосіб)."""
-    import bot
-
+    """Раніше надсилало огляд у Telegram; тепер огляди живуть лише на сайті."""
     try:
         remember(kind, text)
+        print(f"Збережено для сайту: {kind}")
     except Exception as e:  # noqa: BLE001
         log(f"[design] remember: {e}")
-    body = to_html(text, kind, title)
-    markup = {"inline_keyboard": buttons} if buttons else None
-    for cid in chat_ids:
-        try:
-            if len(body) > 4000:
-                raise RuntimeError("задовге для одного повідомлення")
-            params = {"chat_id": cid, "text": body, "parse_mode": "HTML", "disable_web_page_preview": True}
-            if markup:
-                params["reply_markup"] = markup
-            tg("sendMessage", **params)
-        except Exception as e:  # noqa: BLE001
-            log(f"[design] HTML не пройшов ({e}) — надсилаю простим текстом")
-            bot.send(((title + "\n\n") if title else "") + text, [cid])
 
 
-def app_button(text: str = "📱 Відкрити додаток"):
+def app_button(text: str = "Відкрити сайт"):
     return {"text": text, "web_app": {"url": APP_URL}}
 
 
@@ -185,47 +93,50 @@ def card_png(rows, text: str, now_utc: datetime | None = None) -> bytes:
     now_utc = now_utc or datetime.now(timezone.utc)
     berlin = now_utc.astimezone(BERLIN)
     markets = bot.open_markets(now_utc)
-    status = "🟢 Відкриті: " + ", ".join(markets) if markets else "🌙 Біржі закриті · крипта 24/7"
+    status = "Відкриті: " + ", ".join(markets) if markets else "Біржі закриті · крипта 24/7"
     data = [(n, p, c, card.spark(n)) for n, p, c, _ in rows]
     return card.render(data, gauges_from(text), f"{berlin:%d.%m.%Y · %H:%M} Берлін", status)
 
 
 def caption_from(text: str) -> str:
-    """Підпис до картинки: без рядків з цінами (вони на картинці), до 1024 символів."""
-    keep = [ln for ln in text.split("\n") if not re.match(r"^(🟢|🔴|⚪) [^:]+: ", ln)]
-    cap = re.sub(r"\n{3,}", "\n\n", "\n".join(keep)).strip()
-    while len(cap) > 1000 and "\n" in cap:
-        lines = cap.split("\n")
-        # прибираємо найдовший рядок індикаторів, поки не влізе
-        idx = max(range(1, len(lines) - 1), key=lambda i: len(lines[i]))
-        lines.pop(idx)
-        cap = "\n".join(lines)
-    return cap[:1024]
+    """Підпис до картки: найбільший рух + ціни коротко, без емодзі."""
+    lines = []
+    for ln in text.split("\n"):
+        if re.match(r"^(🟢|🔴|⚪) [^:]+: ", ln) or ln.startswith(("📈 Індикатори", "Крипта —")):
+            continue
+        if "Страх/жадібність" in ln or "VIX" in ln or "Домінація" in ln or "10Y" in ln or "Ставки" in ln or "Опціони" in ln:
+            continue
+        lines.append(ln)
+    cap = strip_emoji(re.sub(r"\n{3,}", "\n\n", "\n".join(lines)))
+    cap = cap.replace("Пульс ринку", "ПУЛЬС РИНКУ", 1)
+    return (cap + "\n\nОгляди, прогнози й алерти — на сайті.")[:1024]
 
 
 def panel_markup(markup: dict) -> dict:
-    kb = [row[:] for row in markup["inline_keyboard"]]
-    kb.append([{"text": "🔄 Оновити зараз", "callback_data": "refresh"}, app_button("📱 Додаток")])
+    kb = [[{**b, "text": strip_emoji(b["text"])} for b in row] for row in markup["inline_keyboard"]]
+    kb.append([{"text": "Оновити зараз", "callback_data": "refresh"}, app_button("Сайт")])
     return {"inline_keyboard": kb}
 
 
-def update_panel_photo(chat_ids: list[str], text: str, markup: dict, rows) -> None:
-    """Закріплена панель як картинка. Редагує існуючу або створює нову і закріплює."""
-    import bot
+def is_panel(msg: dict) -> bool:
+    cap = msg.get("caption") or msg.get("text") or ""
+    return bool((msg.get("from") or {}).get("is_bot")) and (cap.startswith("ПУЛЬС РИНКУ") or "Пульс ринку" in cap[:20])
 
+
+def update_panel_photo(chat_ids: list[str], text: str, markup: dict, rows) -> None:
+    """Закріплена панель-картка. Редагує існуючу або створює нову і закріплює."""
     png = card_png(rows, text)
     cap = caption_from(text)
     kb = panel_markup(markup)
     for cid in chat_ids:
         pinned = tg("getChat", chat_id=cid).get("pinned_message") or {}
-        ours = (pinned.get("from") or {}).get("is_bot") and (
-            (pinned.get("caption") or pinned.get("text") or "").startswith(bot.PANEL_MARK))
+        ours = is_panel(pinned)
         if ours and pinned.get("photo"):
             try:
                 tg("editMessageMedia", files={"card": ("pulse.png", png, "image/png")}, chat_id=cid,
                    message_id=pinned["message_id"],
                    media={"type": "photo", "media": "attach://card", "caption": cap}, reply_markup=kb)
-                print("Панель-картинку оновлено")
+                print("Панель-картку оновлено")
                 continue
             except RuntimeError as e:
                 if "not modified" in str(e):
@@ -234,36 +145,28 @@ def update_panel_photo(chat_ids: list[str], text: str, markup: dict, rows) -> No
         msg = tg("sendPhoto", files={"photo": ("pulse.png", png, "image/png")}, chat_id=cid, caption=cap,
                  reply_markup=kb, disable_notification=True)
         tg("pinChatMessage", chat_id=cid, message_id=msg["message_id"], disable_notification=True)
-        if ours:  # стара текстова панель — прибрати
+        if ours:
             for m in ("unpinChatMessage", "deleteMessage"):
                 try:
                     tg(m, chat_id=cid, message_id=pinned["message_id"])
                 except Exception as e:  # noqa: BLE001
                     log(f"[panel] {m}: {e}")
-        print("Панель-картинку створено і закріплено")
+        print("Панель-картку створено і закріплено")
 
 
 # ---------------------------------------------------------------- профіль бота
 COMMANDS = [
-    ("prices", "📊 Ціни зараз (картка)"),
-    ("fear", "😱 Індекси страху та індикатори"),
-    ("report", "📰 Останній огляд ринку"),
-    ("forecast", "🎯 Останній прогноз по активах"),
-    ("ai", "🤖 ШІ-акції в фокусі"),
-    ("app", "📱 Відкрити додаток"),
-    ("help", "❓ Що вміє бот"),
+    ("prices", "Ціни зараз"),
+    ("site", "Огляди, прогнози, алерти"),
 ]
-
 DESCRIPTION = (
-    "📊 Market Pulse — пульс ринку в Telegram.\n\n"
-    "• Огляд перед кожною сесією: Азія, Європа, США\n"
-    "• Прогнози по BTC, ETH, SOL, XRP, S&P 500, Nasdaq, золоту й нафті\n"
-    "• ШІ-акції: NVDA, MSFT, AMD та інші\n"
-    "• Індекси страху, VIX, ставки на ФРС\n"
-    "• Алерти про різкі рухи й важливі новини\n\n"
+    "MARKET PULSE — ціни ринку щогодини.\n\n"
+    "У боті: закріплена картка з цінами BTC, ETH, SOL, XRP, S&P 500, Nasdaq, золота й нафти "
+    "та щогодинне оновлення.\n\n"
+    "На сайті: огляди перед сесіями, прогнози, ШІ-акції, індекси страху й алерти.\n\n"
     "Не фінпорада."
 )
-SHORT = "Огляди ринку, прогнози, індекси страху й алерти: крипта, акції США, макро."
+SHORT = "Ціни ринку щогодини. Огляди, прогнози й алерти — на сайті."
 
 
 def setup_profile(force: bool = False):
@@ -275,7 +178,7 @@ def setup_profile(force: bool = False):
     tg("setMyCommands", commands=[{"command": c, "description": d} for c, d in COMMANDS])
     tg("setMyDescription", description=DESCRIPTION)
     tg("setMyShortDescription", short_description=SHORT)
-    tg("setChatMenuButton", menu_button={"type": "web_app", "text": "📱 Пульс", "web_app": {"url": APP_URL}})
+    tg("setChatMenuButton", menu_button={"type": "web_app", "text": "Сайт", "web_app": {"url": APP_URL}})
     state = extras.load_state()
     state["profile_v"] = PROFILE_V
     extras.save_state(state)
