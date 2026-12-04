@@ -1,23 +1,27 @@
-"""Chrome-картка з цінами (PNG) для закріпленої панелі і команди /prices.
+"""Картка з цінами (PNG) у стилі Y2K-постера: білий фон, рідкий хром, тонкі лінії, технічні підписи.
 
-render(rows, gauges, subtitle) -> bytes
+render(rows, gauges, subtitle, status) -> bytes
   rows   — [(назва, ціна, зміна %, [точки графіка за ~24 год])]
   gauges — [(назва, значення, мін, макс, підпис)]
+title_png(path) — хромований заголовок для сайту.
 """
 
 import io
-import re
+import math
 import os
+import re
 import sys
 import time
 import zipfile
 
+import numpy as np
 import requests
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFont
+from scipy import ndimage
 
-W, H = 1200, 1024
+W, H = 1200, 1240
 UA = {"User-Agent": "Mozilla/5.0 (MarketPulseBot)"}
-GREEN, RED, GREY = (62, 240, 150), (255, 84, 112), (170, 180, 196)
+INK, PAPER, MID, LIGHT = (10, 10, 10), (250, 250, 248), (120, 120, 120), (215, 215, 212)
 
 FONT_DIRS = ["/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/dejavu", os.path.expanduser("~/.fonts")]
 _font_cache: dict = {}
@@ -29,7 +33,6 @@ def _font_path(bold: bool) -> str:
         p = os.path.join(d, name)
         if os.path.exists(p):
             return p
-    # на всяк випадок — завантажити DejaVu (кирилиця)
     d = os.path.expanduser("~/.fonts")
     os.makedirs(d, exist_ok=True)
     url = "https://github.com/dejavu-fonts/dejavu-fonts/releases/download/version_2_37/dejavu-fonts-ttf-2.37.zip"
@@ -51,92 +54,118 @@ def font(size: int, bold: bool = False):
 # ---------------------------------------------------------------- дані для графіків
 YF = {"BTC": "BTC-USD", "ETH": "ETH-USD", "SOL": "SOL-USD", "XRP": "XRP-USD",
       "S&P 500": "^GSPC", "Nasdaq-100": "^NDX", "Золото": "GC=F", "Нафта": "CL=F"}
-
-
 SPARKS: dict = {}
 
 
 def spark(name: str) -> list[float]:
-    """Погодинні ціни за останні ~24 год (Yahoo). Кешується на час запуску (5 хв)."""
+    """Погодинні ціни за останні ~24 год (Yahoo). Кешується на 5 хв."""
     sym = YF.get(name)
     if not sym:
         return []
-    hit = SPARKS.get(name)
+    hit = SPARKS.get((name, sym))
     if hit and time.time() - hit[0] < 300:
         return hit[1]
     try:
         r = requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}",
                          params={"range": "5d", "interval": "1h"}, headers=UA, timeout=15)
         closes = r.json()["chart"]["result"][0]["indicators"]["quote"][0]["close"]
-        pts = [c for c in closes if c is not None]
-        SPARKS[name] = (time.time(), pts[-24:])
-        return pts[-24:]
+        pts = [c for c in closes if c is not None][-24:]
+        SPARKS[(name, sym)] = (time.time(), pts)
+        return pts
     except Exception as e:  # noqa: BLE001
         print(f"[card] spark {name}: {e}", file=sys.stderr)
         return []
 
 
-# ---------------------------------------------------------------- малювання
-def _vgrad(w, h, stops):
-    """Вертикальний градієнт: stops = [(0..1, (r,g,b)), ...]."""
-    img = Image.new("RGB", (1, h))
-    px = img.load()
-    for y in range(h):
-        t = y / max(h - 1, 1)
-        for (t0, c0), (t1, c1) in zip(stops, stops[1:]):
-            if t0 <= t <= t1:
-                k = (t - t0) / max(t1 - t0, 1e-6)
-                px[0, y] = tuple(int(c0[i] + (c1[i] - c0[i]) * k) for i in range(3))
-                break
-    return img.resize((w, h))
+# ---------------------------------------------------------------- рідкий хром
+def _text_mask(text: str, size: int, pad: int = 40, slant: float = 0.18, warp: float = 8.0):
+    f = font(size, True)
+    l, t, r, b = f.getbbox(text)
+    w, h = r - l + pad * 2, b - t + pad * 2
+    m = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(m).text((pad - l, pad - t), text, font=f, fill=255)
+    m = m.transform((w + int(h * slant), h), Image.AFFINE, (1, slant, 0, 0, 1, 0), resample=Image.BICUBIC)
+    a = np.asarray(m, np.float32) / 255
+    if warp:
+        yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]].astype(np.float32)
+        a = ndimage.map_coordinates(a, [yy + warp * np.sin(xx / a.shape[1] * math.pi * 2.2), xx], order=1)
+    a = ndimage.gaussian_filter(a, size * 0.035)
+    return (a > 0.45).astype(np.float32)
 
 
-CHROME = [(0, (255, 255, 255)), (0.38, (196, 204, 218)), (0.5, (98, 108, 128)),
-          (0.56, (225, 231, 240)), (1, (150, 160, 178))]
+def _chrome(mask, outline: int = 5):
+    """Монохромний рідкий хром з чорним контуром. Повертає (сірий 0..1, альфа 0..1)."""
+    d = ndimage.gaussian_filter(ndimage.distance_transform_edt(mask > 0.5), 2.5)
+    rad = max(float(d.max()), 1.0)
+    dn = np.clip(d / rad, 0, 1)
+    hgt = ndimage.gaussian_filter(np.sqrt(1 - (1 - dn) ** 2) * rad * 0.9, 2.0)
+    gy, gx = np.gradient(hgt)
+    nx, ny, nz = -gx, -gy, np.ones_like(hgt)
+    n = np.sqrt(nx ** 2 + ny ** 2 + nz ** 2)
+    nx, ny, nz = nx / n, ny / n, nz / n
+    rx, ry, rz = 2 * nz * nx, 2 * nz * ny, 2 * nz * nz - 1
+    t = -ry
+    col = np.where(t > 0.08, 0.97 - 0.15 * np.clip(t - 0.6, 0, 1), 0.08 + 0.75 * np.clip(-t - 0.1, 0, 1) ** 0.9)
+    col = col * (1 - 0.95 * np.exp(-((t - 0.04) / 0.13) ** 2))
+    col = col * (1 - 0.5 * np.exp(-((t - 0.45) / 0.05) ** 2))
+    col = col * (1 - 0.6 * np.exp(-((rx - 0.55) / 0.08) ** 2))
+    col = col + 0.6 * np.clip(rx * -0.35 + ry * -0.55 + rz * 0.75, 0, 1) ** 60
+    col = col * (1 - 0.55 * (1 - nz) ** 3)
+    dil = ndimage.gaussian_filter(ndimage.binary_dilation(mask > 0.5, iterations=outline).astype(np.float32), 0.7)
+    a = ndimage.gaussian_filter((mask > 0.5).astype(np.float32), 0.8)
+    gray = np.clip(col * a, 0, 1)  # поза формою — чорний контур
+    return gray, np.clip(dil, 0, 1)
 
 
-def chrome_text(base: Image.Image, xy, text, fnt, glow=(120, 170, 255)):
-    x, y = xy
-    l, t, r, b = fnt.getbbox(text)
-    w, h = r + 8, b + 8
-    mask = Image.new("L", (w, h), 0)
-    ImageDraw.Draw(mask).text((4, 4), text, font=fnt, fill=255)
-    # світіння
-    g = Image.new("RGBA", (w + 40, h + 40), glow + (0,))
-    gm = Image.new("L", (w + 40, h + 40), 0)
-    gm.paste(mask, (20, 20))
-    gm = gm.filter(ImageFilter.GaussianBlur(10)).point(lambda v: int(v * 0.55))
-    g.putalpha(gm)
-    base.alpha_composite(g, (x - 24, y - 24))
-    # тінь-обвідка
-    shadow = Image.new("RGBA", (w, h), (20, 24, 34, 255))
-    base.paste(shadow, (x - 4 + 2, y - 4 + 3), mask)
-    grad = _vgrad(w, h, CHROME).convert("RGBA")
-    base.paste(grad, (x - 4, y - 4), mask)
+def chrome_word(text: str, size: int) -> Image.Image:
+    gray, alpha = _chrome(_text_mask(text, size))
+    rgba = np.dstack([gray * 255] * 3 + [alpha * 255]).astype(np.uint8)
+    im = Image.fromarray(rgba, "RGBA")
+    return im.crop(im.getbbox())
 
 
-def chrome_frame(base: Image.Image, box, radius=22, width=3):
+def title_png(path: str, text: str = "MARKET PULSE"):
+    chrome_word(text, 220).save(path, optimize=True)
+
+
+# ---------------------------------------------------------------- дрібна графіка постера
+def star(d: ImageDraw.ImageDraw, c, r, fill=INK):
+    x, y = c
+    pts = []
+    for i in range(8):
+        ang = math.pi / 4 * i - math.pi / 2
+        rr = r if i % 2 == 0 else r * 0.18
+        pts.append((x + rr * math.cos(ang), y + rr * math.sin(ang)))
+    d.polygon(pts, fill=fill)
+
+
+def globe(d: ImageDraw.ImageDraw, c, r, width=1):
+    x, y = c
+    d.ellipse((x - r, y - r, x + r, y + r), outline=INK, width=width)
+    for k in (0.35, 0.7):
+        d.ellipse((x - r * k, y - r, x + r * k, y + r), outline=INK, width=width)
+        d.ellipse((x - r, y - r * k, x + r, y + r * k), outline=INK, width=width)
+    d.line((x - r, y, x + r, y), fill=INK, width=width)
+    d.line((x, y - r, x, y + r), fill=INK, width=width)
+
+
+def crosshair(d, c, r):
+    x, y = c
+    d.ellipse((x - r, y - r, x + r, y + r), outline=INK, width=2)
+    d.ellipse((x - 3, y - 3, x + 3, y + 3), fill=INK)
+    d.line((x - r - 6, y, x + r + 6, y), fill=INK, width=1)
+    d.line((x, y - r - 6, x, y + r + 6), fill=INK, width=1)
+
+
+def barcode(d, box, seed=7):
     x0, y0, x1, y1 = box
-    w, h = x1 - x0, y1 - y0
-    mask = Image.new("L", (w, h), 0)
-    d = ImageDraw.Draw(mask)
-    d.rounded_rectangle((0, 0, w - 1, h - 1), radius, fill=255)
-    d.rounded_rectangle((width, width, w - 1 - width, h - 1 - width), radius - width, fill=0)
-    grad = _vgrad(w, h, [(0, (240, 244, 250)), (0.45, (110, 120, 140)), (0.55, (70, 78, 96)), (1, (200, 208, 222))])
-    base.paste(grad.convert("RGBA"), (x0, y0), mask)
-
-
-def glass(base: Image.Image, box, radius=22):
-    x0, y0, x1, y1 = box
-    w, h = x1 - x0, y1 - y0
-    layer = _vgrad(w, h, [(0, (36, 44, 64)), (0.5, (20, 25, 38)), (1, (14, 18, 28))]).convert("RGBA")
-    mask = Image.new("L", (w, h), 0)
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, w - 1, h - 1), radius, fill=235)
-    base.paste(layer, (x0, y0), mask)
-    # відблиск зверху
-    hl = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    ImageDraw.Draw(hl).rounded_rectangle((6, 6, w - 7, h // 2), radius - 6, fill=(255, 255, 255, 7))
-    base.alpha_composite(hl, (x0, y0))
+    x, k = x0, seed
+    while x < x1:
+        k = (k * 1103515245 + 12345) & 0x7FFFFFFF
+        w = 1 + k % 4
+        if (k >> 5) % 3:
+            d.rectangle((x, y0, min(x + w - 1, x1), y1), fill=INK)
+        x += w + 1 + (k >> 9) % 3
 
 
 def fmt_price(p: float) -> str:
@@ -145,121 +174,133 @@ def fmt_price(p: float) -> str:
     return f"{p:,.2f}" if p >= 1 else f"{p:.4f}"
 
 
-def sparkline(base: Image.Image, box, pts, color):
+def sparkline(img: Image.Image, box, pts):
     if len(pts) < 2:
         return
     x0, y0, x1, y1 = box
     lo, hi = min(pts), max(pts)
     rng = (hi - lo) or 1
     xy = [(x0 + (x1 - x0) * i / (len(pts) - 1), y1 - (y1 - y0) * (p - lo) / rng) for i, p in enumerate(pts)]
-    # заливка під лінією
-    fill = Image.new("RGBA", base.size, (0, 0, 0, 0))
-    fd = ImageDraw.Draw(fill)
-    fd.polygon(xy + [(x1, y1), (x0, y1)], fill=color + (38,))
-    base.alpha_composite(fill)
-    glow = Image.new("RGBA", base.size, (0, 0, 0, 0))
-    ImageDraw.Draw(glow).line(xy, fill=color + (150,), width=8, joint="curve")
-    base.alpha_composite(glow.filter(ImageFilter.GaussianBlur(5)))
-    ImageDraw.Draw(base).line(xy, fill=color + (255,), width=3, joint="curve")
+    d = ImageDraw.Draw(img)
+    # штрихування під лінією
+    fill = Image.new("L", img.size, 0)
+    ImageDraw.Draw(fill).polygon(xy + [(x1, y1), (x0, y1)], fill=255)
+    hatch = Image.new("L", img.size, 0)
+    hd = ImageDraw.Draw(hatch)
+    for k in range(x0 - (y1 - y0), x1, 7):
+        hd.line((k, y1, k + (y1 - y0), y0), fill=255, width=1)
+    mask = Image.fromarray(np.minimum(np.asarray(fill), np.asarray(hatch)))
+    img.paste(LIGHT, (0, 0), mask)
+    d.line(xy, fill=INK, width=3, joint="curve")
     ex, ey = xy[-1]
-    ImageDraw.Draw(base).ellipse((ex - 5, ey - 5, ex + 5, ey + 5), fill=(255, 255, 255, 255))
+    d.ellipse((ex - 6, ey - 6, ex + 6, ey + 6), fill=PAPER, outline=INK, width=3)
 
 
-def tile(base, box, name, price, chg, pts):
+def tile(img, box, idx, name, price, chg, pts):
+    d = ImageDraw.Draw(img)
+    x0, y0, x1, y1 = box
+    d.rectangle(box, outline=INK, width=2)
     usd = name not in ("S&P 500", "Nasdaq-100")
-    glass(base, box)
-    chrome_frame(base, box, width=2)
-    x0, y0, x1, y1 = box
-    d = ImageDraw.Draw(base)
-    color = GREEN if chg >= 0.05 else RED if chg <= -0.05 else GREY
-    d.text((x0 + 24, y0 + 18), name, font=font(26, True), fill=(225, 231, 242))
-    d.text((x0 + 24, y0 + 56), ("$" if usd else "") + fmt_price(price), font=font(40, True), fill=(255, 255, 255))
-    txt = f"{'▲' if chg >= 0.05 else '▼' if chg <= -0.05 else '•'} {chg:+.2f}%"
-    tw = d.textlength(txt, font=font(24, True))
-    px0, py0 = x0 + 24, y0 + 114
-    pill = Image.new("RGBA", base.size, (0, 0, 0, 0))
-    ImageDraw.Draw(pill).rounded_rectangle((px0, py0, px0 + tw + 24, py0 + 36), 18, fill=color + (45,),
-                                           outline=color + (210,), width=2)
-    base.alpha_composite(pill)
-    d = ImageDraw.Draw(base)
-    d.text((px0 + 12, py0 + 4), txt, font=font(24, True), fill=color)
-    sparkline(base, (x0 + 270, y0 + 30, x1 - 22, y1 - 26), pts, color)
+    d.text((x0 + 20, y0 + 16), f"{idx:02d}", font=font(15), fill=MID)
+    d.text((x0 + 54, y0 + 14), name.upper(), font=font(19, True), fill=INK)
+    d.text((x0 + 20, y0 + 48), ("$" if usd else "") + fmt_price(price), font=font(40, True), fill=INK)
+    up = chg >= 0.05
+    down = chg <= -0.05
+    txt = f"{'▲' if up else '▼' if down else '■'} {chg:+.2f}%"
+    tw = d.textlength(txt, font=font(20, True))
+    px, py = x0 + 20, y1 - 46
+    if down:  # падіння — чорна плашка, зростання — контур
+        d.rectangle((px, py, px + tw + 20, py + 30), fill=INK)
+        d.text((px + 10, py + 3), txt, font=font(20, True), fill=PAPER)
+    else:
+        d.rectangle((px, py, px + tw + 20, py + 30), outline=INK, width=2)
+        d.text((px + 10, py + 3), txt, font=font(20, True), fill=INK)
+    sparkline(img, (x0 + 290, y0 + 26, x1 - 22, y1 - 22), pts)
 
 
-def gauge(base, box, title, value, lo, hi, label):
-    x0, y0, x1, y1 = box
-    d = ImageDraw.Draw(base)
-    d.text((x0, y0), title, font=font(20, True), fill=(200, 208, 222))
+def gauge(d, box, title, value, lo, hi, label, invert=False):
+    x0, y0, x1, _ = box
+    d.text((x0, y0), title.upper(), font=font(15, True), fill=INK)
     vt = f"{value:.0f}" if hi > 60 else f"{value:.1f}"
-    d.text((x0, y0 + 26), vt, font=font(34, True), fill=(255, 255, 255))
-    d.text((x0 + d.textlength(vt, font=font(34, True)) + 12, y0 + 38), label, font=font(20), fill=(170, 180, 196))
-    by0, by1 = y0 + 80, y0 + 92
-    w = x1 - x0
-    bar = Image.new("RGBA", (w, by1 - by0))
-    bd = ImageDraw.Draw(bar)
-    for i in range(w):
-        t = i / (w - 1)
-        if title.startswith("VIX"):
-            t = 1 - t
-        c = (int(255 - (255 - 62) * t), int(84 + (240 - 84) * t), int(112 + (150 - 112) * t))
-        bd.line([(i, 0), (i, by1 - by0)], fill=c + (255,))
-    m = Image.new("L", bar.size, 0)
-    ImageDraw.Draw(m).rounded_rectangle((0, 0, w - 1, by1 - by0 - 1), 6, fill=255)
-    base.paste(bar, (x0, by0), m)
+    d.text((x0, y0 + 24), vt, font=font(36, True), fill=INK)
+    d.text((x0 + d.textlength(vt, font=font(36, True)) + 12, y0 + 40), label.upper(), font=font(14), fill=MID)
+    by = y0 + 88
+    d.rectangle((x0, by, x1, by + 12), outline=INK, width=2)
     t = min(max((value - lo) / (hi - lo), 0), 1)
-    mx = x0 + t * w
-    d.ellipse((mx - 11, by0 - 6, mx + 11, by1 + 6), fill=(255, 255, 255), outline=(40, 46, 60), width=3)
+    d.rectangle((x0, by, x0 + (x1 - x0) * t, by + 12), fill=INK)
+    for k in range(1, 10):  # поділки
+        xx = x0 + (x1 - x0) * k / 10
+        d.line((xx, by + 14, xx, by + 20), fill=INK, width=1)
+    d.text((x0, by + 22), "СТРАХ" if not invert else "СПОКІЙ", font=font(12), fill=MID)
+    rt = "ЖАДІБНІСТЬ" if not invert else "ПАНІКА"
+    d.text((x1 - d.textlength(rt, font=font(12)), by + 22), rt, font=font(12), fill=MID)
 
 
 def render(rows, gauges, subtitle: str, status: str = "") -> bytes:
-    img = _vgrad(W, H, [(0, (6, 8, 16)), (0.55, (13, 18, 32)), (1, (8, 10, 18))]).convert("RGBA")
+    img = Image.new("RGB", (W, H), PAPER)
     d = ImageDraw.Draw(img)
-    # тонка сітка
-    grid = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    gd = ImageDraw.Draw(grid)
-    for x in range(0, W, 40):
-        gd.line([(x, 0), (x, H)], fill=(120, 150, 220, 10))
-    for y in range(0, H, 40):
-        gd.line([(0, y), (W, y)], fill=(120, 150, 220, 10))
-    img.alpha_composite(grid)
-    # кольорові плями
-    blob = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    bd = ImageDraw.Draw(blob)
-    bd.ellipse((-200, -260, 520, 300), fill=(70, 110, 255, 60))
-    bd.ellipse((820, 620, 1500, 1200), fill=(180, 80, 255, 45))
-    img.alpha_composite(blob.filter(ImageFilter.GaussianBlur(90)))
+    M = 48
+    # шапка
+    globe(d, (M + 18, 52), 17)
+    d.text((M + 48, 34), "MARKET PULSE BOT", font=font(15, True), fill=INK)
+    d.text((M + 48, 54), "CRYPTO // STOCKS // MACRO", font=font(13), fill=INK)
+    star(d, (W // 2 - 150, 52), 14)
+    d.text((W // 2 - 120, 34), "LIVE MARKET DATA", font=font(15, True), fill=INK)
+    d.text((W // 2 - 120, 54), subtitle.upper(), font=font(13), fill=INK)
+    st = re.sub(r"^[^\wА-Яа-яІіЇїЄєҐґ]+", "", status).strip().upper()
+    d.text((W - M - 260, 34), "001", font=font(15, True), fill=INK)
+    d.text((W - M - 260, 54), st[:34], font=font(13), fill=INK)
+    star(d, (W - M - 14, 52), 16)
+    d.line((M, 92, W - M, 92), fill=INK, width=2)
 
-    chrome_text(img, (48, 34), "MARKET PULSE", font(64, True))
+    # хромований заголовок
+    word = chrome_word("MARKET PULSE", 220)
+    scale = min((W - 2 * M - 20) / word.width, 170 / word.height)
+    word = word.resize((int(word.width * scale), int(word.height * scale)), Image.LANCZOS)
+    wx = (W - word.width) // 2
+    img.paste(word, (wx, 112), word)
     d = ImageDraw.Draw(img)
-    d.text((52, 118), subtitle, font=font(24), fill=(176, 186, 204))
-    if status:
-        is_open = status.startswith("🟢")
-        status = re.sub(r"^[^\wА-Яа-яІіЇїЄєҐґ]+", "", status).strip()
-        sw = d.textlength(status, font=font(22, True))
-        bx0 = W - 48 - sw - 58
-        pill = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        ImageDraw.Draw(pill).rounded_rectangle((bx0, 52, W - 48, 94), 21, fill=(255, 255, 255, 16),
-                                               outline=(200, 210, 230, 130), width=2)
-        img.alpha_composite(pill)
-        d = ImageDraw.Draw(img)
-        dot = GREEN if is_open else (150, 160, 255)
-        d.ellipse((bx0 + 16, 64, bx0 + 34, 82), fill=dot)
-        d.text((bx0 + 44, 60), status, font=font(22, True), fill=(225, 231, 242))
+    ty = 112 + word.height + 16
+    tag = "ЦІНИ · ГРАФІКИ ЗА 24 ГОДИНИ · ІНДЕКСИ СТРАХУ"
+    d.text(((W - d.textlength(tag, font=font(20, True))) / 2, ty), tag, font=font(20, True), fill=INK)
+    iy = ty + 46
+    crosshair(d, (W // 2 - 230, iy), 10)
+    globe(d, (W // 2 - 170, iy), 11)
+    barcode(d, (W // 2 - 130, iy - 11, W // 2 - 10, iy + 11))
+    star(d, (W // 2 + 30, iy), 11)
+    d.text((W // 2 + 60, iy - 12), "Y2K", font=font(20, True), fill=INK)
+    d.ellipse((W // 2 + 120, iy - 9, W // 2 + 170, iy + 9), outline=INK, width=2)
+    crosshair(d, (W // 2 + 220, iy), 10)
 
-    cols, tw, th, gap = 2, 540, 164, 24
-    x_start, y_start = 48, 170
+    # плитки активів
+    top = iy + 36
+    d.line((M, top, W - M, top), fill=INK, width=2)
+    cols, gap = 2, 20
+    tw = (W - 2 * M - gap) // 2
+    th = 150
+    y = top + 22
     for i, (name, price, chg, pts) in enumerate(rows[:8]):
-        cx = x_start + (i % cols) * (tw + gap)
-        cy = y_start + (i // cols) * (th + 16)
-        tile(img, (cx, cy, cx + tw, cy + th), name, price, chg, pts)
+        cx = M + (i % cols) * (tw + gap)
+        cy = y + (i // cols) * (th + 16)
+        tile(img, (cx, cy, cx + tw, cy + th), i + 1, name, price, chg, pts)
+    d = ImageDraw.Draw(img)
 
-    gy = y_start + 4 * (th + 16) + 8
+    # шкали настрою
+    gy = y + 4 * (th + 16) + 8
+    d.line((M, gy, W - M, gy), fill=INK, width=2)
     if gauges:
-        gw = (W - 96 - 40 * (len(gauges) - 1)) // len(gauges)
+        gw = (W - 2 * M - 40 * (len(gauges) - 1)) // len(gauges)
         for i, (title, value, lo, hi, label) in enumerate(gauges):
-            gx = 48 + i * (gw + 40)
-            gauge(img, (gx, gy, gx + gw, gy + 100), title, value, lo, hi, label)
+            gx = M + i * (gw + 40)
+            gauge(d, (gx, gy + 20, gx + gw, gy + 140), title, value, lo, hi, label, invert=title.startswith("VIX"))
+    # підвал
+    fy = H - 44
+    d.line((M, fy - 14, W - M, fy - 14), fill=INK, width=1)
+    for k in range(5):
+        star(d, (M + 10 + k * 22, fy + 8), 7 if k % 2 == 0 else 5)
+    d.text((M + 130, fy), "НЕ ФІНПОРАДА · ДАНІ: YAHOO, COINGECKO, CNN, ALTERNATIVE.ME", font=font(12), fill=INK)
+    barcode(d, (W - M - 180, fy, W - M, fy + 16), seed=13)
 
     out = io.BytesIO()
-    img.convert("RGB").save(out, "PNG", optimize=True)
+    img.save(out, "PNG", optimize=True)
     return out.getvalue()
