@@ -302,6 +302,9 @@ def fmt_price(p: float) -> str:
     return f"{p:,.2f}" if p >= 1 else f"{p:.4g}"
 
 
+LAST_ROWS: list = []  # (назва, ціна, зміна %, url) — для картки
+
+
 def build_panel(now_utc: datetime):
     cg = {}
     try:
@@ -327,6 +330,7 @@ def build_panel(now_utc: datetime):
             print(f"[panel] {name}: {e}", file=sys.stderr)
     if not rows:
         raise RuntimeError("Не вдалося отримати жодної ціни для панелі")
+    LAST_ROWS[:] = rows
 
     def icon(c):
         return "🟢" if c >= 0.05 else "🔴" if c <= -0.05 else "⚪"
@@ -361,6 +365,11 @@ def src_is_usd(name: str) -> bool:
 
 def update_panel(chat_ids: list[str]):
     text, markup = build_panel(datetime.now(timezone.utc))
+    try:  # основний варіант — chrome-картка з цінами
+        __import__("design").update_panel_photo(chat_ids, text, markup, list(LAST_ROWS))
+        return
+    except Exception as e:  # noqa: BLE001
+        print(f"[panel] картка не вийшла, текстова панель: {e}", file=sys.stderr)
     for chat_id in chat_ids:
         pinned = tg("getChat", chat_id=chat_id).get("pinned_message") or {}
         is_ours = (pinned.get("from") or {}).get("is_bot") and (pinned.get("text") or "").startswith(PANEL_MARK)
@@ -368,7 +377,7 @@ def update_panel(chat_ids: list[str]):
             try:
                 tg("editMessageText", chat_id=chat_id, message_id=pinned["message_id"],
                    text=text, reply_markup=markup, disable_web_page_preview=True)
-                print(f"Панель оновлено ({chat_id})")
+                print("Панель оновлено")
                 continue
             except RuntimeError as e:
                 if "not modified" in str(e):
@@ -377,7 +386,7 @@ def update_panel(chat_ids: list[str]):
         msg = tg("sendMessage", chat_id=chat_id, text=text, reply_markup=markup,
                  disable_web_page_preview=True, disable_notification=True)
         tg("pinChatMessage", chat_id=chat_id, message_id=msg["message_id"], disable_notification=True)
-        print(f"Панель створено і закріплено ({chat_id})")
+        print("Панель створено і закріплено")
 
 
 # ---------------------------------------------------------------- main
@@ -401,7 +410,7 @@ def main():
     crypto = fetch_crypto() + __import__("extras").investor_data()
     report = analyze(session, news, quotes, crypto) + __import__("extras").calendar_block(session)
     print(report)
-    send(report, chat_ids)
+    __import__("design").send_html(report, chat_ids, "report")
     print("Надіслано ✅")
     try:  # на початку кожної сесії панель теж оновлюється
         update_panel(chat_ids)
