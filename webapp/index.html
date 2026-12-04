@@ -70,6 +70,27 @@
   .foot { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; margin-top: 26px;
     padding-top: 12px; border-top: 2px solid var(--ink); font-size: 10px; letter-spacing: .05em; text-transform: uppercase; }
   .foot .stars { display: flex; gap: 6px; }
+  .lang { border: 2px solid var(--ink); background: transparent; color: var(--ink); font-family: inherit; font-weight: 800;
+    font-size: 10.5px; letter-spacing: .06em; padding: 5px 8px; cursor: pointer; }
+  .lang b { background: var(--ink); color: var(--paper); padding: 0 3px; font-weight: 800; }
+  .day { font-size: 11.5px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; border-bottom: 2px solid var(--ink);
+    padding: 14px 0 6px; }
+  .ev { display: grid; grid-template-columns: 52px 1fr; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--light); }
+  .ev.past { color: var(--mid); }
+  .ev .tm { font-weight: 900; font-size: 15px; }
+  .ev .ti { font-weight: 800; }
+  .ev .fc { font-size: 11.5px; color: var(--mid); margin-top: 2px; }
+  .ev .wy { font-size: 12.5px; margin-top: 4px; }
+  .big { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .big .box { margin: 0; }
+  .big .n { font-size: 36px; font-weight: 900; letter-spacing: -.02em; line-height: 1.1; }
+  .big .l { font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+  .big .s2 { font-size: 11px; color: var(--mid); }
+  .arow { display: grid; grid-template-columns: 90px 1fr 70px; gap: 10px; align-items: center; padding: 6px 0; font-size: 12.5px; }
+  .arow b { font-weight: 800; }
+  .rec { display: grid; grid-template-columns: 84px 1fr 34px 64px 30px; gap: 6px; padding: 7px 0; border-bottom: 1px solid var(--light); font-size: 12.5px; }
+  .rec .ok { font-weight: 900; text-align: right; }
+  .note { font-size: 11.5px; color: var(--mid); margin-top: 8px; }
   @media (max-width: 460px) { .top { grid-template-columns: auto auto; } .top .mid { display: none; } }
 </style>
 </head>
@@ -77,44 +98,93 @@
 <div class="wrap">
   <div class="top">
     <div style="display:flex;gap:10px;align-items:center" id="globe1"><div><div class="b">MARKET PULSE BOT</div><div class="s">Crypto // Stocks // Macro</div></div></div>
-    <div class="mid" id="star1"><div><div class="b">LIVE MARKET DATA</div><div class="s" id="upd">Завантаження…</div></div></div>
-    <div class="right"><div><div class="b" id="upd2">001</div><div class="s" id="status">—</div></div><span id="star2"></span></div>
+    <div class="mid" id="star1"><div><div class="b">LIVE MARKET DATA</div><div class="s" id="upd">—</div></div></div>
+    <div class="right"><div><div class="b" id="upd2">001</div><div class="s" id="status">—</div></div><button class="lang" id="lang"></button></div>
   </div>
   <div class="hero">
     <img src="title.png" alt="MARKET PULSE" onerror="this.outerHTML='<div style=&quot;font:900 44px/1 Helvetica,Arial;letter-spacing:-.03em&quot;>MARKET PULSE</div>'">
-    <div class="tag">Ціни · Огляди · Прогнози · Алерти</div>
+    <div class="tag" data-i="tag"></div>
     <div class="icons" id="icons"></div>
   </div>
   <nav id="tabs">
-    <button data-t="market" class="on">Ринок</button>
-    <button data-t="mood">Настрій</button>
-    <button data-t="report">Огляд</button>
-    <button data-t="forecast">Прогноз</button>
-    <button data-t="ai">ШІ-акції</button>
-    <button data-t="alerts">Алерти</button>
+    <button data-t="market" class="on"></button>
+    <button data-t="mood"></button>
+    <button data-t="report"></button>
+    <button data-t="forecast"></button>
+    <button data-t="accuracy"></button>
+    <button data-t="ai"></button>
+    <button data-t="calendar"></button>
+    <button data-t="alerts"></button>
   </nav>
-  <main id="view"><div class="empty">Завантаження даних…</div></main>
-  <div class="foot"><div class="stars" id="stars"></div><div>Не фінпорада · Дані: Yahoo, CoinGecko, CNN, Alternative.me, Polymarket, Deribit</div><div id="bc"></div></div>
+  <main id="view"><div class="empty">Loading…</div></main>
+  <div class="foot"><div class="stars" id="stars"></div><div data-i="foot"></div><div id="bc"></div></div>
 </div>
 <script>
-window.addEventListener('unhandledrejection', function (e) { var v = document.getElementById('view'); if (v) v.innerHTML = '<div class="empty">Помилка: ' + (e.reason && e.reason.message ? e.reason.message : e.reason) + '</div>'; });
-window.onerror = function (msg) { var v = document.getElementById('view'); if (v && !v.getAttribute('data-ok')) v.innerHTML = '<div class="empty">Не вдалося показати дані: ' + msg + '</div>'; };
+window.addEventListener('unhandledrejection', function (e) { var v = document.getElementById('view'); if (v) v.innerHTML = '<div class="empty">Error: ' + (e.reason && e.reason.message ? e.reason.message : e.reason) + '</div>'; });
+window.onerror = function (msg) { var v = document.getElementById('view'); if (v && !v.getAttribute('data-ok')) v.innerHTML = '<div class="empty">Error: ' + msg + '</div>'; };
 </script>
 <script>
 (function () {
 const tg = window.Telegram && Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#fafaf8'); tg.setBackgroundColor('#fafaf8'); } catch (e) {} }
 
+const I18N = {
+  uk: {
+    tag: 'Ціни · Огляди · Прогнози · Календар', foot: 'Не фінпорада · Дані: Yahoo, CoinGecko, CNN, Alternative.me, Polymarket, Deribit, ForexFactory, Nasdaq',
+    tabs: { market: 'Ринок', mood: 'Настрій', report: 'Огляд', forecast: 'Прогноз', accuracy: 'Точність', ai: 'ШІ-акції', calendar: 'Календар', alerts: 'Алерти' },
+    titles: { market: 'Ринок', mood: 'Настрій', report: 'Огляд перед сесією', forecast: 'Прогноз по активах', accuracy: 'Точність прогнозів', ai: 'ШІ-акції в фокусі', calendar: 'Календар подій', alerts: 'Алерти' },
+    futures: 'S&P і Nasdaq — ф’ючерси', crypto24: 'Крипта — 24 год', moodNote: 'Індекси страху й очікування інвесторів',
+    fgc: 'Страх / жадібність · крипта', fgs: 'Страх / жадібність · акції США', vix: 'VIX · волатильність S&P 500',
+    fear: 'Страх', greed: 'Жадібність', calm: 'Спокій', panic: 'Паніка', none: 'Немає даних',
+    noText: 'Ще немає. Огляди й прогнози з’являються перед сесіями: Азія ~01:00, Європа ~08:30, США ~14:30 (Берлін).',
+    noAlerts: 'Поки тихо. Тут з’являються різкі рухи цін, термінові новини й нагадування про події.', last: 'Останні ',
+    berlin: 'Берлін', open: 'Відкриті: ', closed: 'Біржі закриті', loadErr: 'Не вдалося завантажити дані. Спробуй пізніше.',
+    week: 'За 7 днів', month: 'За 30 днів', of: 'з', perAsset: 'По активах · 30 днів', recent: 'Останні перевірені',
+    pending: 'Очікують перевірки: ', accNone: 'Перші результати з’являться через 12 годин після першого прогнозу.',
+    accRule: 'Як рахуємо: через 12 годин після прогнозу порівнюємо ціну. ↑ влучив, якщо ціна вища; ↓ — якщо нижча; ↔ — якщо рух менший за 1,5% (крипта) або 0,5% (інші).',
+    hitY: 'ТАК', hitN: 'НІ', forecastF: 'прогноз', prev: 'було', earnings: 'Звіти компаній', noEvents: 'Важливих подій цього тижня не знайдено.',
+    days: ['НД', 'ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ'], calNote: 'Лише найважливіші події США. Час — Берлін.',
+    lessonsT: 'Уроки з помилок', reviewT: 'Розбір помилок', lessonsNote: 'Бот сам розбирає свої промахи й враховує ці правила в наступних прогнозах. Лише для статистики, не для торгівлі.',
+    names: {},
+  },
+  en: {
+    tag: 'Prices · Reviews · Forecasts · Calendar', foot: 'Not financial advice · Data: Yahoo, CoinGecko, CNN, Alternative.me, Polymarket, Deribit, ForexFactory, Nasdaq',
+    tabs: { market: 'Market', mood: 'Mood', report: 'Review', forecast: 'Forecast', accuracy: 'Accuracy', ai: 'AI stocks', calendar: 'Calendar', alerts: 'Alerts' },
+    titles: { market: 'Market', mood: 'Mood', report: 'Pre-session review', forecast: 'Asset forecast', accuracy: 'Forecast accuracy', ai: 'AI stocks in focus', calendar: 'Event calendar', alerts: 'Alerts' },
+    futures: 'S&P and Nasdaq — futures', crypto24: 'Crypto — 24h', moodNote: 'Fear indexes and investor expectations',
+    fgc: 'Fear / greed · crypto', fgs: 'Fear / greed · US stocks', vix: 'VIX · S&P 500 volatility',
+    fear: 'Fear', greed: 'Greed', calm: 'Calm', panic: 'Panic', none: 'No data',
+    noText: 'Nothing yet. Reviews and forecasts arrive before sessions: Asia ~01:00, Europe ~08:30, US ~14:30 (Berlin).',
+    noAlerts: 'All quiet. Sharp price moves, urgent news and event reminders appear here.', last: 'Last ',
+    berlin: 'Berlin', open: 'Open: ', closed: 'Markets closed', loadErr: 'Could not load data. Try again later.',
+    week: 'Last 7 days', month: 'Last 30 days', of: 'of', perAsset: 'By asset · 30 days', recent: 'Recently checked',
+    pending: 'Awaiting check: ', accNone: 'First results appear 12 hours after the first forecast.',
+    accRule: 'How we score: 12 hours after a forecast we compare the price. ↑ hits if price is higher; ↓ if lower; ↔ if the move is under 1.5% (crypto) or 0.5% (others).',
+    hitY: 'HIT', hitN: 'MISS', forecastF: 'forecast', prev: 'previous', earnings: 'Earnings', noEvents: 'No major events found this week.',
+    days: ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'], calNote: 'Only the most important US events. Times in Berlin.',
+    lessonsT: 'Lessons from mistakes', reviewT: 'Mistake review', lessonsNote: 'The bot reviews its own misses and applies these rules to the next forecasts. For statistics only, not for trading.',
+    names: { 'Золото': 'Gold', 'Нафта': 'Oil' },
+    mood: { 'екстремальний страх': 'extreme fear', 'страх': 'fear', 'нейтрально': 'neutral', 'жадібність': 'greed', 'екстремальна жадібність': 'extreme greed',
+            'спокій': 'calm', 'норма': 'normal', 'підвищена тривога': 'elevated', 'паніка': 'panic' },
+    markets: { 'Азія': 'Asia', 'Європа': 'Europe', 'США': 'US' },
+  },
+};
+let LANG = 'uk';
+try { LANG = localStorage.getItem('mp_lang') || ''; } catch (e) { LANG = ''; }
+if (!LANG) { const lc = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code; LANG = !lc || /^(uk|ru|be)/.test(lc) ? 'uk' : 'en'; }
+const L = () => I18N[LANG];
+
 const CG = { BTC: 'bitcoin', ETH: 'ethereum', SOL: 'solana', XRP: 'ripple' };
 const USD = new Set(['BTC', 'ETH', 'SOL', 'XRP', 'Золото', 'Нафта']);
-const TITLES = { market: 'Ринок', mood: 'Настрій', report: 'Огляд перед сесією', forecast: 'Прогноз по активах', ai: 'ШІ-акції в фокусі', alerts: 'Алерти' };
 let DATA = null, TAB = 'market';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = p => p >= 1000 ? Math.round(p).toLocaleString('uk-UA').replace(/ /g, ' ') : p >= 1 ? p.toFixed(2) : p.toFixed(4);
 const dir = c => c >= 0.05 ? 'up' : c <= -0.05 ? 'down' : 'flat';
 const arrow = c => c >= 0.05 ? '▲' : c <= -0.05 ? '▼' : '■';
-const when = ts => new Date(ts * 1000).toLocaleString('uk-UA', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const when = ts => new Date(ts * 1000).toLocaleString(LANG === 'en' ? 'en-GB' : 'uk-UA', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const nm = n => L().names[n] || n;
+const moodTr = s => (LANG === 'en' && L().mood[s.trim()]) || s.trim();
 
 // ---------- графіка постера (SVG, без емодзі)
 function star(r = 9) {
@@ -140,11 +210,27 @@ function barcode(w = 110, h = 18, seed = 7) {
 }
 document.getElementById('globe1').insertAdjacentHTML('afterbegin', globe(13));
 document.getElementById('star1').insertAdjacentHTML('afterbegin', star(9));
-document.getElementById('star2').innerHTML = star(11);
 document.getElementById('icons').innerHTML = cross() + globe(10) + barcode(90, 18) + star(8) + '<span class="y2k">Y2K</span>'
   + '<svg width="44" height="16" fill="none" stroke="#0a0a0a" stroke-width="1.6"><ellipse cx="22" cy="8" rx="20" ry="6"/></svg>' + cross();
 document.getElementById('stars').innerHTML = [6, 4, 6, 4, 6].map(r => star(r)).join('');
 document.getElementById('bc').innerHTML = barcode(120, 16, 13);
+
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-i]').forEach(el => { el.textContent = L()[el.getAttribute('data-i')]; });
+  document.querySelectorAll('nav button').forEach(b => { b.textContent = L().tabs[b.dataset.t]; });
+  document.getElementById('lang').innerHTML = LANG === 'uk' ? '<b>UA</b> EN' : 'UA <b>EN</b>';
+  if (DATA) {
+    document.getElementById('upd').textContent = DATA.updated_str + ' ' + L().berlin;
+    const ms = (DATA.markets || []).map(m => (LANG === 'en' ? L().markets[m] : m) || m);
+    document.getElementById('status').textContent = ms.length ? L().open + ms.join(', ') : L().closed;
+  }
+}
+document.getElementById('lang').addEventListener('click', () => {
+  LANG = LANG === 'uk' ? 'en' : 'uk';
+  try { localStorage.setItem('mp_lang', LANG); } catch (e) {}
+  applyLang(); render();
+});
 
 // ---------- розділи
 function spark(pts) {
@@ -160,15 +246,14 @@ function spark(pts) {
     <circle cx="${ex}" cy="${ey}" r="2.6" fill="#fafaf8" stroke="#0a0a0a" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
-function secHead(title, note) { return `<div class="sec-h"><h2>${esc(title)}</h2><span>${esc(note || '')}</span></div>`; }
+function secHead(kind, note) { return `<div class="sec-h"><h2>${esc(L().titles[kind] || kind)}</h2><span>${esc(note || '')}</span></div>`; }
 
 function market() {
-  if (!DATA.assets || !DATA.assets.length) return '<div class="empty">Немає даних</div>';
-  const note = DATA.futures ? 'S&P і Nasdaq — ф’ючерси' : 'Крипта — 24 год';
-  return secHead('Ринок', note) + '<div class="grid">' + DATA.assets.map((a, i) => {
+  if (!DATA.assets || !DATA.assets.length) return `<div class="empty">${L().none}</div>`;
+  return secHead('market', DATA.futures ? L().futures : L().crypto24) + '<div class="grid">' + DATA.assets.map((a, i) => {
     const c = dir(a.chg);
     return `<a class="tile" href="${esc(a.url)}" data-url="${esc(a.url)}">
-      <div class="n"><i>${String(i + 1).padStart(2, '0')}</i>${esc(a.name)}${a.live ? '<span class="live">LIVE</span>' : ''}</div>
+      <div class="n"><i>${String(i + 1).padStart(2, '0')}</i>${esc(nm(a.name))}${a.live ? '<span class="live">LIVE</span>' : ''}</div>
       <div class="p">${USD.has(a.name) ? '$' : ''}${fmt(a.price)}</div>
       <span class="chg ${c}">${arrow(a.chg)} ${a.chg >= 0 ? '+' : ''}${a.chg.toFixed(2)}%</span>
       ${spark(a.spark)}</a>`;
@@ -176,29 +261,29 @@ function market() {
 }
 
 function mood() {
-  const g = [], L = DATA.indicators || [];
-  for (const l of L) {
+  const g = [], Lines = DATA.indicators || [], En = DATA.indicators_en || [];
+  const rest = [];
+  Lines.forEach((l, i) => {
     let m;
-    if ((m = l.match(/Страх\/жадібність, крипта: (\d+)\/100 — ([^(]+)/))) g.push(['Страх / жадібність · крипта', +m[1], 0, 100, m[2], ['Страх', 'Жадібність']]);
-    else if ((m = l.match(/акції США \(CNN\): (\d+)\/100 — ([^(]+)/))) g.push(['Страх / жадібність · акції США', +m[1], 0, 100, m[2], ['Страх', 'Жадібність']]);
-    else if ((m = l.match(/VIX \(індекс страху S&P\): ([\d.]+) — (.+)/))) g.push(['VIX · волатильність S&P 500', +m[1], 10, 40, m[2], ['Спокій', 'Паніка']]);
-  }
+    if ((m = l.match(/Страх\/жадібність, крипта: (\d+)\/100 — ([^(]+)/))) g.push([L().fgc, +m[1], 0, 100, m[2], [L().fear, L().greed]]);
+    else if ((m = l.match(/акції США \(CNN\): (\d+)\/100 — ([^(]+)/))) g.push([L().fgs, +m[1], 0, 100, m[2], [L().fear, L().greed]]);
+    else if ((m = l.match(/VIX \(індекс страху S&P\): ([\d.]+) — (.+)/))) g.push([L().vix, +m[1], 10, 40, m[2], [L().calm, L().panic]]);
+    else rest.push(LANG === 'en' && En[i] ? En[i] : l);
+  });
   const gauges = g.map(([t, v, lo, hi, lab, sc]) => {
     const pos = Math.max(0, Math.min(1, (v - lo) / (hi - lo))) * 100;
-    return `<div class="gauge"><div class="t">${esc(t)}</div><div class="v"><b>${hi > 60 ? v.toFixed(0) : v.toFixed(1)}</b><span>${esc(lab.trim())}</span></div>
+    return `<div class="gauge"><div class="t">${esc(t)}</div><div class="v"><b>${hi > 60 ? v.toFixed(0) : v.toFixed(1)}</b><span>${esc(moodTr(lab))}</span></div>
       <div class="bar"><i style="width:${pos}%"></i></div><div class="scale"><span>${sc[0]}</span><span>${sc[1]}</span></div></div>`;
   }).join('');
-  const rest = L.filter(l => !/Страх\/жадібність|VIX/.test(l));
-  return secHead('Настрій', 'Індекси страху й очікування інвесторів')
-    + `<div class="box">${gauges || '<div class="empty">Немає даних</div>'}</div>`
-    + `<div class="box">${rest.map(l => `<div class="ind">${esc(l)}</div>`).join('') || '<div class="empty">Немає даних</div>'}</div>`;
+  return secHead('mood', L().moodNote)
+    + `<div class="box">${gauges || `<div class="empty">${L().none}</div>`}</div>`
+    + `<div class="box">${rest.map(l => `<div class="ind">${esc(l)}</div>`).join('') || `<div class="empty">${L().none}</div>`}</div>`;
 }
 
 function fmtText(text) {
-  const lines = text.split('\n');
-  return lines.map((l, i) => {
+  return text.split('\n').map((l, i) => {
     if (i === 0) return `<span class="t1">${esc(l)}</span>`;
-    if (/^Не фінпорада/.test(l)) return `<span class="disc">${esc(l)}</span>`;
+    if (/^(Не фінпорада|Not financial advice)/i.test(l)) return `<span class="disc">${esc(l)}</span>`;
     if (/^[A-ZА-ЯІЇЄҐ][\wА-Яа-яІіЇїЄєҐґ&'’\-. ]{0,16} \$/.test(l)) {
       const k = l.indexOf(' $'); return `<span class="a">${esc(l.slice(0, k))}</span>${esc(l.slice(k))}`;
     }
@@ -210,26 +295,78 @@ function fmtText(text) {
 
 function textBlock(kind) {
   const it = (DATA.latest || {})[kind];
-  if (!it) return secHead(TITLES[kind]) + '<div class="empty">Ще немає. Огляди й прогнози з’являються перед сесіями: Азія ~01:00, Європа ~08:30, США ~14:30 (Берлін).</div>';
-  return secHead(TITLES[kind], when(it.ts) + ' Берлін') + `<div class="box txt">${fmtText(it.text)}</div>`;
+  if (!it) return secHead(kind) + `<div class="empty">${L().noText}</div>`;
+  const txt = LANG === 'en' && it.text_en ? it.text_en : it.text;
+  return secHead(kind, when(it.ts) + ' ' + L().berlin) + `<div class="box txt">${fmtText(txt)}</div>`;
+}
+
+function accuracy() {
+  const A = DATA.accuracy;
+  if (!A) return secHead('accuracy') + `<div class="empty">${L().accNone}</div>`;
+  const pct = r => r.total ? Math.round(r.hits / r.total * 100) + '%' : '—';
+  let out = secHead('accuracy', A.pending ? L().pending + A.pending : '');
+  out += `<div class="big"><div class="box"><div class="l">${L().week}</div><div class="n">${pct(A.week)}</div><div class="s2">${A.week.hits} ${L().of} ${A.week.total}</div></div>
+    <div class="box"><div class="l">${L().month}</div><div class="n">${pct(A.month)}</div><div class="s2">${A.month.hits} ${L().of} ${A.month.total}</div></div></div>`;
+  const les = LANG === 'en' && A.lessons_en && A.lessons_en.length ? A.lessons_en : (A.lessons || []);
+  let learn = '';
+  if (les.length) learn += `<div class="box"><div class="t" style="font-weight:800;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px">${L().lessonsT}</div>`
+    + les.map((l, i) => `<div class="ind"><b>${String(i + 1).padStart(2, '0')}</b> ${esc(l)}</div>`).join('') + `<div class="note">${esc(L().lessonsNote)}</div></div>`;
+  (A.reviews || []).slice(0, 3).forEach(r => {
+    learn += `<div class="box"><div class="t" style="font-weight:800;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px">${L().reviewT} · ${when(r.ts)} · ${r.hits}/${r.total}</div>`
+      + `<div class="txt">${esc(LANG === 'en' && r.text_en ? r.text_en : r.text)}</div></div>`;
+  });
+  if (!A.month.total) return out + `<div class="empty">${L().accNone}</div>` + learn + `<div class="note">${esc(L().accRule)}</div>`;
+  const per = Object.entries(A.assets || {});
+  out += `<div class="box"><div class="t" style="font-weight:800;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px">${L().perAsset}</div>`
+    + per.map(([k, r]) => `<div class="arow"><b>${esc(nm(k))}</b><div class="bar"><i style="width:${r.total ? r.hits / r.total * 100 : 0}%"></i></div><span>${pct(r)} · ${r.hits}/${r.total}</span></div>`).join('') + '</div>';
+  out += `<div class="box"><div class="t" style="font-weight:800;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:4px">${L().recent}</div>`
+    + (A.recent || []).map(p => `<div class="rec"><span>${when(p.ts)}</span><b>${esc(nm(p.asset))}</b><span>${p.dir}</span><span>${p.chg >= 0 ? '+' : ''}${(+p.chg).toFixed(2)}%</span><span class="ok">${p.hit ? '■' : '□'}</span></div>`).join('')
+    + `<div class="note">■ ${L().hitY} · □ ${L().hitN}</div></div>`;
+  return out + learn + `<div class="note">${esc(L().accRule)}</div>`;
+}
+
+function calendarView() {
+  const C = DATA.calendar || {}, ev = C.events || [];
+  let out = secHead('calendar', L().calNote);
+  if (!ev.length) out += `<div class="empty">${L().noEvents}</div>`;
+  let lastDay = '';
+  const now = Date.now() / 1000;
+  ev.forEach(e => {
+    const d = new Date(e.ts * 1000);
+    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d);
+    const get = t => (parts.find(p => p.type === t) || {}).value || '';
+    const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(get('weekday'));
+    const dayKey = get('day') + '.' + get('month');
+    if (dayKey !== lastDay) { out += `<div class="day">${L().days[wd < 0 ? 0 : wd]} ${dayKey}</div>`; lastDay = dayKey; }
+    const fc = [e.forecast ? L().forecastF + ' ' + e.forecast : '', e.previous ? L().prev + ' ' + e.previous : ''].filter(Boolean).join(' · ');
+    const why = LANG === 'en' ? e.why_en : e.why_uk;
+    out += `<div class="ev ${e.ts < now - 1800 ? 'past' : ''}"><div class="tm">${get('hour')}:${get('minute')}</div><div>
+      <div class="ti">${esc(LANG === 'en' ? e.title_en : e.title_uk)}</div>${fc ? `<div class="fc">${esc(fc)}</div>` : ''}${why ? `<div class="wy">${esc(why)}</div>` : ''}</div></div>`;
+  });
+  (C.earnings || []).forEach(g => {
+    out += `<div class="day">${L().earnings} · ${esc(g.date)}</div>` + (LANG === 'en' ? g.items_en : g.items_uk).map(s => `<div class="ind">${esc(s)}</div>`).join('');
+  });
+  return out;
 }
 
 function alerts() {
   const A = DATA.alerts || [];
-  if (!A.length) return secHead('Алерти') + '<div class="empty">Поки тихо. Тут з’являються різкі рухи цін, термінові новини й нагадування про події.</div>';
-  return secHead('Алерти', 'Останні ' + A.length) + A.map(a => {
-    const x = esc(a.text).replace(/(https?:\/\/\S+)/g, '<a href="$1" data-url="$1">$1</a>');
-    return `<div class="alert"><div class="w">${when(a.ts)} Берлін</div><div class="x">${x}</div></div>`;
+  if (!A.length) return secHead('alerts') + `<div class="empty">${L().noAlerts}</div>`;
+  return secHead('alerts', L().last + A.length) + A.map(a => {
+    const x = esc(LANG === 'en' && a.text_en ? a.text_en : a.text).replace(/(https?:\/\/\S+)/g, '<a href="$1" data-url="$1">$1</a>');
+    return `<div class="alert"><div class="w">${when(a.ts)} ${L().berlin}</div><div class="x">${x}</div></div>`;
   }).join('');
 }
 
 function render() {
   const v = document.getElementById('view');
+  if (!DATA) return;
   v.setAttribute('data-ok', '1');
   try {
-    v.innerHTML = TAB === 'market' ? market() : TAB === 'mood' ? mood() : TAB === 'alerts' ? alerts() : textBlock(TAB);
+    v.innerHTML = TAB === 'market' ? market() : TAB === 'mood' ? mood() : TAB === 'alerts' ? alerts()
+      : TAB === 'accuracy' ? accuracy() : TAB === 'calendar' ? calendarView() : textBlock(TAB);
   } catch (e) {
-    v.innerHTML = '<div class="empty">Помилка показу: ' + esc(e && e.message ? e.message : e) + '</div>';
+    v.innerHTML = '<div class="empty">Error: ' + esc(e && e.message ? e.message : e) + '</div>';
     return;
   }
   v.querySelectorAll('[data-url]').forEach(a => a.addEventListener('click', e => {
@@ -259,17 +396,17 @@ async function liveCrypto() {
 }
 
 async function load() {
+  applyLang();
   for (let i = 0; i < 3 && !DATA; i++) {
     try { DATA = await (await fetch('data.json?t=' + Date.now(), { cache: 'no-store' })).json(); }
     catch (e) { await new Promise(r => setTimeout(r, 1500)); }
   }
   if (!DATA) {
-    document.getElementById('view').innerHTML = '<div class="empty">Не вдалося завантажити дані. Спробуй пізніше.</div>';
+    document.getElementById('view').innerHTML = `<div class="empty">${L().loadErr}</div>`;
     return;
   }
-  document.getElementById('upd').textContent = DATA.updated_str + ' Берлін';
+  applyLang();
   document.getElementById('upd2').textContent = DATA.updated_str.slice(0, 5) + ' · ' + DATA.updated_str.slice(11);
-  document.getElementById('status').textContent = DATA.markets && DATA.markets.length ? 'Відкриті: ' + DATA.markets.join(', ') : 'Біржі закриті';
   const start = new URLSearchParams(location.search).get('tab') || (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param);
   const btn = start && document.querySelector(`nav button[data-t="${start}"]`);
   if (btn) btn.click(); else render();
