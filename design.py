@@ -64,7 +64,7 @@ def _bold_head(line: str) -> str:
 def summary_line(kind: str, text: str) -> str:
     """Коротке резюме, яке видно навіть у згорнутому вигляді."""
     if kind == "forecast":
-        items = re.findall(r"🔸\s*(.+?)\s+\$[^\n]*?сценарій:\s*([↑↓↔])", text)
+        items = re.findall(r"🔸\s*(.+?)\s+\$[^\n]*?([↑↓↔])", text)
         if items:
             return "Коротко: " + " · ".join(f"{n.strip()} {a}" for n, a in items)
     if kind == "ai":
