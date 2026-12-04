@@ -4,7 +4,8 @@
 - алерти (різкий рух цін, термінові новини, нагадування про події) — щоразу;
 - огляд ринку — якщо зараз час перед сесією Азії/Європи/США (не більше одного разу на сесію);
   після огляду — «🎯 Прогноз» по активах бота, а перед США ще й «🤖 ШІ-акції в фокусі» (stocks.py);
-- панель з цінами — щогодини + коротка відповідь на неї зі сповіщенням («бот працює»).
+- панель-картка з цінами — щогодини + коротка відповідь на неї зі сповіщенням («бот працює»);
+- дані для Mini App (data.json) — щогодини, публікуються на GitHub Pages.
 """
 
 import os
@@ -14,8 +15,10 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 import bot
+import design
 import extras
 import stocks
+import webdata
 
 
 def heartbeat(chat_ids: list[str], berlin: datetime, text: str, markup: dict):
@@ -59,6 +62,11 @@ def main():
     berlin = now.astimezone(ZoneInfo("Europe/Berlin"))
     print(f"Тік: {berlin:%a %d.%m %H:%M} (Берлін)")
     failed = []
+
+    try:  # опис бота, меню команд, кнопка Mini App — один раз після змін
+        design.setup_profile()
+    except Exception as e:  # noqa: BLE001
+        print(f"[profile] {e}", file=sys.stderr)
 
     # 1) алерти — щоразу (extras сам читає і зберігає state.json)
     try:
@@ -111,6 +119,12 @@ def main():
         heartbeat(chat_ids, berlin, text, markup)
     except Exception as e:  # noqa: BLE001
         failed.append(f"панель: {e}")
+
+    # 4) дані для Mini App (публікуються на GitHub Pages)
+    try:
+        webdata.build(text, list(bot.LAST_ROWS), now)
+    except Exception as e:  # noqa: BLE001
+        print(f"[site] {e}", file=sys.stderr)
 
     if failed:
         print("Помилки:\n" + "\n".join(failed), file=sys.stderr)
