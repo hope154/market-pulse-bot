@@ -14,7 +14,7 @@ import requests
 
 APP_URL = "https://hope154.github.io/market-pulse-bot/?v=3"
 BERLIN = ZoneInfo("Europe/Berlin")
-PROFILE_V = 4
+PROFILE_V = 5
 
 EMOJI = re.compile(
     "[\U0001F000-\U0001FAFF\U0001F1E6-\U0001F1FF☀-➿⬀-⯿⌀-⏿"
@@ -204,6 +204,12 @@ COMMANDS = [
     ("alerts", "Мої алерти"),
     ("portfolio", "Мій портфель"),
     ("hold", "Портфель: /hold BTC 0.05 60000"),
+    ("why", "Чому рухається: /why NVDA"),
+    ("events", "Події тижня і реакція твоїх активів"),
+    ("risk", "Перевірка ризику портфеля"),
+    ("regime", "Що з чим рухається разом"),
+    ("digest", "Ранкове зведення вкл/викл"),
+    ("moves", "Сповіщення про різкі рухи вкл/викл"),
     ("site", "Огляди, прогнози, календар"),
     ("lang", "Мова / Language"),
     ("help", "Що вміє бот"),
@@ -216,24 +222,32 @@ COMMANDS_EN = [
     ("alerts", "My alerts"),
     ("portfolio", "My portfolio"),
     ("hold", "Portfolio: /hold BTC 0.05 60000"),
+    ("why", "Why it's moving: /why NVDA"),
+    ("events", "This week's events and your assets' reaction"),
+    ("risk", "Portfolio risk check"),
+    ("regime", "What moves together now"),
+    ("digest", "Morning briefing on/off"),
+    ("moves", "Sharp-move alerts on/off"),
     ("site", "Reviews, forecasts, calendar"),
     ("lang", "Language / Мова"),
     ("help", "What the bot can do"),
 ]
 DESCRIPTION = (
     "MARKET PULSE — ціни ринку щогодини.\n\n"
-    "У боті: картка з цінами, свій список активів, алерти на ціну, портфель.\n\n"
+    "У боті: картка з цінами, свій список, алерти, портфель, пояснення різких рухів, реакція активів на події, "
+    "перевірка ризику, ранкове зведення. Можна просто написати питання.\n\n"
     "На сайті: огляди перед сесіями, прогнози і їхня точність, ШІ-акції, календар подій, індекси страху.\n\n"
     "Не фінпорада."
 )
-SHORT = "Ціни, свій список, алерти й портфель. Огляди, прогнози й календар — на сайті."
+SHORT = "Ціни, алерти, портфель і пояснення: чому рухається ринок і як твої активи реагують на події."
 DESCRIPTION_EN = (
     "MARKET PULSE — market prices every hour.\n\n"
-    "In the bot: price card, your own watchlist, price alerts, portfolio.\n\n"
+    "In the bot: price card, watchlist, alerts, portfolio, explanations of sharp moves, how assets react to events, "
+    "risk check, morning briefing. You can just type a question.\n\n"
     "On the site: pre-session reviews, forecasts and their accuracy, AI stocks, event calendar, fear indexes.\n\n"
     "Not financial advice."
 )
-SHORT_EN = "Prices, watchlist, alerts and portfolio. Reviews, forecasts and calendar on the site."
+SHORT_EN = "Prices, alerts, portfolio and explanations: why markets move and how your assets react to events."
 
 
 def setup_profile(force: bool = False):
