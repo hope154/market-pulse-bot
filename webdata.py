@@ -133,7 +133,7 @@ def build(text: str, rows, now_utc: datetime | None = None):
         alerts.append({**a, "text": txt, "text_en": design.translate(txt, state)})
 
     cal = calendar(state)
-    reactions, regime = {}, []
+    reactions, regime, surprise = {}, [], {}
     try:
         import insights
 
@@ -161,6 +161,23 @@ def build(text: str, rows, now_utc: datetime | None = None):
                 e["react_uk"] = [insights.reaction_line(sym, r, "uk") for sym, r in reactions[g].items()]
                 e["react_en"] = [insights.reaction_line(sym, r, "en") for sym, r in reactions[g].items()]
                 e["react_n"] = max(r["n"] for r in reactions[g].values())
+        # сюрприз: факт вище/нижче прогнозу — пошук не більше одного разу за запуск
+        budget = max(0, 3 - seeded)
+        for g in insights.SURPRISE_DESC:
+            if budget <= 0:
+                break
+            if insights.seed_surprises(state, g):
+                budget -= 1
+        for g, rec in (state.get("surprise") or {}).items():
+            labels = rec.get("labels") or {}
+            rs = {sym: r for sym in insights.REACT_ASSETS if (r := insights.surprise_reaction(sym, labels))}
+            if rs:
+                surprise[g] = rs
+        for e in cal["events"]:
+            g = insights.EVENT_GROUP.get(e["title_en"])
+            if g in surprise:
+                e["surp_uk"] = [insights.surprise_line(sym, r, "uk") for sym, r in surprise[g].items()]
+                e["surp_en"] = [insights.surprise_line(sym, r, "en") for sym, r in surprise[g].items()]
         regime = insights.regime()
     except Exception as e:  # noqa: BLE001
         print(f"[site] insights: {e}", file=sys.stderr)
@@ -182,6 +199,8 @@ def build(text: str, rows, now_utc: datetime | None = None):
         "reactions": reactions,
         "evdates": {g: v.get("dates", []) for g, v in state.get("evdates", {}).items()},
         "regime": regime,
+        "surprise": surprise,
+        "ledger_url": "https://github.com/hope154/market-pulse-bot/commits/data/ledger.json",
         "accuracy": accuracy.summary(state),
     }
     extras.save_state(state)  # кеш перекладів і календаря
