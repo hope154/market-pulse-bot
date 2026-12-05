@@ -150,6 +150,11 @@ const I18N = {
     names: {},
     reactT: 'Як зазвичай реагують', reactN: 'подій', reactNote: '«±» — середній рух у день останніх таких подій; поруч — звичайний день. Статистика, не прогноз.',
     regimeT: 'Що рухається разом · 30 днів', regimeNote: 'Кореляція: +1 — завжди разом, 0 — незалежно, −1 — навпаки. Показує, що зараз рухає ринок.',
+    surpT: 'Якщо дані вийдуть вище чи нижче прогнозу',
+    ledgerT: 'Перевір нас сам', ledgerTxt: 'Кожен прогноз записується в публічний журнал на GitHub у момент, коли зроблений, а потім туди ж дописується результат. Історію змін не можна непомітно переписати — видно і влучання, і помилки.',
+    ledgerLink: 'Відкрити історію журналу →',
+    baseT: 'Бот проти простої стратегії · 30 днів', baseBot: 'Прогнози бота', baseSimple: 'Проста стратегія',
+    baseNote: 'Проста стратегія: «як актив рухався за добу — так рухатиметься й далі». Якщо бот не кращий за неї — його прогнози нічого не додають.',
     confT: 'Точність за впевненістю', confNote: 'Якщо впевнені прогнози влучають частіше — бот добре оцінює власну впевненість.',
     conf: { high: 'Висока', mid: 'Середня', low: 'Низька' },
   },
@@ -172,6 +177,11 @@ const I18N = {
     names: { 'Золото': 'Gold', 'Нафта': 'Oil' },
     reactT: 'Typical reaction', reactN: 'events', reactNote: '“±” is the average move on the day of recent such events; next to it — a normal day. Statistics, not a forecast.',
     regimeT: 'What moves together · 30 days', regimeNote: 'Correlation: +1 always together, 0 independent, −1 opposite. Shows what is driving the market now.',
+    surpT: 'If the data comes in above or below forecast',
+    ledgerT: 'Check us yourself', ledgerTxt: 'Every forecast is written to a public log on GitHub at the moment it is made, and the result is added later. The change history cannot be quietly rewritten — hits and misses are both visible.',
+    ledgerLink: 'Open the log history →',
+    baseT: 'Bot vs a simple rule · 30 days', baseBot: 'Bot forecasts', baseSimple: 'Simple rule',
+    baseNote: 'Simple rule: “an asset keeps moving the way it moved over the last day”. If the bot is not better than this, its forecasts add nothing.',
     confT: 'Accuracy by confidence', confNote: 'If confident forecasts hit more often, the bot judges its own confidence well.',
     conf: { high: 'High', mid: 'Medium', low: 'Low' },
     mood: { 'екстремальний страх': 'extreme fear', 'страх': 'fear', 'нейтрально': 'neutral', 'жадібність': 'greed', 'екстремальна жадібність': 'extreme greed',
@@ -327,7 +337,14 @@ function accuracy() {
     learn += `<div class="box"><div class="t" style="font-weight:800;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px">${L().reviewT} · ${when(r.ts)} · ${r.hits}/${r.total}</div>`
       + `<div class="txt">${esc(LANG === 'en' && r.text_en ? r.text_en : r.text)}</div></div>`;
   });
-  if (!A.month.total) return out + `<div class="empty">${L().accNone}</div>` + learn + `<div class="note">${esc(L().accRule)}</div>`;
+  const ledger = DATA.ledger_url ? `<div class="box"><div class="t" style="font-weight:800;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px">${L().ledgerT}</div>`
+    + `<div class="ind">${esc(L().ledgerTxt)}</div><div class="note"><a href="${DATA.ledger_url}" target="_blank" rel="noopener" style="color:inherit;font-weight:800">${esc(L().ledgerLink)}</a></div></div>` : '';
+  if (!A.month.total) return out + `<div class="empty">${L().accNone}</div>` + ledger + learn + `<div class="note">${esc(L().accRule)}</div>`;
+  const B = (A.base || {});
+  if (B.bot && B.bot.total) out += `<div class="box"><div class="t" style="font-weight:800;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px">${L().baseT}</div>`
+    + `<div class="arow"><b>${esc(L().baseBot)}</b><div class="bar"><i style="width:${B.bot.hits / B.bot.total * 100}%"></i></div><span>${pct(B.bot)} · ${B.bot.hits}/${B.bot.total}</span></div>`
+    + `<div class="arow"><b>${esc(L().baseSimple)}</b><div class="bar"><i style="width:${B.simple.total ? B.simple.hits / B.simple.total * 100 : 0}%"></i></div><span>${pct(B.simple)} · ${B.simple.hits}/${B.simple.total}</span></div>`
+    + `<div class="note">${esc(L().baseNote)}</div></div>`;
   const cf = Object.entries(A.conf || {}).filter(([, r]) => r.total);
   if (cf.length) out += `<div class="box"><div class="t" style="font-weight:800;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px">${L().confT}</div>`
     + cf.map(([k, r]) => `<div class="arow"><b>${esc(L().conf[k] || k)}</b><div class="bar"><i style="width:${r.hits / r.total * 100}%"></i></div><span>${pct(r)} · ${r.hits}/${r.total}</span></div>`).join('')
@@ -338,7 +355,7 @@ function accuracy() {
   out += `<div class="box"><div class="t" style="font-weight:800;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:4px">${L().recent}</div>`
     + (A.recent || []).map(p => `<div class="rec"><span>${when(p.ts)}</span><b>${esc(nm(p.asset))}</b><span>${p.dir}</span><span>${p.chg >= 0 ? '+' : ''}${(+p.chg).toFixed(2)}%</span><span class="ok">${p.hit ? '■' : '□'}</span></div>`).join('')
     + `<div class="note">■ ${L().hitY} · □ ${L().hitN}</div></div>`;
-  return out + learn + `<div class="note">${esc(L().accRule)}</div>`;
+  return out + ledger + learn + `<div class="note">${esc(L().accRule)}</div>`;
 }
 
 function calendarView() {
@@ -361,7 +378,9 @@ function calendarView() {
     const rl = (LANG === 'en' ? e.react_en : e.react_uk) || [];
     if (rl.length && !shownGroups.has(e.group)) {
       shownGroups.add(e.group);
-      react = `<div class="rx"><div class="rh">${esc(L().reactT)} · ${e.react_n} ${esc(L().reactN)}</div>${rl.map(x => `<div>${esc(x)}</div>`).join('')}</div>`;
+      const sl = (LANG === 'en' ? e.surp_en : e.surp_uk) || [];
+      react = `<div class="rx"><div class="rh">${esc(L().reactT)} · ${e.react_n} ${esc(L().reactN)}</div>${rl.map(x => `<div>${esc(x)}</div>`).join('')}`
+        + (sl.length ? `<div class="rh" style="margin-top:6px">${esc(L().surpT)}</div>${sl.map(x => `<div>${esc(x)}</div>`).join('')}` : '') + `</div>`;
     }
     out += `<div class="ev ${e.ts < now - 1800 ? 'past' : ''}"><div class="tm">${get('hour')}:${get('minute')}</div><div>
       <div class="ti">${esc(LANG === 'en' ? e.title_en : e.title_uk)}</div>${fc ? `<div class="fc">${esc(fc)}</div>` : ''}${why ? `<div class="wy">${esc(why)}</div>` : ''}${react}</div></div>`;
