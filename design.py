@@ -14,7 +14,7 @@ import requests
 
 APP_URL = "https://hope154.github.io/market-pulse-bot/?v=3"
 BERLIN = ZoneInfo("Europe/Berlin")
-PROFILE_V = 5
+PROFILE_V = 6
 
 EMOJI = re.compile(
     "[\U0001F000-\U0001FAFF\U0001F1E6-\U0001F1FF☀-➿⬀-⯿⌀-⏿"
@@ -208,6 +208,7 @@ COMMANDS = [
     ("events", "Події тижня і реакція твоїх активів"),
     ("risk", "Перевірка ризику портфеля"),
     ("regime", "Що з чим рухається разом"),
+    ("weekly", "Підсумок тижня"),
     ("digest", "Ранкове зведення вкл/викл"),
     ("moves", "Сповіщення про різкі рухи вкл/викл"),
     ("site", "Огляди, прогнози, календар"),
@@ -226,6 +227,7 @@ COMMANDS_EN = [
     ("events", "This week's events and your assets' reaction"),
     ("risk", "Portfolio risk check"),
     ("regime", "What moves together now"),
+    ("weekly", "Weekly recap"),
     ("digest", "Morning briefing on/off"),
     ("moves", "Sharp-move alerts on/off"),
     ("site", "Reviews, forecasts, calendar"),
@@ -233,21 +235,23 @@ COMMANDS_EN = [
     ("help", "What the bot can do"),
 ]
 DESCRIPTION = (
-    "MARKET PULSE — ціни ринку щогодини.\n\n"
+    "MARKET PULSE — ринок простою мовою. Пояснюю, чому рухаються ціни, і чесно показую свою точність: "
+    "кожен прогноз записується в публічний журнал разом із помилками.\n\n"
     "У боті: картка з цінами, свій список, алерти, портфель, пояснення різких рухів, реакція активів на події, "
     "перевірка ризику, ранкове зведення. Можна просто написати питання.\n\n"
     "На сайті: огляди перед сесіями, прогнози і їхня точність, ШІ-акції, календар подій, індекси страху.\n\n"
     "Не фінпорада."
 )
-SHORT = "Ціни, алерти, портфель і пояснення: чому рухається ринок і як твої активи реагують на події."
+SHORT = "Чому рухається ринок, як твої активи реагують на події, і чесна перевірена статистика прогнозів."
 DESCRIPTION_EN = (
-    "MARKET PULSE — market prices every hour.\n\n"
+    "MARKET PULSE — the market in plain words. I explain why prices move and honestly show my accuracy: "
+    "every forecast goes into a public log, misses included.\n\n"
     "In the bot: price card, watchlist, alerts, portfolio, explanations of sharp moves, how assets react to events, "
     "risk check, morning briefing. You can just type a question.\n\n"
     "On the site: pre-session reviews, forecasts and their accuracy, AI stocks, event calendar, fear indexes.\n\n"
     "Not financial advice."
 )
-SHORT_EN = "Prices, alerts, portfolio and explanations: why markets move and how your assets react to events."
+SHORT_EN = "Why markets move, how your assets react to events, and an honest, verifiable forecast track record."
 
 
 def setup_profile(force: bool = False):
