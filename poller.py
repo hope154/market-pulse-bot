@@ -17,6 +17,7 @@ import bot
 import card
 import design
 import insights
+import newsflash
 import quotes
 import userdata
 
@@ -26,6 +27,9 @@ ALERT_EVERY = 300  # перевірка особистих алертів, се�
 ASK_PER_DAY = 20  # питань до ШІ на день на людину
 DIGEST_FROM, DIGEST_TO = (7, 40), (8, 25)  # вікно ранкового зведення (Берлін)
 WEEKLY_DAY, WEEKLY_FROM, WEEKLY_TO = 6, (18, 40), (19, 25)  # неділя — підсумок тижня
+NEWS_PER_DAY = 6  # не більше прогнозів на новини на день на людину
+QUIET = (0, 7)  # з 00:00 до 07:00 (Берлін) новини не надсилаємо — лише записуємо прогноз
+NEWS = {"items": [], "seen": []}  # журнал прогнозів на новини (завантажується з гілки data)
 PACKS = {
     "crypto": ["BTC-USD", "ETH-USD", "SOL-USD", "XRP-USD", "BNB-USD", "DOGE-USD"],
     "stocks": ["ES=F", "NQ=F", "NVDA", "AAPL", "MSFT", "TSLA"],
@@ -49,7 +53,7 @@ T = {
                  "/why NVDA — чому актив рухається\n/events — події тижня і як на них зазвичай реагують твої активи\n"
                  "/risk — перевірка ризику портфеля\n/regime — що з чим зараз рухається разом\n"
                  "/digest — ранкове зведення і підсумок тижня в неділю (вкл/викл)\n/moves — сповіщення «чому рухається» (вкл/викл)\n"
-                 "/weekly — підсумок тижня зараз\n\n"
+                 "/weekly — підсумок тижня зараз\n/news — прогнози на термінові новини (вкл/викл)\n\n"
                  "/site — огляди, прогнози, календар\n/lang — мова: українська / English\n\nНе фінпорада."),
         "site": "Огляди, прогнози, точність прогнозів, календар, індекси страху й алерти — на сайті.",
         "open": "Відкрити сайт", "prices": "Ціни", "refresh": "Оновити", "site_btn": "Сайт",
@@ -86,6 +90,8 @@ T = {
         "pack_set": "Готово, твій список: {}.\n\nСпробуй:\n— просто напиши питання, наприклад «що зараз з біткоїном?»\n"
                     "— /events — події тижня і як на них реагують твої активи\n— /help — усе, що я вмію",
         "all_cmds": "Усі можливості",
+        "news_on": "Прогнози на термінові новини увімкнено: коли вийде новина, що може рухнути ринок, напишу, що сталося і куди ймовірніше підуть активи.",
+        "news_off": "Прогнози на термінові новини вимкнено. Увімкнути: /news on",
     },
     "en": {
         "help": ("MARKET PULSE\n\n"
@@ -99,7 +105,7 @@ T = {
                  "/why NVDA — why an asset is moving\n/events — this week's events and how your assets usually react\n"
                  "/risk — portfolio risk check\n/regime — what is moving together now\n"
                  "/digest — morning briefing and Sunday weekly recap (on/off)\n/moves — “why it's moving” alerts (on/off)\n"
-                 "/weekly — weekly recap now\n\n"
+                 "/weekly — weekly recap now\n/news — breaking-news forecasts (on/off)\n\n"
                  "/site — reviews, forecasts, calendar\n/lang — language: українська / English\n\nNot financial advice."),
         "site": "Reviews, forecasts, forecast accuracy, calendar, fear indexes and alerts are on the site.",
         "open": "Open site", "prices": "Prices", "refresh": "Refresh", "site_btn": "Site",
@@ -136,6 +142,8 @@ T = {
         "pack_set": "Done, your list: {}.\n\nTry:\n— just type a question, e.g. “what's going on with bitcoin?”\n"
                     "— /events — this week's events and how your assets react\n— /help — everything I can do",
         "all_cmds": "All features",
+        "news_on": "Breaking-news forecasts on: when market-moving news comes out, I'll tell you what happened and where assets are likely to go.",
+        "news_off": "Breaking-news forecasts off. Turn on: /news on",
     },
 }
 
@@ -718,6 +726,60 @@ def do_admin(cid, *_):
     send(cid, "\n".join(lines))
 
 
+def news_targets():
+    """Хто отримує прогнози на новини зараз (з урахуванням нічної тиші й денного ліміту)."""
+    now = datetime.now(BERLIN)
+    if QUIET[0] <= now.hour < QUIET[1]:
+        return []
+    today = f"{now:%Y-%m-%d}"
+    out = []
+    for cid, u in list(store.data.items()):
+        if not u.get("lang") or u.get("off") or not u.get("news", True):
+            continue
+        day, n = u.get("nw") or ["", 0]
+        if day == today and n >= NEWS_PER_DAY:
+            continue
+        out.append((cid, u, today, n if day == today else 0))
+    return out
+
+
+def check_news():
+    """Термінові новини -> прогноз по активах -> повідомлення; через 4 год — перевірка."""
+    changed = []
+    known = {it["id"] for it in NEWS["items"]}
+    for c in newsflash.pick(newsflash.scan(NEWS)):
+        if newsflash.extras.h(c["title"])[:10] in known:
+            continue
+        item = newsflash.forecast(c)
+        if not item:
+            continue
+        NEWS["items"].append(item)
+        known.add(item["id"])
+        changed.append("прогноз: " + item["title"][:60])
+        for cid, u, today, n in news_targets():
+            try:
+                send(cid, newsflash.message(item, lang_of(cid), my_syms(cid)), parse_html=True)
+                u["nw"] = [today, n + 1]
+                u["nf"] = ((u.get("nf") or []) + [item["id"]])[-20:]
+                store.touch()
+            except Exception as e:  # noqa: BLE001
+                if "blocked" in str(e) or "deactivated" in str(e):
+                    u["off"] = True
+                    store.touch()
+                design.log(f"[poller] news send: {str(e)[:100]}")
+    for item in newsflash.evaluate(NEWS):
+        changed.append("перевірка: " + item["title"][:60])
+        targets = {str(cid) for cid, *_ in news_targets()}
+        for cid, u in list(store.data.items()):
+            if item["id"] in (u.get("nf") or []) and str(cid) in targets:
+                try:
+                    send(cid, newsflash.result_message(item, lang_of(cid)), parse_html=True)
+                except Exception as e:  # noqa: BLE001
+                    design.log(f"[poller] news result: {str(e)[:100]}")
+    if changed:
+        newsflash.save(NEWS, "; ".join(changed)[:180])
+
+
 # ---------------------------------------------------------------- решта
 def do_start(cid, *_, first=False):
     u = store.user(cid)
@@ -759,6 +821,7 @@ COMMANDS = {
     "why": do_why, "events": do_events, "risk": do_risk, "regime": do_regime, "digest": do_digest, "moves": do_moves,
     "ask": lambda cid, args: do_ask(cid, " ".join(args)),
     "admin": lambda cid, args: do_admin(cid, args), "weekly": lambda cid, args: do_weekly(cid, args),
+    "news": lambda cid, args: toggle(cid, args, "news", "news_on", "news_off"),
 }
 
 
@@ -843,13 +906,18 @@ def deadline_ts() -> float:
 
 def main():
     store.load()
+    try:
+        NEWS.update(newsflash.load())
+        print(f"Журнал новин: {len(NEWS['items'])} прогнозів")
+    except Exception as e:  # noqa: BLE001
+        design.log(f"[poller] news load: {str(e)[:120]}")
     deadline = deadline_ts()
     offset, handled, last_check = None, 0, 0.0
     print(f"Поллер працює до {datetime.fromtimestamp(deadline, BERLIN):%H:%M} (Берлін)")
     while time.time() < deadline:
         if time.time() - last_check > ALERT_EVERY:
             last_check = time.time()
-            for fn in (check_alerts, check_moves, check_digest, check_weekly):
+            for fn in (check_alerts, check_moves, check_digest, check_weekly, check_news):
                 try:
                     fn()
                 except Exception as e:  # noqa: BLE001
@@ -881,6 +949,10 @@ def main():
         except Exception:  # noqa: BLE001
             pass
     store.save(force=True)
+    try:
+        newsflash.save(NEWS, "переглянуті заголовки")
+    except Exception as e:  # noqa: BLE001
+        design.log(f"[poller] news save: {str(e)[:120]}")
     print(f"Поллер завершив роботу, оброблено подій: {handled}")
 
 
