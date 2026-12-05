@@ -151,6 +151,9 @@ const I18N = {
     reactT: 'Як зазвичай реагують', reactN: 'подій', reactNote: '«±» — середній рух у день останніх таких подій; поруч — звичайний день. Статистика, не прогноз.',
     regimeT: 'Що рухається разом · 30 днів', regimeNote: 'Кореляція: +1 — завжди разом, 0 — незалежно, −1 — навпаки. Показує, що зараз рухає ринок.',
     surpT: 'Якщо дані вийдуть вище чи нижче прогнозу',
+    nfT: 'Прогнози на термінові новини · 4 год', nfAcc: 'Влучність за 30 днів', nfWait: 'Перші результати — через 4 години після першої новини',
+    nfYes: 'справдилось', nfNo: 'не справдилось', nfPending: 'чекає перевірки',
+    nfNote: 'Коли виходить важлива новина, бот одразу дає прогноз на 4 години, а потім сам перевіряє його. Усе записано в публічному журналі news_log.json на GitHub.',
     ledgerT: 'Перевір нас сам', ledgerTxt: 'Кожен прогноз записується в публічний журнал на GitHub у момент, коли зроблений, а потім туди ж дописується результат. Історію змін не можна непомітно переписати — видно і влучання, і помилки.',
     ledgerLink: 'Відкрити історію журналу →',
     baseT: 'Бот проти простої стратегії · 30 днів', baseBot: 'Прогнози бота', baseSimple: 'Проста стратегія',
@@ -178,6 +181,9 @@ const I18N = {
     reactT: 'Typical reaction', reactN: 'events', reactNote: '“±” is the average move on the day of recent such events; next to it — a normal day. Statistics, not a forecast.',
     regimeT: 'What moves together · 30 days', regimeNote: 'Correlation: +1 always together, 0 independent, −1 opposite. Shows what is driving the market now.',
     surpT: 'If the data comes in above or below forecast',
+    nfT: 'Breaking-news forecasts · 4 h', nfAcc: 'Hit rate, 30 days', nfWait: 'First results 4 hours after the first news',
+    nfYes: 'came true', nfNo: 'missed', nfPending: 'awaiting check',
+    nfNote: 'When important news breaks, the bot gives a 4-hour forecast right away and later checks it itself. Everything is in the public news_log.json on GitHub.',
     ledgerT: 'Check us yourself', ledgerTxt: 'Every forecast is written to a public log on GitHub at the moment it is made, and the result is added later. The change history cannot be quietly rewritten — hits and misses are both visible.',
     ledgerLink: 'Open the log history →',
     baseT: 'Bot vs a simple rule · 30 days', baseBot: 'Bot forecasts', baseSimple: 'Simple rule',
@@ -392,10 +398,28 @@ function calendarView() {
   return out;
 }
 
+function newsBlock() {
+  const N = DATA.newsflash || {};
+  const items = N.items || [];
+  if (!items.length) return '';
+  const S = N.stats || {};
+  const head = S.total ? `${L().nfAcc}: ${Math.round(S.hits / S.total * 100)}% · ${S.hits}/${S.total}` : L().nfWait;
+  return `<div class="box"><div class="t" style="font-weight:800;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:4px">${L().nfT}</div>`
+    + `<div class="note" style="margin:0 0 6px">${esc(head)}</div>`
+    + items.map(it => `<div class="ind"><div class="w" style="font-size:10.5px;color:var(--mid);text-transform:uppercase;letter-spacing:.05em">${when(it.ts)} · ${esc(it.source)}</div>`
+      + `<div style="font-weight:800">${esc(LANG === 'en' ? it.headline_en : it.headline_uk)}</div>`
+      + `<div style="font-size:12.5px">${esc(LANG === 'en' ? it.meaning_en : it.meaning_uk)}</div>`
+      + it.preds.map(p => `<div style="font-size:12.5px">${p.dir} <b>${esc(nm(p.label || p.sym))}</b> · ${esc(L().conf[p.conf] || p.conf)}`
+        + ('hit' in p ? ` · ${p.chg > 0 ? '+' : ''}${p.chg}% · <b>${p.hit ? L().nfYes : L().nfNo}</b>` : ` · ${esc(L().nfPending)}`) + `</div>`).join('')
+      + `</div>`).join('')
+    + `<div class="note">${esc(L().nfNote)}</div></div>`;
+}
+
 function alerts() {
   const A = DATA.alerts || [];
-  if (!A.length) return secHead('alerts') + `<div class="empty">${L().noAlerts}</div>`;
-  return secHead('alerts', L().last + A.length) + A.map(a => {
+  const nb = newsBlock();
+  if (!A.length) return secHead('alerts') + nb + `<div class="empty">${L().noAlerts}</div>`;
+  return secHead('alerts', L().last + A.length) + nb + A.map(a => {
     const x = esc(LANG === 'en' && a.text_en ? a.text_en : a.text).replace(/(https?:\/\/\S+)/g, '<a href="$1" data-url="$1">$1</a>');
     return `<div class="alert"><div class="w">${when(a.ts)} ${L().berlin}</div><div class="x">${x}</div></div>`;
   }).join('');
