@@ -1,0 +1,130 @@
+[
+ {
+  "made": "2026-12-04T12:48:52Z",
+  "asset": "BTC",
+  "dir": "↔",
+  "confidence": null,
+  "price_then": 52045.97,
+  "simple_rule": null
+ },
+ {
+  "made": "2026-12-04T12:48:52Z",
+  "asset": "ETH",
+  "dir": "↔",
+  "confidence": null,
+  "price_then": 1581.1,
+  "simple_rule": null
+ },
+ {
+  "made": "2026-12-04T12:48:52Z",
+  "asset": "SOL",
+  "dir": "↓",
+  "confidence": null,
+  "price_then": 66.16,
+  "simple_rule": null
+ },
+ {
+  "made": "2026-12-04T12:48:52Z",
+  "asset": "XRP",
+  "dir": "↓",
+  "confidence": null,
+  "price_then": 0.8249,
+  "simple_rule": null
+ },
+ {
+  "made": "2026-12-04T12:48:52Z",
+  "asset": "S&P 500",
+  "dir": "↓",
+  "confidence": null,
+  "price_then": 7379.0,
+  "simple_rule": null
+ },
+ {
+  "made": "2026-12-04T12:48:52Z",
+  "asset": "Nasdaq-100",
+  "dir": "↓",
+  "confidence": null,
+  "price_then": 27230.0,
+  "simple_rule": null
+ },
+ {
+  "made": "2026-12-04T12:48:52Z",
+  "asset": "Золото",
+  "dir": "↔",
+  "confidence": null,
+  "price_then": 3670.6,
+  "simple_rule": null
+ },
+ {
+  "made": "2026-12-04T12:48:52Z",
+  "asset": "Нафта",
+  "dir": "↔",
+  "confidence": null,
+  "price_then": 82.28,
+  "simple_rule": null
+ },
+ {
+  "made": "2026-12-04T13:32:12Z",
+  "asset": "BTC",
+  "dir": "↔",
+  "confidence": null,
+  "price_then": 52119.67,
+  "simple_rule": null
+ },
+ {
+  "made": "2026-12-04T13:32:12Z",
+  "asset": "ETH",
+  "dir": "↔",
+  "confidence": null,
+  "price_then": 1583.96,
+  "simple_rule": null
+ },
+ {
+  "made": "2026-12-04T13:32:12Z",
+  "asset": "SOL",
+  "dir": "↓",
+  "confidence": null,
+  "price_then": 66.12,
+  "simple_rule": null
+ },
+ {
+  "made": "2026-12-04T13:32:12Z",
+  "asset": "XRP",
+  "dir": "↔",
+  "confidence": null,
+  "price_then": 0.8274,
+  "simple_rule": null
+ },
+ {
+  "made": "2026-12-04T13:32:12Z",
+  "asset": "S&P 500",
+  "dir": "↓",
+  "confidence": null,
+  "price_then": 7370.0,
+  "simple_rule": null
+ },
+ {
+  "made": "2026-12-04T13:32:12Z",
+  "asset": "Nasdaq-100",
+  "dir": "↓",
+  "confidence": null,
+  "price_then": 27189.5,
+  "simple_rule": null
+ },
+ {
+  "made": "2026-12-04T13:32:12Z",
+  "asset": "Золото",
+  "dir": "↔",
+  "confidence": null,
+  "price_then": 3660.4,
+  "simple_rule": null
+ },
+ {
+  "made": "2026-12-04T13:32:12Z",
+  "asset": "Нафта",
+  "dir": "↔",
+  "confidence": null,
+  "price_then": 82.22,
+  "simple_rule": null
+ }
+]
