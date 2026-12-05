@@ -144,6 +144,14 @@ def main():
     state = extras.load_state()
     session = (os.environ.get("FORCE_SESSION") or "").strip().lower() or bot.detect_session(now)
     reported = False
+    if session == "weekend":  # ручний запуск прогнозу вихідних
+        state["last_report"] = f"{berlin:%Y-%m-%d}-weekend"
+        extras.save_state(state)
+        try:
+            stocks.run_assets(bot.resolve_chat_ids(), "weekend")
+        except Exception as e:  # noqa: BLE001
+            failed.append(f"прогноз вихідних: {e}")
+        session = None
     if session == "stocks":  # ручний запуск лише прогнозів (активи + ШІ-акції)
         for name, fn in (("прогноз", lambda ids: stocks.run_assets(ids, "")), ("ШІ-акції", stocks.run)):
             try:
@@ -173,6 +181,17 @@ def main():
                 failed.append(f"огляд {session}: {e}")
         else:
             print(f"Огляд {key} уже надіслано — пропускаю")
+    elif not os.environ.get("FORCE_SESSION") and berlin.weekday() >= 5 and (9, 15) <= (berlin.hour, berlin.minute) < (10, 25):
+        # вихідні: біржі закриті, але крипта торгується — свіжий прогноз раз на день
+        wkey = f"{berlin:%Y-%m-%d}-weekend"
+        state = extras.load_state()
+        if state.get("last_report") != wkey:
+            state["last_report"] = wkey
+            extras.save_state(state)
+            try:
+                stocks.run_assets(bot.resolve_chat_ids(), "weekend")
+            except Exception as e:  # noqa: BLE001
+                failed.append(f"прогноз вихідних: {e}")
 
     # 3) панель — щогодини + коротка відповідь на неї зі сповіщенням («бот працює»)
     try:
