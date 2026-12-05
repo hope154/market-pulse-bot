@@ -52,11 +52,14 @@ def record(text: str):
     for name, arrow in found.items():
         sym = ASSET_SYM[name]
         try:
-            p0, _ = quotes.quote(sym, ttl=0)
+            p0, m0 = quotes.quote(sym, ttl=0)
         except Exception as e:  # noqa: BLE001
             log(f"[accuracy] {name}: {e}")
             continue
-        preds.append({"ts": now, "asset": name, "sym": sym, "dir": arrow, "p0": p0, "fc": now, "conf": conf.get(name)})
+        thr = FLAT_THR.get(sym, 0.5)  # проста стратегія для порівняння: «як рухалось за добу — так і далі»
+        base = "↑" if m0 > thr else "↓" if m0 < -thr else "↔"
+        preds.append({"ts": now, "asset": name, "sym": sym, "dir": arrow, "p0": p0, "fc": now, "conf": conf.get(name),
+                      "base": base})
     del preds[:-400]
     extras.save_state(state)
     print(f"Записано прогнозів для перевірки: {len(found)}")
@@ -78,8 +81,11 @@ def evaluate():
             continue
         chg = (p1 / p["p0"] - 1) * 100
         thr = FLAT_THR.get(p["sym"], 0.5)
-        hit = chg > 0 if p["dir"] == "↑" else chg < 0 if p["dir"] == "↓" else abs(chg) < thr
-        p.update({"p1": p1, "chg": round(chg, 2), "hit": bool(hit), "checked": int(time.time())})
+        def judge(d):
+            return chg > 0 if d == "↑" else chg < 0 if d == "↓" else abs(chg) < thr
+        p.update({"p1": p1, "chg": round(chg, 2), "hit": bool(judge(p["dir"])), "checked": int(time.time())})
+        if p.get("base"):
+            p["base_hit"] = bool(judge(p["base"]))
         changed += 1
     if changed:
         extras.save_state(state)
@@ -102,6 +108,9 @@ def summary(state: dict) -> dict:
         "week": rate(week),
         "month": rate(month),
         "assets": {k: rate(v) for k, v in per.items()},
+        "base": {"bot": rate([p for p in month if "base_hit" in p]),
+                 "simple": {"hits": sum(p["base_hit"] for p in month if "base_hit" in p),
+                            "total": sum(1 for p in month if "base_hit" in p)}},
         "conf": {c: rate([p for p in month if p.get("conf") == c]) for c in ("high", "mid", "low")
                  if any(p.get("conf") == c for p in month)},
         "recent": [{k: p[k] for k in ("ts", "asset", "dir", "chg", "hit")} for p in sorted(done, key=lambda x: -x["ts"])[:24]],
@@ -217,3 +226,18 @@ def review():
     state["review_ts"] = int(time.time())
     extras.save_state(state)
     print(f"Розбір помилок: промахів {len(misses)}, уроків {len(state.get('lessons', []))}")
+
+
+# ---------------------------------------------------------------- публічний журнал
+def ledger(state: dict) -> list[dict]:
+    """Усі прогнози з результатами — публікується в гілку data (кожна зміна = коміт з часом)."""
+    out = []
+    for p in state.get("preds", []):
+        row = {"made": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(p["ts"])), "asset": p["asset"], "dir": p["dir"],
+               "confidence": p.get("conf"), "price_then": p["p0"], "simple_rule": p.get("base")}
+        if "hit" in p:
+            row.update({"checked": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(p.get("checked", p["ts"]))),
+                        "price_after": p.get("p1"), "change_pct": p.get("chg"), "hit": p["hit"],
+                        "simple_rule_hit": p.get("base_hit")})
+        out.append(row)
+    return out
