@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       session:
-        description: "Примусово: asia / europe / us (огляд) або stocks (лише прогнози). Порожньо = автоматично"
+        description: "Примусово: asia / europe / us (огляд), stocks (лише прогнози) або weekend (прогноз вихідних). Порожньо = автоматично"
         required: false
         default: ""
 
