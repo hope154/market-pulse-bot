@@ -21,6 +21,8 @@ jobs:
   tick:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: write  # резервна копія стану і журнал прогнозів у гілці data
     concurrency:
       group: tick
       cancel-in-progress: false
@@ -41,6 +43,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
           FORCE_SESSION: ${{ inputs.session }}
         run: python tick.py
       - uses: actions/cache/save@v4
@@ -55,6 +58,18 @@ jobs:
         if: always()
         with:
           path: _site
+      - name: Сповістити про збій
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          test -f .notified && exit 0
+          CID="${TELEGRAM_CHAT_ID%%,*}"
+          curl -s -o /dev/null "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${CID}" \
+            --data-urlencode "text=Запуск бота завершився з помилкою (${{ github.job }}). Деталі: ${RUN_URL}"
 
   pages:
     needs: tick
@@ -89,3 +104,15 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
         run: python poller.py
+      - name: Сповістити про збій
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          test -f .notified && exit 0
+          CID="${TELEGRAM_CHAT_ID%%,*}"
+          curl -s -o /dev/null "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${CID}" \
+            --data-urlencode "text=Запуск бота завершився з помилкою (${{ github.job }}). Деталі: ${RUN_URL}"
