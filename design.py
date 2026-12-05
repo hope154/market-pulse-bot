@@ -14,7 +14,7 @@ import requests
 
 APP_URL = "https://hope154.github.io/market-pulse-bot/?v=3"
 BERLIN = ZoneInfo("Europe/Berlin")
-PROFILE_V = 6
+PROFILE_V = 7
 
 EMOJI = re.compile(
     "[\U0001F000-\U0001FAFF\U0001F1E6-\U0001F1FF☀-➿⬀-⯿⌀-⏿"
@@ -209,6 +209,7 @@ COMMANDS = [
     ("risk", "Перевірка ризику портфеля"),
     ("regime", "Що з чим рухається разом"),
     ("weekly", "Підсумок тижня"),
+    ("news", "Прогнози на термінові новини вкл/викл"),
     ("digest", "Ранкове зведення вкл/викл"),
     ("moves", "Сповіщення про різкі рухи вкл/викл"),
     ("site", "Огляди, прогнози, календар"),
@@ -228,6 +229,7 @@ COMMANDS_EN = [
     ("risk", "Portfolio risk check"),
     ("regime", "What moves together now"),
     ("weekly", "Weekly recap"),
+    ("news", "Breaking-news forecasts on/off"),
     ("digest", "Morning briefing on/off"),
     ("moves", "Sharp-move alerts on/off"),
     ("site", "Reviews, forecasts, calendar"),
