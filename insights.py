@@ -452,11 +452,18 @@ def week_events(lang: str = "uk") -> list[dict]:
 
 
 # ---------------------------------------------------------------- питання звичайними словами
-def ask(question: str, syms: list[str], lang: str = "uk", holdings: dict | None = None) -> str:
+UA_STEMS = {  # відмінки: «біткоїном», «золота», «нафтою»…
+    "БІТКО": "BTC-USD", "БИТКО": "BTC-USD", "БІТОК": "BTC-USD", "ЕФІР": "ETH-USD", "ЕТЕРІ": "ETH-USD", "СОЛАН": "SOL-USD",
+    "ЗОЛОТ": "GC=F", "НАФТ": "CL=F", "СРІБЛ": "SI=F", "ДОЛАР": "DX-Y.NYB", "НАСДАК": "NQ=F", "НВІДІ": "NVDA",
+    "ТЕСЛ": "TSLA", "ЕПЛ": "AAPL", "ЕППЛ": "AAPL",
+}
+def ask(question: str, syms: list[str], lang: str = "uk", holdings: dict | None = None, history: list | None = None) -> str:
     uk = lang == "uk"
     found = []
-    for tok in re.findall(r"[A-Za-zА-Яа-яІіЇїЄєҐґ$&\-]{2,12}", question):
-        r = quotes.ALIASES.get(tok.upper().lstrip("$"))
+    ctx = question + " " + " ".join(h[0] for h in (history or [])[-2:])
+    for tok in re.findall(r"[A-Za-zА-Яа-яІіЇїЄєҐґ$&\-]{2,12}", ctx):
+        up = tok.upper().lstrip("$")
+        r = quotes.ALIASES.get(up) or next((v for k, v in UA_STEMS.items() if up.startswith(k)), None)
         if r:
             found.append(r)
         elif tok.isupper() and tok.isascii() and 2 <= len(tok) <= 5:
@@ -484,9 +491,13 @@ def ask(question: str, syms: list[str], lang: str = "uk", holdings: dict | None 
         tot = sum(holdings.values()) or 1
         pf = "User portfolio weights: " + ", ".join(f"{quotes.label(s, 'en')} {v / tot * 100:.0f}%" for s, v in holdings.items())
     now = datetime.now(BERLIN)
+    dialog = ""
+    if history:
+        dialog = "Попередні повідомлення цієї розмови (для контексту уточнювальних питань):\n" + "\n".join(
+            f"Користувач: {q}\nБот: {a}" for q, a, *_ in history[-4:]) + "\n\n"
     prompt = f"""Ти — помічник ринкового Telegram-бота Market Pulse. Зараз {now:%A %d.%m.%Y %H:%M} (Берлін).
 
-Питання користувача: «{question}»
+{dialog}Питання користувача: «{question}»
 
 СВІЖІ ДАНІ (використовуй їх, а не пам'ять, для всього, що стосується теперішнього):
 Ціни:
@@ -546,4 +557,152 @@ def digest(syms: list[str], lang: str = "uk", holdings: dict | None = None) -> s
     if soon:
         parts.append(("Звіти: " if uk else "Earnings: ") + ", ".join(f"{s} {d}" for s, (d, _) in soon.items()))
     parts.append("Не фінпорада · /digest off — вимкнути" if uk else "Not financial advice · /digest off — turn off")
+    return "\n\n".join(parts)
+
+
+# ---------------------------------------------------------------- реакція на сюрприз (факт проти прогнозу)
+SURPRISE_DESC = {
+    "NFP": "US Non-Farm Payrolls headline number (actual vs consensus forecast)",
+    "CPI": "US CPI m/m headline (actual vs consensus forecast)",
+    "PPI": "US PPI m/m headline (actual vs consensus forecast)",
+    "PCE": "US Core PCE Price Index m/m (actual vs consensus forecast)",
+    "RETAIL": "US Retail Sales m/m headline (actual vs consensus forecast)",
+}
+SURPRISE_WORD = {
+    "uk": {"above": "вище прогнозу", "below": "нижче прогнозу"},
+    "en": {"above": "above forecast", "below": "below forecast"},
+}
+
+
+def seed_surprises(state: dict, group: str) -> bool:
+    """Для кожної відомої дати події: факт вийшов вище, нижче чи на рівні прогнозу (Claude з веб-пошуком).
+    Оновлюється раз на 45 днів. Повертає True, якщо був пошук."""
+    if group not in SURPRISE_DESC:
+        return False
+    sp = state.setdefault("surprise", {})
+    rec = sp.get(group) or {}
+    dates = (state.get("evdates", {}).get(group) or {}).get("dates", [])
+    missing = [d for d in dates if d not in rec.get("labels", {})]
+    if rec and time.time() - rec.get("ts", 0) < 45 * 86400 and len(missing) <= 1:
+        return False
+    if len(dates) < 6:
+        return False
+    prompt = (f"For each of these release dates of the {SURPRISE_DESC[group]}, say whether the actual headline figure came in "
+              f"ABOVE, BELOW or INLINE with the consensus forecast at the time of release: {', '.join(dates)}. "
+              f"Use reliable sources (official releases and major financial news). "
+              f"Answer ONLY with a JSON object mapping each date (YYYY-MM-DD) to \"above\", \"below\" or \"inline\"; "
+              f"use null if you cannot verify a date.")
+    text = ""
+    try:
+        text = claude(prompt, SMART, 2500, tools=[{"type": "web_search_20250305", "name": "web_search", "max_uses": 6}])
+    except Exception as e:  # noqa: BLE001
+        log(f"[surprise] {group}: {str(e)[:120]}")
+        return True
+    m = re.search(r"\{[\s\S]*\}", text or "")
+    labels = dict(rec.get("labels", {}))
+    if m:
+        try:
+            for d, v in json.loads(m.group(0)).items():
+                if d in dates and v in ("above", "below", "inline"):
+                    labels[d] = v
+        except Exception as e:  # noqa: BLE001
+            log(f"[surprise] {group} json: {str(e)[:80]}")
+    sp[group] = {"labels": labels, "ts": time.time()}
+    return True
+
+
+def surprise_reaction(sym: str, labels: dict) -> dict | None:
+    """Середній рух у день події окремо для «вище прогнозу» і «нижче прогнозу»."""
+    try:
+        s = daily(sym)
+    except Exception:  # noqa: BLE001
+        return None
+    idx = {d: i for i, (d, _) in enumerate(s)}
+    out = {}
+    for side in ("above", "below"):
+        moves = []
+        for ds, lab in labels.items():
+            if lab != side:
+                continue
+            i = idx.get(date.fromisoformat(ds))
+            if i:
+                moves.append((s[i][1] / s[i - 1][1] - 1) * 100)
+        if len(moves) >= 3:
+            out[side] = {"n": len(moves), "up": sum(m > 0 for m in moves), "avg": round(sum(moves) / len(moves), 2)}
+    return out if len(out) == 2 else None
+
+
+def surprise_line(sym: str, r: dict, lang: str = "uk") -> str:
+    parts = []
+    for side in ("above", "below"):
+        x = r[side]
+        down = x["n"] - x["up"]
+        arrow, k = ("↑", x["up"]) if x["up"] >= down else ("↓", down)
+        parts.append(f"{SURPRISE_WORD[lang][side]} → {arrow} {k}/{x['n']} ({x['avg']:+.1f}%)")
+    return f"{quotes.label(sym, lang)}: " + " · ".join(parts)
+
+
+# ---------------------------------------------------------------- підсумок тижня
+def week_change(sym: str) -> float | None:
+    try:
+        s = daily(sym)
+    except Exception:  # noqa: BLE001
+        return None
+    if len(s) < 6:
+        return None
+    last_d = s[-1][0]
+    base = next((c for d, c in reversed(s) if (last_d - d).days >= 7), None)
+    return (s[-1][1] / base - 1) * 100 if base else None
+
+
+def weekly(syms: list[str], lang: str = "uk", pf: dict | None = None) -> str:
+    uk = lang == "uk"
+    rows = []
+    for s in syms:
+        c = week_change(s)
+        if c is not None:
+            rows.append((c, s))
+    rows.sort(reverse=True)
+    today = datetime.now(BERLIN).date()
+    parts = [f"<b>{'ПІДСУМОК ТИЖНЯ' if uk else 'WEEKLY RECAP'}</b> · {(today - timedelta(days=6)):%d.%m}–{today:%d.%m}"]
+    if rows:
+        parts.append("<pre>" + "\n".join(html.escape(f"{quotes.label(s, lang):<12} {c:+6.1f}%") for c, s in rows) + "</pre>")
+    if pf:
+        now_v = then_v = 0.0
+        for s, h in pf.items():
+            try:
+                ser = daily(s)
+                last_d = ser[-1][0]
+                base = next((c for d, c in reversed(ser) if (last_d - d).days >= 7), None)
+                if base:
+                    now_v += ser[-1][1] * h["qty"]
+                    then_v += base * h["qty"]
+            except Exception:  # noqa: BLE001
+                pass
+        if then_v:
+            d = now_v - then_v
+            parts.append((f"Портфель за тиждень: {d:+,.0f}$ ({d / then_v * 100:+.1f}%)" if uk
+                          else f"Portfolio this week: {d:+,.0f}$ ({d / then_v * 100:+.1f}%)").replace(",", " "))
+    acc = (site_data().get("accuracy") or {})
+    wk, base = acc.get("week") or {}, ((acc.get("base") or {}).get("simple") or {})
+    if wk.get("total"):
+        line = (f"Прогнози бота за тиждень: {wk['hits']}/{wk['total']} влучних ({wk['hits'] / wk['total'] * 100:.0f}%)" if uk
+                else f"Bot forecasts this week: {wk['hits']}/{wk['total']} correct ({wk['hits'] / wk['total'] * 100:.0f}%)")
+        if base.get("total"):
+            line += (f"; проста стратегія за місяць — {base['hits'] / base['total'] * 100:.0f}%" if uk
+                     else f"; simple rule over the month — {base['hits'] / base['total'] * 100:.0f}%")
+        parts.append(line)
+    evs = [e for e in week_events(lang) if e.get("group")]
+    if evs:
+        seen, lines = set(), []
+        days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"] if uk else ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        for e in evs:
+            if e["group"] in seen:
+                continue
+            seen.add(e["group"])
+            dt = datetime.fromtimestamp(e["ts"], BERLIN)
+            lines.append(f"{days[dt.weekday()]} {dt:%H:%M} {html.escape(e['title'] or '')}")
+        parts.append(("<b>ГОЛОВНЕ НАСТУПНОГО ТИЖНЯ</b>\n" if uk else "<b>KEY EVENTS NEXT WEEK</b>\n") + "\n".join(lines[:6]))
+    parts.append("Не фінпорада · /events — як активи реагують на ці події" if uk
+                 else "Not financial advice · /events — how assets react to these events")
     return "\n\n".join(parts)
