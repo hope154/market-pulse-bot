@@ -57,11 +57,77 @@ def heartbeat(chat_ids: list[str], berlin: datetime, text: str, markup: dict):
     print("Heartbeat надіслано")
 
 
+def restore_state():
+    """Кеш GitHub Actions може зникнути — тоді беремо резервну копію стану з гілки data."""
+    st = extras.load_state()
+    if st.get("preds") or st.get("last_report"):
+        return
+    import userdata
+
+    bak = userdata.load_state_backup()
+    if bak:
+        extras.save_state(bak)
+        print(f"Стан відновлено з резервної копії: прогнозів {len(bak.get('preds', []))}")
+
+
+def backup_state():
+    """Зашифрована копія стану + публічний журнал прогнозів у гілці data (раз на запуск, лише якщо щось змінилось)."""
+    import hashlib
+    import json
+
+    import accuracy
+    import userdata
+
+    st = extras.load_state()
+    try:
+        if userdata.save_state_backup(st):
+            print("Резервну копію стану збережено")
+        led = json.dumps(accuracy.ledger(st), ensure_ascii=False, indent=1)
+        h = hashlib.sha256(led.encode()).hexdigest()
+        if h != st.get("ledger_hash") and userdata.put_file(
+                "ledger.json", led.encode(), "ledger: прогнози бота та їх результати"):
+            st["ledger_hash"] = h
+            extras.save_state(st)
+            print("Публічний журнал прогнозів оновлено")
+    except Exception as e:  # noqa: BLE001
+        print(f"[backup] {e}", file=sys.stderr)
+
+
+def notify_owner(failed: list[str]):
+    """Якщо щось зламалось — коротке повідомлення власнику (не частіше ніж раз на 6 год для тієї ж помилки)."""
+    import time
+
+    st = extras.load_state()
+    note = st.get("fail_note") or {}
+    if not failed:
+        if note.get("sig"):
+            st["fail_note"] = {}
+            extras.save_state(st)
+            try:
+                bot.tg("sendMessage", chat_id=bot.resolve_chat_ids()[0], text="Бот знову працює без помилок.")
+            except Exception:  # noqa: BLE001
+                pass
+        return
+    sig = "|".join(sorted(f.split(":")[0] for f in failed))
+    if note.get("sig") == sig and time.time() - note.get("ts", 0) < 6 * 3600:
+        open(".notified", "w").close()
+        return
+    try:
+        text = "Збій у роботі бота:\n" + "\n".join("— " + design.strip_emoji(f)[:300] for f in failed)
+        bot.tg("sendMessage", chat_id=bot.resolve_chat_ids()[0], text=text, disable_web_page_preview=True)
+        st["fail_note"] = {"sig": sig, "ts": time.time()}
+        extras.save_state(st)
+        open(".notified", "w").close()  # щоб крок «Сповістити про збій» не дублював
+    except Exception as e:  # noqa: BLE001
+        print(f"[notify] {e}", file=sys.stderr)
+
+
 def main():
     now = datetime.now(timezone.utc)
     berlin = now.astimezone(ZoneInfo("Europe/Berlin"))
     print(f"Тік: {berlin:%a %d.%m %H:%M} (Берлін)")
     failed = []
+    restore_state()
 
     try:  # опис бота, меню команд, кнопка Mini App — один раз після змін
         design.setup_profile()
@@ -125,7 +191,10 @@ def main():
         webdata.build(text, list(bot.LAST_ROWS), now)
     except Exception as e:  # noqa: BLE001
         print(f"[site] {e}", file=sys.stderr)
+        failed.append(f"сайт: {e}")
 
+    backup_state()
+    notify_owner(failed)
     if failed:
         print("Помилки:\n" + "\n".join(failed), file=sys.stderr)
         sys.exit(1)
