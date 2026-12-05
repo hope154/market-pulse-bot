@@ -25,6 +25,13 @@ MAX_WATCH, MAX_ALERTS = 8, 15
 ALERT_EVERY = 300  # перевірка особистих алертів, секунд
 ASK_PER_DAY = 20  # питань до ШІ на день на людину
 DIGEST_FROM, DIGEST_TO = (7, 40), (8, 25)  # вікно ранкового зведення (Берлін)
+WEEKLY_DAY, WEEKLY_FROM, WEEKLY_TO = 6, (18, 40), (19, 25)  # неділя — підсумок тижня
+PACKS = {
+    "crypto": ["BTC-USD", "ETH-USD", "SOL-USD", "XRP-USD", "BNB-USD", "DOGE-USD"],
+    "stocks": ["ES=F", "NQ=F", "NVDA", "AAPL", "MSFT", "TSLA"],
+    "safe": ["GC=F", "SI=F", "CL=F", "DX-Y.NYB", "ES=F", "BTC-USD"],
+    "mix": ["BTC-USD", "ETH-USD", "ES=F", "NQ=F", "GC=F", "CL=F", "NVDA"],
+}
 tg = design.tg
 _cache: dict = {}
 store = userdata.Store()
@@ -41,7 +48,8 @@ T = {
                  "Аналітика\nПросто напиши питання — наприклад «чому впав біткоїн?»\n"
                  "/why NVDA — чому актив рухається\n/events — події тижня і як на них зазвичай реагують твої активи\n"
                  "/risk — перевірка ризику портфеля\n/regime — що з чим зараз рухається разом\n"
-                 "/digest — ранкове зведення (вкл/викл)\n/moves — сповіщення «чому рухається» (вкл/викл)\n\n"
+                 "/digest — ранкове зведення і підсумок тижня в неділю (вкл/викл)\n/moves — сповіщення «чому рухається» (вкл/викл)\n"
+                 "/weekly — підсумок тижня зараз\n\n"
                  "/site — огляди, прогнози, календар\n/lang — мова: українська / English\n\nНе фінпорада."),
         "site": "Огляди, прогнози, точність прогнозів, календар, індекси страху й алерти — на сайті.",
         "open": "Відкрити сайт", "prices": "Ціни", "refresh": "Оновити", "site_btn": "Сайт",
@@ -70,6 +78,14 @@ T = {
         "ev_note": "«±» — середній рух у день останніх таких подій; поруч — звичайний день. Це статистика, не прогноз.",
         "risk_head": "ПЕРЕВІРКА РИЗИКУ", "risk_watch": "Портфель порожній, тож рахую для списку з рівними частками. Додай свої: /hold BTC 0.05",
         "regime_head": "РЕЖИМ РИНКУ · що рухається разом", "nodata": "Даних поки немає, спробуй пізніше.",
+        "welcome": ("MARKET PULSE — ринок простою мовою.\n\n"
+                    "Я пояснюю, чому рухаються ціни, як твої активи зазвичай реагують на новини й події, "
+                    "і чесно показую, як часто мої прогнози збуваються — разом із помилками.\n\n"
+                    "Що тобі цікавіше? Обери набір — потім його можна змінити (/add, /remove)."),
+        "pack_crypto": "Крипта", "pack_stocks": "Акції США", "pack_safe": "Золото, нафта, долар", "pack_mix": "Всього потроху",
+        "pack_set": "Готово, твій список: {}.\n\nСпробуй:\n— просто напиши питання, наприклад «що зараз з біткоїном?»\n"
+                    "— /events — події тижня і як на них реагують твої активи\n— /help — усе, що я вмію",
+        "all_cmds": "Усі можливості",
     },
     "en": {
         "help": ("MARKET PULSE\n\n"
@@ -82,7 +98,8 @@ T = {
                  "Insights\nJust type a question — e.g. “why is bitcoin down?”\n"
                  "/why NVDA — why an asset is moving\n/events — this week's events and how your assets usually react\n"
                  "/risk — portfolio risk check\n/regime — what is moving together now\n"
-                 "/digest — morning briefing (on/off)\n/moves — “why it's moving” alerts (on/off)\n\n"
+                 "/digest — morning briefing and Sunday weekly recap (on/off)\n/moves — “why it's moving” alerts (on/off)\n"
+                 "/weekly — weekly recap now\n\n"
                  "/site — reviews, forecasts, calendar\n/lang — language: українська / English\n\nNot financial advice."),
         "site": "Reviews, forecasts, forecast accuracy, calendar, fear indexes and alerts are on the site.",
         "open": "Open site", "prices": "Prices", "refresh": "Refresh", "site_btn": "Site",
@@ -111,6 +128,14 @@ T = {
         "ev_note": "“±” is the average move on the day of recent such events; next to it — a normal day. Statistics, not a forecast.",
         "risk_head": "RISK CHECK", "risk_watch": "Portfolio is empty, so I use your list with equal weights. Add yours: /hold BTC 0.05",
         "regime_head": "MARKET REGIME · what moves together", "nodata": "No data yet, try later.",
+        "welcome": ("MARKET PULSE — the market in plain words.\n\n"
+                    "I explain why prices move, how your assets usually react to news and events, "
+                    "and honestly show how often my forecasts come true — misses included.\n\n"
+                    "What are you most interested in? Pick a set — you can change it later (/add, /remove)."),
+        "pack_crypto": "Crypto", "pack_stocks": "US stocks", "pack_safe": "Gold, oil, dollar", "pack_mix": "A bit of everything",
+        "pack_set": "Done, your list: {}.\n\nTry:\n— just type a question, e.g. “what's going on with bitcoin?”\n"
+                    "— /events — this week's events and how your assets react\n— /help — everything I can do",
+        "all_cmds": "All features",
     },
 }
 
@@ -513,6 +538,12 @@ def do_events(cid, *_):
             pick = [s for s in syms if s in rs][:4] or list(rs)[:3]
             for s in pick:
                 lines.append("   " + html.escape(insights.reaction_line(s, rs[s], lang)))
+            sp = (insights.site_data().get("surprise") or {}).get(g) or {}
+            sp_pick = [s for s in pick if s in sp] or list(sp)[:2]
+            if sp_pick:
+                lines.append("   <i>" + ("якщо вийде вище / нижче прогнозу:" if lang == "uk" else "if above / below forecast:") + "</i>")
+                for s in sp_pick[:3]:
+                    lines.append("   " + html.escape(insights.surprise_line(s, sp[s], lang)))
     lines.append("\n" + html.escape(t(cid, "ev_note")))
     send(cid, "\n".join(lines), parse_html=True)
 
@@ -563,12 +594,14 @@ def do_ask(cid, question: str):
         return
     typing(cid)
     try:
-        ans = insights.ask(question[:600], watch(cid), lang_of(cid), holdings_of(cid))
+        hist = [h for h in (u.get("hist") or []) if time.time() - h[2] < 3 * 3600]
+        ans = insights.ask(question[:600], watch(cid), lang_of(cid), holdings_of(cid), hist)
     except Exception as e:  # noqa: BLE001
         design.log(f"[poller] ask: {str(e)[:120]}")
         send(cid, t(cid, "ask_err"))
         return
     u["ask"] = [today, n + 1]
+    u["hist"] = (hist + [[question[:300], (ans or "")[:500], int(time.time())]])[-4:]
     store.touch()
     send(cid, design.strip_emoji(ans) or t(cid, "ask_err"))
 
@@ -623,8 +656,85 @@ def check_digest():
         store.touch()
 
 
+def do_weekly(cid, *_):
+    typing(cid)
+    send(cid, insights.weekly(watch(cid), lang_of(cid), store.user(cid).get("pf")), parse_html=True)
+
+
+def check_weekly():
+    now = datetime.now(BERLIN)
+    if now.weekday() != WEEKLY_DAY or not (WEEKLY_FROM <= (now.hour, now.minute) < WEEKLY_TO):
+        return
+    today = f"{now:%Y-%m-%d}"
+    for cid, u in list(store.data.items()):
+        if not u.get("digest", True) or not u.get("lang") or u.get("wk") == today or u.get("off"):
+            continue
+        try:
+            send(cid, insights.weekly(watch(cid), lang_of(cid), u.get("pf")), parse_html=True)
+        except Exception as e:  # noqa: BLE001
+            if "blocked" in str(e) or "deactivated" in str(e):
+                u["off"] = True
+            design.log(f"[poller] weekly: {str(e)[:120]}")
+        u["wk"] = today
+        store.touch()
+
+
+def owner_id() -> str:
+    return (os.environ.get("TELEGRAM_CHAT_ID", "").split(",") or [""])[0].strip()
+
+
+def do_admin(cid, *_):
+    """Статистика лише для власника бота."""
+    if str(cid) != owner_id():
+        send(cid, t(cid, "help"), site_kb(cid))
+        return
+    today = datetime.now(BERLIN).date()
+    users = [u for u in store.data.values() if u.get("lang")]
+
+    def days_ago(u):
+        try:
+            return (today - datetime.strptime(u.get("seen", ""), "%Y-%m-%d").date()).days
+        except ValueError:
+            return 999
+    asks = sum(u["ask"][1] for u in users if (u.get("ask") or ["", 0])[0] == f"{today:%Y-%m-%d}")
+    top = {}
+    for u in users:
+        for sym in u.get("watch") or []:
+            top[sym] = top.get(sym, 0) + 1
+    lines = [
+        "АДМІН · MARKET PULSE",
+        f"Користувачів: {len(users)} · активних сьогодні: {sum(days_ago(u) == 0 for u in users)} · за 7 днів: {sum(days_ago(u) < 7 for u in users)}",
+        f"Заблокували бота: {sum(1 for u in users if u.get('off'))}",
+        f"Ранкове зведення увімкнено: {sum(1 for u in users if u.get('digest', True))} · сповіщення про рухи: {sum(1 for u in users if u.get('moves', True))}",
+        f"Питань до ШІ сьогодні: {asks} (ліміт {ASK_PER_DAY} на людину)",
+        f"Алертів на ціну: {sum(len(u.get('alerts') or []) for u in users)} · портфелів: {sum(1 for u in users if u.get('pf'))}",
+        "Найпопулярніші активи: " + (", ".join(f"{quotes.label(k, 'uk')} {v}" for k, v in sorted(top.items(), key=lambda x: -x[1])[:6]) or "—"),
+    ]
+    acc = (insights.site_data().get("accuracy") or {})
+    m, b = acc.get("month") or {}, (acc.get("base") or {})
+    if m.get("total"):
+        lines.append(f"Точність прогнозів за 30 днів: {m['hits']}/{m['total']}"
+                     + (f" · проста стратегія: {b['simple']['hits']}/{b['simple']['total']}" if (b.get("simple") or {}).get("total") else ""))
+    send(cid, "\n".join(lines))
+
+
 # ---------------------------------------------------------------- решта
-def do_start(cid, *_):
+def do_start(cid, *_, first=False):
+    u = store.user(cid)
+    if first or (not u.get("watch") and not u.get("onb")):
+        u["onb"] = 1
+        store.touch()
+        kb = {"inline_keyboard": [
+            [{"text": t(cid, "pack_crypto"), "callback_data": "pack:crypto"}, {"text": t(cid, "pack_stocks"), "callback_data": "pack:stocks"}],
+            [{"text": t(cid, "pack_safe"), "callback_data": "pack:safe"}, {"text": t(cid, "pack_mix"), "callback_data": "pack:mix"}],
+            [{"text": t(cid, "all_cmds"), "callback_data": "help"}],
+        ]}
+        send(cid, t(cid, "welcome"), kb)
+        return
+    send(cid, t(cid, "help"), site_kb(cid))
+
+
+def do_help(cid, *_):
     send(cid, t(cid, "help"), site_kb(cid))
 
 
@@ -642,18 +752,23 @@ def do_lang(cid, args):
 
 
 COMMANDS = {
-    "start": do_start, "help": do_start, "prices": do_prices, "price": do_prices, "list": do_list,
+    "start": do_start, "help": do_help, "prices": do_prices, "price": do_prices, "list": do_list,
     "add": do_add, "remove": do_remove, "rm": do_remove, "alert": do_alert, "alerts": do_alerts,
     "hold": do_hold, "portfolio": do_portfolio, "pf": do_portfolio, "site": do_site, "app": do_site,
     "lang": do_lang, "report": do_site, "forecast": do_site, "ai": do_site, "fear": do_site,
     "why": do_why, "events": do_events, "risk": do_risk, "regime": do_regime, "digest": do_digest, "moves": do_moves,
     "ask": lambda cid, args: do_ask(cid, " ".join(args)),
+    "admin": lambda cid, args: do_admin(cid, args), "weekly": lambda cid, args: do_weekly(cid, args),
 }
 
 
 def on_message(msg):
     cid = msg["chat"]["id"]
     if store.user(cid).pop("off", None):  # знову пише — значить розблокував
+        store.touch()
+    today = f"{datetime.now(BERLIN):%Y-%m-%d}"
+    if store.user(cid).get("seen") != today:
+        store.user(cid)["seen"] = today
         store.touch()
     if "lang" not in store.user(cid):  # перша взаємодія — мова з налаштувань Telegram
         code = ((msg.get("from") or {}).get("language_code") or "uk")[:2]
@@ -705,6 +820,12 @@ def on_callback(cq):
         send(cid, t(cid, "deleted"))
     elif data == "pf":
         do_portfolio(cid)
+    elif data.startswith("pack:") and data[5:] in PACKS:
+        u = store.user(cid)
+        u["watch"] = list(PACKS[data[5:]])
+        store.touch()
+        send(cid, t(cid, "pack_set", ", ".join(quotes.label(x, lang_of(cid)) for x in u["watch"])),
+             {"inline_keyboard": [[{"text": t(cid, "prices"), "callback_data": "prices"}], [design.app_button(t(cid, "open"))]]})
     elif data in COMMANDS:
         COMMANDS[data](cid, [])
 
@@ -728,7 +849,7 @@ def main():
     while time.time() < deadline:
         if time.time() - last_check > ALERT_EVERY:
             last_check = time.time()
-            for fn in (check_alerts, check_moves, check_digest):
+            for fn in (check_alerts, check_moves, check_digest, check_weekly):
                 try:
                     fn()
                 except Exception as e:  # noqa: BLE001
