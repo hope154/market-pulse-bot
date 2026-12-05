@@ -12,6 +12,8 @@ review()     — розбір помилок: Claude порівнює свій �
 import re
 import sys
 import time
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 ASSET_SYM = {  # назва в тексті прогнозу -> символ Yahoo
     "BTC": "BTC-USD", "ETH": "ETH-USD", "SOL": "SOL-USD", "XRP": "XRP-USD",
@@ -56,6 +58,8 @@ def record(text: str):
         except Exception as e:  # noqa: BLE001
             log(f"[accuracy] {name}: {e}")
             continue
+        if datetime.now(ZoneInfo("Europe/Berlin")).weekday() >= 5 and not sym.endswith("-USD"):
+            continue  # вихідні: біржі закриті — рахуємо лише крипту
         thr = FLAT_THR.get(sym, 0.5)  # проста стратегія для порівняння: «як рухалось за добу — так і далі»
         base = "↑" if m0 > thr else "↓" if m0 < -thr else "↔"
         preds.append({"ts": now, "asset": name, "sym": sym, "dir": arrow, "p0": p0, "fc": now, "conf": conf.get(name),
