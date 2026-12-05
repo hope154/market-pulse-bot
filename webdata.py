@@ -101,6 +101,25 @@ def calendar(state: dict) -> dict:
     return out
 
 
+def newsflash_data() -> dict:
+    """Прогнози на термінові новини з публічного журналу (для сайту)."""
+    try:
+        import newsflash
+        import quotes
+
+        d = newsflash.load()
+        items = []
+        for it in sorted(d["items"], key=lambda x: -x["ts"])[:15]:
+            it = {k: v for k, v in it.items() if k != "link"}
+            for p in it["preds"]:
+                p["label"] = quotes.label(p["sym"], "uk")
+            items.append(it)
+        return {"items": items, "stats": newsflash.stats(d)}
+    except Exception as e:  # noqa: BLE001
+        print(f"[site] newsflash: {e}", file=sys.stderr)
+        return {}
+
+
 def build(text: str, rows, now_utc: datetime | None = None):
     import accuracy
     import bot
@@ -200,6 +219,7 @@ def build(text: str, rows, now_utc: datetime | None = None):
         "evdates": {g: v.get("dates", []) for g, v in state.get("evdates", {}).items()},
         "regime": regime,
         "surprise": surprise,
+        "newsflash": newsflash_data(),
         "ledger_url": "https://github.com/hope154/market-pulse-bot/commits/data/ledger.json",
         "accuracy": accuracy.summary(state),
     }
