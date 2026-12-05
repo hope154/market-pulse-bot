@@ -101,3 +101,58 @@ class Store:
                 return
         except Exception as e:  # noqa: BLE001
             log(f"[userdata] save: {str(e)[:150]}")
+
+
+# ---------------------------------------------------------------- файли в гілці data
+def get_file(path: str):
+    """(вміст_bytes, sha) файлу з гілки data або (None, None)."""
+    try:
+        r = requests.get(f"{API}/repos/{_repo()}/contents/{path}", params={"ref": BRANCH},
+                         headers=_headers(), timeout=20)
+        if r.status_code == 200:
+            j = r.json()
+            return base64.b64decode(j["content"]), j["sha"]
+    except Exception as e:  # noqa: BLE001
+        log(f"[data] get {path}: {str(e)[:120]}")
+    return None, None
+
+
+def put_file(path: str, content: bytes, message: str) -> bool:
+    """Записати файл у гілку data (кожен запис — окремий коміт з часом: історію не можна непомітно змінити)."""
+    if not os.environ.get("GITHUB_TOKEN"):
+        return False
+    try:
+        Store()._ensure_branch()
+        url = f"{API}/repos/{_repo()}/contents/{path}"
+        _, sha = get_file(path)
+        for _ in range(2):
+            body = {"message": message, "branch": BRANCH, "content": base64.b64encode(content).decode()}
+            if sha:
+                body["sha"] = sha
+            r = requests.put(url, json=body, headers=_headers(), timeout=30)
+            if r.status_code in (200, 201):
+                return True
+            if r.status_code in (409, 422):
+                _, sha = get_file(path)
+                continue
+            log(f"[data] put {path}: HTTP {r.status_code} {r.text[:120]}")
+            return False
+    except Exception as e:  # noqa: BLE001
+        log(f"[data] put {path}: {str(e)[:120]}")
+    return False
+
+
+def load_state_backup() -> dict:
+    raw, _ = get_file("state.enc")
+    if not raw:
+        return {}
+    try:
+        return json.loads(_fernet().decrypt(raw))
+    except Exception as e:  # noqa: BLE001
+        log(f"[data] state.enc: {str(e)[:120]}")
+        return {}
+
+
+def save_state_backup(state: dict) -> bool:
+    return put_file("state.enc", _fernet().encrypt(json.dumps(state, ensure_ascii=False).encode()),
+                    "data: резервна копія стану (зашифровано)")
