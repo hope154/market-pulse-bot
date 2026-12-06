@@ -192,7 +192,7 @@ def analyze(session_key: str, news: list[dict], quotes: list[str], crypto: list[
         messages=[{"role": "user", "content": prompt}],
     )
     body = "".join(b.text for b in msg.content if b.type == "text").strip()
-    header = f"📊 Market Pulse — {title}\n🕒 {now_local} (Берлін)\n\n"
+    header = f"📊 FGuide — {title}\n🕒 {now_local} (Берлін)\n\n"
     return header + body
 
 
