@@ -190,7 +190,7 @@ def history_hint(item: dict, syms: list[str], lang: str) -> str:
     return ""
 
 
-def message(item: dict, lang: str, user_syms: list[str]) -> str:
+def message(item: dict, lang: str, user_syms: list[str], channel: bool = False) -> str:
     uk = lang == "uk"
     when = datetime.fromtimestamp(item["ts"], insights.BERLIN)
     preds = sorted(item["preds"], key=lambda p: (p["sym"] not in user_syms, {"high": 0, "mid": 1, "low": 2}[p["conf"]]))
@@ -198,7 +198,8 @@ def message(item: dict, lang: str, user_syms: list[str]) -> str:
              "",
              f"<b>{html.escape(item['headline_uk' if uk else 'headline_en'])}</b>"]
     if item.get("meaning_uk"):
-        lines += ["", html.escape(item["meaning_uk" if uk else "meaning_en"])]
+        m = html.escape(item["meaning_uk" if uk else "meaning_en"])
+        lines += ["", f"<blockquote>{m}</blockquote>" if channel else m]
     lines += ["", f"<b>{'Найближчі' if uk else 'Next'} {item['horizon_h']} {'год' if uk else 'h'}:</b>"]
     for p in preds:
         mine = " *" if p["sym"] in user_syms else ""
@@ -211,6 +212,9 @@ def message(item: dict, lang: str, user_syms: list[str]) -> str:
         lines += ["", html.escape(hint)]
     foot = (f"* — з твого списку. Через {item['horizon_h']} год перевірю, чи справдилось, і запишу в публічний журнал."
             if uk else f"* — in your list. In {item['horizon_h']} h I'll check whether it came true and log it publicly.")
+    if channel:
+        return "\n".join(lines + ["", f"<i>Через {item['horizon_h']} год перевіримо, чи справдилось, — результат буде відповіддю на цей пост.</i>",
+                                   "", "#прогноз #новини"])
     lines += ["", html.escape(foot), "Не фінпорада." if uk else "Not financial advice."]
     return "\n".join(lines)
 
