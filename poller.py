@@ -52,7 +52,7 @@ store = userdata.Store()
 
 T = {
     "uk": {
-        "help": ("MARKET PULSE\n\n"
+        "help": ("FGUIDE\n\n"
                  "Усе головне — під кнопкою «Меню» внизу екрана.\n\n"
                  "Ціни\n/prices — картка з твоїм списком\n/list — твій список\n"
                  "/add NVDA ETH — додати (до 8)\n/remove NVDA — прибрати\n\n"
@@ -90,7 +90,7 @@ T = {
         "ev_note": "«±» — середній рух у день останніх таких подій; поруч — звичайний день. Це статистика, не прогноз.",
         "risk_head": "ПЕРЕВІРКА РИЗИКУ", "risk_watch": "Портфель порожній, тож рахую для списку з рівними частками. Додай свої: /hold BTC 0.05",
         "regime_head": "РЕЖИМ РИНКУ · що рухається разом", "nodata": "Даних поки немає, спробуй пізніше.",
-        "welcome": ("MARKET PULSE — ринок простою мовою.\n\n"
+        "welcome": ("FGuide — твій фінансовий провідник. Ринок простою мовою.\n\n"
                     "Пояснюю, чому рухаються ціни, даю прогнози на важливі новини і чесно показую, "
                     "як часто вони збуваються — разом із помилками.\n\n"
                     "Щоб налаштувати бота під тебе, дай відповідь на два питання.\n\n"
@@ -133,7 +133,7 @@ T = {
         "news_off": "Прогнози на термінові новини вимкнено. Увімкнути: /news on",
     },
     "en": {
-        "help": ("MARKET PULSE\n\n"
+        "help": ("FGUIDE\n\n"
                  "Everything important is under the “Menu” button at the bottom.\n\n"
                  "Prices\n/prices — card with your list\n/list — your list\n"
                  "/add NVDA ETH — add (up to 8)\n/remove NVDA — remove\n\n"
@@ -171,7 +171,7 @@ T = {
         "ev_note": "“±” is the average move on the day of recent such events; next to it — a normal day. Statistics, not a forecast.",
         "risk_head": "RISK CHECK", "risk_watch": "Portfolio is empty, so I use your list with equal weights. Add yours: /hold BTC 0.05",
         "regime_head": "MARKET REGIME · what moves together", "nodata": "No data yet, try later.",
-        "welcome": ("MARKET PULSE — the market in plain words.\n\n"
+        "welcome": ("FGuide — your financial guide. The market in plain words.\n\n"
                     "I explain why prices move, forecast the impact of important news, "
                     "and honestly show how often I'm right — misses included.\n\n"
                     "Answer two questions so I can set things up for you.\n\n"
@@ -758,7 +758,7 @@ def do_admin(cid, *_):
         for sym in u.get("watch") or []:
             top[sym] = top.get(sym, 0) + 1
     lines = [
-        "АДМІН · MARKET PULSE",
+        "АДМІН · FGUIDE",
         f"Користувачів: {len(users)} · активних сьогодні: {sum(days_ago(u) == 0 for u in users)} · за 7 днів: {sum(days_ago(u) < 7 for u in users)}",
         f"Заблокували бота: {sum(1 for u in users if u.get('off'))}",
         f"Ранкове зведення увімкнено: {sum(1 for u in users if u.get('digest', True))} · сповіщення про рухи: {sum(1 for u in users if u.get('moves', True))}",
