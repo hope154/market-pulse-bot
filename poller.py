@@ -49,7 +49,7 @@ T = {
                  "/alert fear < 10 — коли індекс страху крипти нижче 10\n/alerts — твої алерти\n\n"
                  "Портфель\n/hold BTC 0.05 60000 — кількість і середня ціна купівлі (необов'язково)\n"
                  "/hold BTC 0 — прибрати\n/portfolio — вартість і прибуток\n\n"
-                 "Аналітика\nПросто напиши питання — наприклад «чому впав біткоїн?»\n"
+                 "Аналітика\n"
                  "/why NVDA — чому актив рухається\n/events — події тижня і як на них зазвичай реагують твої активи\n"
                  "/risk — перевірка ризику портфеля\n/regime — що з чим зараз рухається разом\n"
                  "/digest — ранкове зведення і підсумок тижня в неділю (вкл/викл)\n/moves — сповіщення «чому рухається» (вкл/викл)\n"
@@ -87,7 +87,7 @@ T = {
                     "і чесно показую, як часто мої прогнози збуваються — разом із помилками.\n\n"
                     "Що тобі цікавіше? Обери набір — потім його можна змінити (/add, /remove)."),
         "pack_crypto": "Крипта", "pack_stocks": "Акції США", "pack_safe": "Золото, нафта, долар", "pack_mix": "Всього потроху",
-        "pack_set": "Готово, твій список: {}.\n\nСпробуй:\n— просто напиши питання, наприклад «що зараз з біткоїном?»\n"
+        "pack_set": "Готово, твій список: {}.\n\nСпробуй:\n— /why BTC — чому зараз рухається біткоїн\n"
                     "— /events — події тижня і як на них реагують твої активи\n— /help — усе, що я вмію",
         "all_cmds": "Усі можливості",
         "news_on": "Прогнози на термінові новини увімкнено: коли вийде новина, що може рухнути ринок, напишу, що сталося і куди ймовірніше підуть активи.",
@@ -101,7 +101,7 @@ T = {
                  "/alert fear < 10 — when crypto fear index drops below 10\n/alerts — your alerts\n\n"
                  "Portfolio\n/hold BTC 0.05 60000 — amount and average buy price (optional)\n"
                  "/hold BTC 0 — remove\n/portfolio — value and profit\n\n"
-                 "Insights\nJust type a question — e.g. “why is bitcoin down?”\n"
+                 "Insights\n"
                  "/why NVDA — why an asset is moving\n/events — this week's events and how your assets usually react\n"
                  "/risk — portfolio risk check\n/regime — what is moving together now\n"
                  "/digest — morning briefing and Sunday weekly recap (on/off)\n/moves — “why it's moving” alerts (on/off)\n"
@@ -139,7 +139,7 @@ T = {
                     "and honestly show how often my forecasts come true — misses included.\n\n"
                     "What are you most interested in? Pick a set — you can change it later (/add, /remove)."),
         "pack_crypto": "Crypto", "pack_stocks": "US stocks", "pack_safe": "Gold, oil, dollar", "pack_mix": "A bit of everything",
-        "pack_set": "Done, your list: {}.\n\nTry:\n— just type a question, e.g. “what's going on with bitcoin?”\n"
+        "pack_set": "Done, your list: {}.\n\nTry:\n— /why BTC — why bitcoin is moving now\n"
                     "— /events — this week's events and how your assets react\n— /help — everything I can do",
         "all_cmds": "All features",
         "news_on": "Breaking-news forecasts on: when market-moving news comes out, I'll tell you what happened and where assets are likely to go.",
@@ -704,7 +704,6 @@ def do_admin(cid, *_):
             return (today - datetime.strptime(u.get("seen", ""), "%Y-%m-%d").date()).days
         except ValueError:
             return 999
-    asks = sum(u["ask"][1] for u in users if (u.get("ask") or ["", 0])[0] == f"{today:%Y-%m-%d}")
     top = {}
     for u in users:
         for sym in u.get("watch") or []:
@@ -714,7 +713,6 @@ def do_admin(cid, *_):
         f"Користувачів: {len(users)} · активних сьогодні: {sum(days_ago(u) == 0 for u in users)} · за 7 днів: {sum(days_ago(u) < 7 for u in users)}",
         f"Заблокували бота: {sum(1 for u in users if u.get('off'))}",
         f"Ранкове зведення увімкнено: {sum(1 for u in users if u.get('digest', True))} · сповіщення про рухи: {sum(1 for u in users if u.get('moves', True))}",
-        f"Питань до ШІ сьогодні: {asks} (ліміт {ASK_PER_DAY} на людину)",
         f"Алертів на ціну: {sum(len(u.get('alerts') or []) for u in users)} · портфелів: {sum(1 for u in users if u.get('pf'))}",
         "Найпопулярніші активи: " + (", ".join(f"{quotes.label(k, 'uk')} {v}" for k, v in sorted(top.items(), key=lambda x: -x[1])[:6]) or "—"),
     ]
@@ -819,7 +817,6 @@ COMMANDS = {
     "hold": do_hold, "portfolio": do_portfolio, "pf": do_portfolio, "site": do_site, "app": do_site,
     "lang": do_lang, "report": do_site, "forecast": do_site, "ai": do_site, "fear": do_site,
     "why": do_why, "events": do_events, "risk": do_risk, "regime": do_regime, "digest": do_digest, "moves": do_moves,
-    "ask": lambda cid, args: do_ask(cid, " ".join(args)),
     "admin": lambda cid, args: do_admin(cid, args), "weekly": lambda cid, args: do_weekly(cid, args),
     "news": lambda cid, args: toggle(cid, args, "news", "news_on", "news_off"),
 }
@@ -841,8 +838,8 @@ def on_message(msg):
     if not text:
         do_start(cid)
         return
-    if not text.startswith("/"):  # звичайне питання — відповідає ШІ
-        do_ask(cid, text)
+    if not text.startswith("/"):  # питання до ШІ вимкнені (економія кредитів) — показуємо, що вміє бот
+        do_help(cid)
         return
     parts = text[1:].split()
     cmd = parts[0].split("@")[0].lower()
