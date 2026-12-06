@@ -1051,6 +1051,7 @@ COMMANDS = {
     "admin": lambda cid, args: do_admin(cid, args), "weekly": lambda cid, args: do_weekly(cid, args),
     "news": lambda cid, args: toggle(cid, args, "news", "news_on", "news_off"),
     "menu": do_menu, "settings": do_settings, "feedback": do_feedback, "fb": lambda cid, args: do_feedback(cid),
+    "id": lambda cid, args: send(cid, f"Chat id: {cid}" + ("\nЦе акаунт власника бота." if str(cid) == owner_id() else "")),
 }
 
 
