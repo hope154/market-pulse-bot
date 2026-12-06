@@ -14,7 +14,7 @@ import requests
 
 APP_URL = "https://hope154.github.io/market-pulse-bot/?v=3"
 BERLIN = ZoneInfo("Europe/Berlin")
-PROFILE_V = 7
+PROFILE_V = 8
 
 EMOJI = re.compile(
     "[\U0001F000-\U0001FAFF\U0001F1E6-\U0001F1FF☀-➿⬀-⯿⌀-⏿"
@@ -240,7 +240,7 @@ DESCRIPTION = (
     "MARKET PULSE — ринок простою мовою. Пояснюю, чому рухаються ціни, і чесно показую свою точність: "
     "кожен прогноз записується в публічний журнал разом із помилками.\n\n"
     "У боті: картка з цінами, свій список, алерти, портфель, пояснення різких рухів, реакція активів на події, "
-    "перевірка ризику, ранкове зведення. Можна просто написати питання.\n\n"
+    "перевірка ризику, ранкове зведення, прогнози на термінові новини.\n\n"
     "На сайті: огляди перед сесіями, прогнози і їхня точність, ШІ-акції, календар подій, індекси страху.\n\n"
     "Не фінпорада."
 )
@@ -249,7 +249,7 @@ DESCRIPTION_EN = (
     "MARKET PULSE — the market in plain words. I explain why prices move and honestly show my accuracy: "
     "every forecast goes into a public log, misses included.\n\n"
     "In the bot: price card, watchlist, alerts, portfolio, explanations of sharp moves, how assets react to events, "
-    "risk check, morning briefing. You can just type a question.\n\n"
+    "risk check, morning briefing, breaking-news forecasts.\n\n"
     "On the site: pre-session reviews, forecasts and their accuracy, AI stocks, event calendar, fear indexes.\n\n"
     "Not financial advice."
 )
