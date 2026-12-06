@@ -495,7 +495,7 @@ def ask(question: str, syms: list[str], lang: str = "uk", holdings: dict | None 
     if history:
         dialog = "Попередні повідомлення цієї розмови (для контексту уточнювальних питань):\n" + "\n".join(
             f"Користувач: {q}\nБот: {a}" for q, a, *_ in history[-4:]) + "\n\n"
-    prompt = f"""Ти — помічник ринкового Telegram-бота Market Pulse. Зараз {now:%A %d.%m.%Y %H:%M} (Берлін).
+    prompt = f"""Ти — помічник ринкового Telegram-бота FGuide. Зараз {now:%A %d.%m.%Y %H:%M} (Берлін).
 
 {dialog}Питання користувача: «{question}»
 
