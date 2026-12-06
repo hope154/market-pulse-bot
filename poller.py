@@ -29,6 +29,8 @@ WEEKLY_DAY, WEEKLY_FROM, WEEKLY_TO = 6, (18, 40), (19, 25)  # неділя — �
 NEWS_PER_DAY = 6  # не більше прогнозів на новини на день на людину
 QUIET = (0, 7)  # з 00:00 до 07:00 (Берлін) новини не надсилаємо — лише записуємо прогноз
 NEWS = {"items": [], "seen": []}  # журнал прогнозів на новини (завантажується з гілки data)
+CHANNEL = os.environ.get("CHANNEL_ID", "@fguide_channel")  # канал для автопостингу ("" — вимкнено)
+CH_NEWS_PER_DAY = 4  # прогнозів на новини в канал на день
 MOVES_PER_DAY = 3  # не більше пояснень різких рухів на день на людину
 FB_FROM, FB_TO = (21, 0), (21, 55)  # вікно вечірнього звіту про відгуки для власника (Берлін)
 FB_PER_DAY = 5  # відгуків на день від однієї людини
@@ -701,6 +703,14 @@ def check_digest():
     if not (DIGEST_FROM <= (now.hour, now.minute) < DIGEST_TO):
         return
     today = f"{now:%Y-%m-%d}"
+    ch = ch_state()
+    if CHANNEL and ch.get("dg") != today:
+        ch["dg"] = today
+        store.touch()
+        try:
+            ch_post(body_only(insights.digest(list(quotes.DEFAULT), "uk")) + "\n\n#зведення" + ch_footer())
+        except Exception as e:  # noqa: BLE001
+            design.log(f"[channel] digest: {str(e)[:120]}")
     for cid, u in list(store.data.items()):
         if not u.get("digest", True) or not u.get("lang") or u.get("dg") == today or u.get("off"):
             continue
@@ -723,6 +733,14 @@ def check_weekly():
     if now.weekday() != WEEKLY_DAY or not (WEEKLY_FROM <= (now.hour, now.minute) < WEEKLY_TO):
         return
     today = f"{now:%Y-%m-%d}"
+    ch = ch_state()
+    if CHANNEL and ch.get("wk") != today:
+        ch["wk"] = today
+        store.touch()
+        try:
+            ch_post(body_only(insights.weekly(list(quotes.DEFAULT), "uk")) + "\n\n#підсумок" + ch_footer())
+        except Exception as e:  # noqa: BLE001
+            design.log(f"[channel] weekly: {str(e)[:120]}")
     for cid, u in list(store.data.items()):
         if not u.get("weekly", u.get("digest", True)) or not u.get("lang") or u.get("wk") == today or u.get("off"):
             continue
@@ -765,6 +783,9 @@ def do_admin(cid, *_):
         f"Алертів на ціну: {sum(len(u.get('alerts') or []) for u in users)} · портфелів: {sum(1 for u in users if u.get('pf'))}",
         "Мета: " + ", ".join(f"{g} {sum(1 for u in users if u.get('goal') == g)}" for g in GOALS)
         + f" · відгуків усього: {sum(len(u.get('fb') or []) for u in users)}",
+        "Звідки прийшли: " + (", ".join(f"{k} {v}" for k, v in sorted(
+            {s: sum(1 for u in users if u.get("src") == s) for s in {u.get("src") for u in users if u.get("src")}}.items(),
+            key=lambda x: -x[1])) or "—") + " · /links — посилання",
         "Найпопулярніші активи: " + (", ".join(f"{quotes.label(k, 'uk')} {v}" for k, v in sorted(top.items(), key=lambda x: -x[1])[:6]) or "—"),
     ]
     acc = (insights.site_data().get("accuracy") or {})
@@ -772,6 +793,11 @@ def do_admin(cid, *_):
     if m.get("total"):
         lines.append(f"Точність прогнозів за 30 днів: {m['hits']}/{m['total']}"
                      + (f" · проста стратегія: {b['simple']['hits']}/{b['simple']['total']}" if (b.get("simple") or {}).get("total") else ""))
+    if CHANNEL:
+        try:
+            lines.append(f"Канал {CHANNEL}: {tg('getChatMemberCount', chat_id=CHANNEL)} підписників · /post — новий пост")
+        except Exception:  # noqa: BLE001
+            pass
     send(cid, "\n".join(lines))
 
 
@@ -805,6 +831,7 @@ def check_news():
         NEWS["items"].append(item)
         known.add(item["id"])
         changed.append("прогноз: " + item["title"][:60])
+        ch_news(item)
         for cid, u, today, n in news_targets():
             try:
                 send(cid, newsflash.message(item, lang_of(cid), my_syms(cid)),
@@ -819,6 +846,7 @@ def check_news():
                 design.log(f"[poller] news send: {str(e)[:100]}")
     for item in newsflash.evaluate(NEWS):
         changed.append("перевірка: " + item["title"][:60])
+        ch_result(item)
         targets = {str(cid) for cid, *_ in news_targets()}
         for cid, u in list(store.data.items()):
             if item["id"] in (u.get("nf") or []) and str(cid) in targets:
@@ -831,8 +859,19 @@ def check_news():
 
 
 # ---------------------------------------------------------------- решта
-def do_start(cid, *_, first=False):
+def do_start(cid, args=None, first=False):
     u = store.user(cid)
+    payload = (args or [""])[0] if isinstance(args, list) else ""
+    if payload.startswith("src_") and not u.get("src"):
+        u["src"] = re.sub(r"[^a-z0-9_]", "", payload[4:].lower())[:24] or "other"
+        store.touch()
+    if payload.startswith("nx_"):
+        if not u.get("src"):
+            u["src"] = "channel"
+            store.touch()
+        do_explain(cid, payload[3:])
+        if u.get("watch") or u.get("onb"):
+            return
     if first or (not u.get("watch") and not u.get("onb")):
         u["onb"] = 1
         store.touch()
@@ -974,6 +1013,113 @@ def save_feedback(cid, text: str):
     send(cid, t(cid, "fb_ok"), reply_kb(cid))
 
 
+# ---------------------------------------------------------------- канал: автопостинг
+_me: dict = {}
+
+
+def bot_name() -> str:
+    if "u" not in _me:
+        try:
+            _me["u"] = tg("getMe")["username"]
+        except Exception:  # noqa: BLE001
+            return "f_guide_bot"
+    return _me["u"]
+
+
+def deep(payload: str) -> str:
+    return f"https://t.me/{bot_name()}?start={payload}"
+
+
+def ch_state() -> dict:
+    """Стан каналу в тому ж зашифрованому сховищі (без «lang» — у розсилках користувачам не бере участі)."""
+    return store.user(CHANNEL)
+
+
+def ch_kb(extra=None) -> dict:
+    return {"inline_keyboard": (extra or []) + [[{"text": "Відкрити бота FGuide", "url": deep("src_channel")}]]}
+
+
+def ch_footer() -> str:
+    return f'\n\n<a href="{deep("src_channel")}">Особисті сповіщення — в боті FGuide</a> · Не фінпорада'
+
+
+def ch_post(text: str, kb=None, reply_to=None):
+    if not CHANNEL:
+        return None
+    p = {"chat_id": CHANNEL, "text": text[:4090], "parse_mode": "HTML", "disable_web_page_preview": True,
+         "reply_markup": kb or ch_kb()}
+    if reply_to:
+        p["reply_parameters"] = {"message_id": reply_to, "allow_sending_without_reply": True}
+    try:
+        return tg("sendMessage", **p).get("message_id")
+    except Exception as e:  # noqa: BLE001
+        design.log(f"[channel] {str(e)[:150]}")
+        return None
+
+
+def body_only(text: str) -> str:
+    """Прибирає останній абзац (підказки з командами бота) — у каналі вони не потрібні."""
+    return text.rsplit("\n\n", 1)[0]
+
+
+def ch_news(item: dict):
+    now = datetime.now(BERLIN)
+    if not CHANNEL or QUIET[0] <= now.hour < QUIET[1]:
+        return
+    ch, today = ch_state(), f"{now:%Y-%m-%d}"
+    day, n = ch.get("nw") or ["", 0]
+    n = n if day == today else 0
+    if n >= CH_NEWS_PER_DAY:
+        return
+    mid = ch_post(newsflash.message(item, "uk", [], channel=True) + ch_footer(),
+                  ch_kb([[{"text": "Поясни простіше", "url": deep("nx_" + item["id"])}]]))
+    if mid:
+        ch["nw"] = [today, n + 1]
+        ch["nfm"] = dict(list((ch.get("nfm") or {}).items())[-30:] + [(item["id"], mid)])
+        store.touch()
+
+
+def ch_result(item: dict):
+    mid = (ch_state().get("nfm") or {}).get(item["id"])
+    if mid:
+        ch_post(newsflash.result_message(item, "uk") + "\n\n#перевірка" + ch_footer(), reply_to=mid)
+
+
+# ---------------------------------------------------------------- редактор постів для каналу (лише власник)
+def do_post(cid, *_):
+    if str(cid) != owner_id():
+        do_help(cid)
+        return
+    store.user(cid)["postw"] = int(time.time())
+    store.touch()
+    send(cid, f"РЕДАКТОР ПОСТІВ · канал {CHANNEL}\n\nНадішли наступним повідомленням пост: текст, фото чи відео з підписом. "
+              "Форматування Telegram зберігається (жирний, курсив, цитата, спойлер, посилання). "
+              "Я покажу, як він виглядатиме, і опублікую лише після твого підтвердження.\n\nСкасувати: /cancel")
+
+
+def capture_post(cid, msg) -> bool:
+    u = store.user(cid)
+    if str(cid) != owner_id() or time.time() - u.get("postw", 0) > 1800:
+        return False
+    if (msg.get("text") or "").startswith("/") or msg.get("text") in (T["uk"]["menu_btn"], T["en"]["menu_btn"], T["uk"]["fb_btn"], T["en"]["fb_btn"]):
+        u.pop("postw", None)
+        return False
+    u.pop("postw", None)
+    u["postm"] = msg["message_id"]
+    store.touch()
+    tg("copyMessage", chat_id=cid, from_chat_id=cid, message_id=msg["message_id"], reply_markup=ch_kb())
+    send(cid, "Так виглядатиме пост у каналі (з кнопкою внизу). Публікуємо?",
+         {"inline_keyboard": [[{"text": "Опублікувати", "callback_data": "pub"}, {"text": "Скасувати", "callback_data": "pubx"}]]})
+    return True
+
+
+def links_text() -> str:
+    names = [("channel", "канал"), ("threads", "Threads"), ("x", "X / Twitter"), ("tiktok", "TikTok"),
+             ("instagram", "Instagram"), ("friends", "друзям"), ("chats", "чати і спільноти")]
+    return ("ПОСИЛАННЯ ДЛЯ РЕКЛАМИ\nКожне веде в бота; у /admin видно, скільки людей прийшло з кожного.\n\n"
+            + "\n".join(f"{n}: {deep('src_' + k)}" for k, n in names))
+
+
 def check_feedback():
     """Раз на день (ввечері) — зведення нових відгуків власнику; якщо нових немає — нічого не шле."""
     now = datetime.now(BERLIN)
@@ -1051,6 +1197,8 @@ COMMANDS = {
     "admin": lambda cid, args: do_admin(cid, args), "weekly": lambda cid, args: do_weekly(cid, args),
     "news": lambda cid, args: toggle(cid, args, "news", "news_on", "news_off"),
     "menu": do_menu, "settings": do_settings, "feedback": do_feedback, "fb": lambda cid, args: do_feedback(cid),
+    "post": do_post, "cancel": lambda cid, args: (store.user(cid).pop("postw", None), send(cid, "Скасовано.")),
+    "links": lambda cid, args: send(cid, links_text()) if str(cid) == owner_id() else do_help(cid),
     "id": lambda cid, args: send(cid, f"Chat id: {cid}" + ("\nЦе акаунт власника бота." if str(cid) == owner_id() else "")),
 }
 
@@ -1069,6 +1217,8 @@ def on_message(msg):
         store.touch()
     text = (msg.get("text") or "").strip()
     u = store.user(cid)
+    if capture_post(cid, msg):
+        return
     if not text:
         do_start(cid)
         return
@@ -1164,6 +1314,19 @@ def on_callback(cq):
             save_feedback(cid, d)
         else:
             do_feedback(cid)
+    elif data == "pub" and str(cid) == owner_id():
+        u = store.user(cid)
+        if u.get("postm") and CHANNEL:
+            try:
+                tg("copyMessage", chat_id=CHANNEL, from_chat_id=cid, message_id=u.pop("postm"), reply_markup=ch_kb())
+                send(cid, f"Опубліковано в {CHANNEL}.")
+            except Exception as e:  # noqa: BLE001
+                send(cid, f"Не вдалося опублікувати: {str(e)[:150]}")
+            store.touch()
+    elif data == "pubx":
+        store.user(cid).pop("postm", None)
+        store.touch()
+        send(cid, "Скасовано, нічого не публікував.")
     elif data.startswith("nx:"):
         do_explain(cid, data[3:], mid)
     elif data in COMMANDS:
