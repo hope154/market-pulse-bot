@@ -14,7 +14,7 @@ import requests
 
 APP_URL = "https://hope154.github.io/market-pulse-bot/?v=3"
 BERLIN = ZoneInfo("Europe/Berlin")
-PROFILE_V = 8
+PROFILE_V = 9
 
 EMOJI = re.compile(
     "[\U0001F000-\U0001FAFF\U0001F1E6-\U0001F1FF☀-➿⬀-⯿⌀-⏿"
@@ -197,50 +197,36 @@ def update_panel_photo(chat_ids: list[str], text: str, markup: dict, rows) -> No
 
 # ---------------------------------------------------------------- профіль бота
 COMMANDS = [
+    ("menu", "Меню з усіма можливостями"),
     ("prices", "Картка з твоїм списком"),
-    ("list", "Мій список активів"),
-    ("add", "Додати актив: /add NVDA"),
-    ("alert", "Алерт: /alert BTC < 50000"),
-    ("alerts", "Мої алерти"),
-    ("portfolio", "Мій портфель"),
-    ("hold", "Портфель: /hold BTC 0.05 60000"),
     ("why", "Чому рухається: /why NVDA"),
     ("events", "Події тижня і реакція твоїх активів"),
     ("risk", "Перевірка ризику портфеля"),
-    ("regime", "Що з чим рухається разом"),
-    ("weekly", "Підсумок тижня"),
-    ("news", "Прогнози на термінові новини вкл/викл"),
-    ("digest", "Ранкове зведення вкл/викл"),
-    ("moves", "Сповіщення про різкі рухи вкл/викл"),
+    ("alert", "Алерт на ціну: /alert BTC < 50000"),
+    ("settings", "Які сповіщення отримувати"),
+    ("feedback", "Пропозиція чи скарга"),
     ("site", "Огляди, прогнози, календар"),
     ("lang", "Мова / Language"),
-    ("help", "Що вміє бот"),
+    ("help", "Усі команди"),
 ]
 COMMANDS_EN = [
+    ("menu", "Menu with all features"),
     ("prices", "Card with your list"),
-    ("list", "My watchlist"),
-    ("add", "Add asset: /add NVDA"),
-    ("alert", "Alert: /alert BTC < 50000"),
-    ("alerts", "My alerts"),
-    ("portfolio", "My portfolio"),
-    ("hold", "Portfolio: /hold BTC 0.05 60000"),
     ("why", "Why it's moving: /why NVDA"),
     ("events", "This week's events and your assets' reaction"),
     ("risk", "Portfolio risk check"),
-    ("regime", "What moves together now"),
-    ("weekly", "Weekly recap"),
-    ("news", "Breaking-news forecasts on/off"),
-    ("digest", "Morning briefing on/off"),
-    ("moves", "Sharp-move alerts on/off"),
+    ("alert", "Price alert: /alert BTC < 50000"),
+    ("settings", "Which notifications to get"),
+    ("feedback", "Suggestion or complaint"),
     ("site", "Reviews, forecasts, calendar"),
     ("lang", "Language / Мова"),
-    ("help", "What the bot can do"),
+    ("help", "All commands"),
 ]
 DESCRIPTION = (
     "MARKET PULSE — ринок простою мовою. Пояснюю, чому рухаються ціни, і чесно показую свою точність: "
     "кожен прогноз записується в публічний журнал разом із помилками.\n\n"
     "У боті: картка з цінами, свій список, алерти, портфель, пояснення різких рухів, реакція активів на події, "
-    "перевірка ризику, ранкове зведення, прогнози на термінові новини.\n\n"
+    "перевірка ризику, ранкове зведення, прогнози на термінові новини з кнопкою «Поясни простіше».\n\n"
     "На сайті: огляди перед сесіями, прогнози і їхня точність, ШІ-акції, календар подій, індекси страху.\n\n"
     "Не фінпорада."
 )
@@ -249,7 +235,7 @@ DESCRIPTION_EN = (
     "MARKET PULSE — the market in plain words. I explain why prices move and honestly show my accuracy: "
     "every forecast goes into a public log, misses included.\n\n"
     "In the bot: price card, watchlist, alerts, portfolio, explanations of sharp moves, how assets react to events, "
-    "risk check, morning briefing, breaking-news forecasts.\n\n"
+    "risk check, morning briefing, breaking-news forecasts with an “Explain simply” button.\n\n"
     "On the site: pre-session reviews, forecasts and their accuracy, AI stocks, event calendar, fear indexes.\n\n"
     "Not financial advice."
 )
