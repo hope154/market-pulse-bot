@@ -556,6 +556,15 @@ def digest(syms: list[str], lang: str = "uk", holdings: dict | None = None) -> s
     soon = earnings_soon(syms, 1)
     if soon:
         parts.append(("Звіти: " if uk else "Earnings: ") + ", ".join(f"{s} {d}" for s, (d, _) in soon.items()))
+    if any(is_crypto(s) for s in syms):
+        try:
+            import derivs
+
+            dl = derivs.short_line(lang)
+            if dl:
+                parts.append(dl)
+        except Exception as e:  # noqa: BLE001
+            log(f"[digest] derivs: {str(e)[:100]}")
     parts.append("Не фінпорада · /digest off — вимкнути" if uk else "Not financial advice · /digest off — turn off")
     return "\n\n".join(parts)
 
