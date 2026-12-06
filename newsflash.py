@@ -262,3 +262,33 @@ def stats(d: dict, days: int = 30) -> dict:
                for c in ("high", "mid", "low")}
     return {"hits": sum(p["hit"] for p in ps), "total": len(ps), "conf": by_conf,
             "news": sum(1 for it in d.get("items", []) if it["ts"] >= since)}
+
+
+# ---------------------------------------------------------------- «Поясни простіше»
+def explain(item: dict, lang: str) -> str:
+    """Пояснення новини простими словами (один раз на новину й мову — далі з журналу)."""
+    key = "ex_" + ("uk" if lang == "uk" else "en")
+    if item.get(key):
+        return item[key]
+    uk = lang == "uk"
+    preds = "; ".join(f"{p['sym']} {p['dir']}" for p in item.get("preds", []))
+    prompt = (
+        ("Поясни цю новину людині, яка не розбирається у фінансах. Українською, 5–8 коротких речень, без емодзі, "
+         "без markdown. Структура: що сталося; чому це важливо для ринку (простими словами, поясни терміни); "
+         "як це зазвичай впливає на крипту, акції, золото чи долар і чому саме так; чого чекати далі. "
+         "Не радь купувати чи продавати.\n\n")
+        if uk else
+        ("Explain this news to someone who knows nothing about finance. English, 5–8 short sentences, no emoji, "
+         "no markdown. Structure: what happened; why it matters for markets (plain words, explain any terms); "
+         "how this usually affects crypto, stocks, gold or the dollar and why; what to watch next. "
+         "Do not advise buying or selling.\n\n")
+    ) + f"Headline: {item.get('title', '')}\nSummary: {item.get('meaning_en') or item.get('meaning_uk', '')}\nForecast: {preds}"
+    try:
+        text = insights.claude(prompt, max_tokens=700)
+    except Exception as e:  # noqa: BLE001
+        log(f"[newsflash] explain: {str(e)[:120]}")
+        return ""
+    text = re.sub(r"[*#_`]+", "", text).strip()
+    if text:
+        item[key] = text
+    return text
