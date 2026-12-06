@@ -2,6 +2,7 @@
 Огляди, прогнози, ШІ-акції й алерти зберігаються в state.json і публікуються на сайті (Mini App).
 """
 
+import hashlib
 import json
 import os
 import re
@@ -223,7 +224,7 @@ COMMANDS_EN = [
     ("help", "All commands"),
 ]
 DESCRIPTION = (
-    "MARKET PULSE — ринок простою мовою. Пояснюю, чому рухаються ціни, і чесно показую свою точність: "
+    "FGuide — твій фінансовий провідник. Ринок простою мовою. Пояснюю, чому рухаються ціни, і чесно показую свою точність: "
     "кожен прогноз записується в публічний журнал разом із помилками.\n\n"
     "У боті: картка з цінами, свій список, алерти, портфель, пояснення різких рухів, реакція активів на події, "
     "перевірка ризику, ранкове зведення, прогнози на термінові новини з кнопкою «Поясни простіше».\n\n"
@@ -232,7 +233,7 @@ DESCRIPTION = (
 )
 SHORT = "Чому рухається ринок, як твої активи реагують на події, і чесна перевірена статистика прогнозів."
 DESCRIPTION_EN = (
-    "MARKET PULSE — the market in plain words. I explain why prices move and honestly show my accuracy: "
+    "FGuide — your financial guide. The market in plain words. I explain why prices move and honestly show my accuracy: "
     "every forecast goes into a public log, misses included.\n\n"
     "In the bot: price card, watchlist, alerts, portfolio, explanations of sharp moves, how assets react to events, "
     "risk check, morning briefing, breaking-news forecasts with an “Explain simply” button.\n\n"
@@ -246,7 +247,8 @@ def setup_profile(force: bool = False):
     import extras
 
     state = extras.load_state()
-    if not force and state.get("profile_v") == PROFILE_V:
+    ver = f"{PROFILE_V}:" + hashlib.sha256(os.environ.get("TELEGRAM_BOT_TOKEN", "").encode()).hexdigest()[:8]
+    if not force and state.get("profile_v") == ver:
         return
     tg("setMyCommands", commands=[{"command": c, "description": d} for c, d in COMMANDS])
     tg("setMyCommands", commands=[{"command": c, "description": d} for c, d in COMMANDS_EN], language_code="en")
@@ -256,6 +258,6 @@ def setup_profile(force: bool = False):
     tg("setMyShortDescription", short_description=SHORT_EN, language_code="en")
     tg("setChatMenuButton", menu_button={"type": "web_app", "text": "Сайт", "web_app": {"url": APP_URL}})
     state = extras.load_state()
-    state["profile_v"] = PROFILE_V
+    state["profile_v"] = ver
     extras.save_state(state)
     print("Профіль бота оновлено (опис, команди, кнопка меню)")
