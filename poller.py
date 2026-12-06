@@ -24,12 +24,22 @@ import userdata
 BERLIN = ZoneInfo("Europe/Berlin")
 MAX_WATCH, MAX_ALERTS = 8, 15
 ALERT_EVERY = 300  # перевірка особистих алертів, секунд
-ASK_PER_DAY = 20  # питань до ШІ на день на людину
 DIGEST_FROM, DIGEST_TO = (7, 40), (8, 25)  # вікно ранкового зведення (Берлін)
 WEEKLY_DAY, WEEKLY_FROM, WEEKLY_TO = 6, (18, 40), (19, 25)  # неділя — підсумок тижня
 NEWS_PER_DAY = 6  # не більше прогнозів на новини на день на людину
 QUIET = (0, 7)  # з 00:00 до 07:00 (Берлін) новини не надсилаємо — лише записуємо прогноз
 NEWS = {"items": [], "seen": []}  # журнал прогнозів на новини (завантажується з гілки data)
+MOVES_PER_DAY = 3  # не більше пояснень різких рухів на день на людину
+FB_FROM, FB_TO = (21, 0), (21, 55)  # вікно вечірнього звіту про відгуки для власника (Берлін)
+FB_PER_DAY = 5  # відгуків на день від однієї людини
+NLIM_STEPS = (2, 4, 6)
+# пресети під мету користувача (онбординг)
+GOALS = {
+    "learn": {"news": True, "nlim": 4, "moves": True, "digest": True, "weekly": True},
+    "invest": {"news": True, "nlim": 2, "moves": True, "digest": True, "weekly": True},
+    "trade": {"news": True, "nlim": 6, "moves": True, "digest": True, "weekly": False},
+    "curious": {"news": True, "nlim": 2, "moves": False, "digest": True, "weekly": True},
+}
 PACKS = {
     "crypto": ["BTC-USD", "ETH-USD", "SOL-USD", "XRP-USD", "BNB-USD", "DOGE-USD"],
     "stocks": ["ES=F", "NQ=F", "NVDA", "AAPL", "MSFT", "TSLA"],
@@ -43,6 +53,7 @@ store = userdata.Store()
 T = {
     "uk": {
         "help": ("MARKET PULSE\n\n"
+                 "Усе головне — під кнопкою «Меню» внизу екрана.\n\n"
                  "Ціни\n/prices — картка з твоїм списком\n/list — твій список\n"
                  "/add NVDA ETH — додати (до 8)\n/remove NVDA — прибрати\n\n"
                  "Алерти\n/alert BTC < 50000 — повідомити, коли ціна перетне рівень\n"
@@ -51,9 +62,8 @@ T = {
                  "/hold BTC 0 — прибрати\n/portfolio — вартість і прибуток\n\n"
                  "Аналітика\n"
                  "/why NVDA — чому актив рухається\n/events — події тижня і як на них зазвичай реагують твої активи\n"
-                 "/risk — перевірка ризику портфеля\n/regime — що з чим зараз рухається разом\n"
-                 "/digest — ранкове зведення і підсумок тижня в неділю (вкл/викл)\n/moves — сповіщення «чому рухається» (вкл/викл)\n"
-                 "/weekly — підсумок тижня зараз\n/news — прогнози на термінові новини (вкл/викл)\n\n"
+                 "/risk — перевірка ризику портфеля\n\n"
+                 "/settings — які сповіщення отримувати\n/feedback — пропозиція чи скарга\n"
                  "/site — огляди, прогнози, календар\n/lang — мова: українська / English\n\nНе фінпорада."),
         "site": "Огляди, прогнози, точність прогнозів, календар, індекси страху й алерти — на сайті.",
         "open": "Відкрити сайт", "prices": "Ціни", "refresh": "Оновити", "site_btn": "Сайт",
@@ -76,16 +86,45 @@ T = {
         "moves_on": "Сповіщення «чому рухається» увімкнено: напишу, коли актив зі списку чи портфеля різко рухнеться, і поясню чому.",
         "moves_off": "Сповіщення «чому рухається» вимкнено. Увімкнути: /moves on",
         "dg_on": "Ранкове зведення увімкнено: щодня близько 08:00 (Берлін).", "dg_off": "Ранкове зведення вимкнено. Увімкнути: /digest on",
-        "ask_limit": "Ліміт питань на сьогодні вичерпано (20). Спробуй завтра.", "ask_err": "Не вдалося відповісти. Спробуй ще раз трохи пізніше.",
-        "ask_short": "Напиши питання трохи детальніше, наприклад: «що зараз з біткоїном?»",
         "ev_head": "ПОДІЇ ТИЖНЯ (Берлін)", "ev_none": "Цього тижня важливих подій США немає.",
         "ev_note": "«±» — середній рух у день останніх таких подій; поруч — звичайний день. Це статистика, не прогноз.",
         "risk_head": "ПЕРЕВІРКА РИЗИКУ", "risk_watch": "Портфель порожній, тож рахую для списку з рівними частками. Додай свої: /hold BTC 0.05",
         "regime_head": "РЕЖИМ РИНКУ · що рухається разом", "nodata": "Даних поки немає, спробуй пізніше.",
         "welcome": ("MARKET PULSE — ринок простою мовою.\n\n"
-                    "Я пояснюю, чому рухаються ціни, як твої активи зазвичай реагують на новини й події, "
-                    "і чесно показую, як часто мої прогнози збуваються — разом із помилками.\n\n"
-                    "Що тобі цікавіше? Обери набір — потім його можна змінити (/add, /remove)."),
+                    "Пояснюю, чому рухаються ціни, даю прогнози на важливі новини і чесно показую, "
+                    "як часто вони збуваються — разом із помилками.\n\n"
+                    "Щоб налаштувати бота під тебе, дай відповідь на два питання.\n\n"
+                    "1/2. З якою метою ти тут?"),
+        "g_learn": "Хочу розібратися в ринку", "g_invest": "Інвестую надовго",
+        "g_trade": "Активно торгую", "g_curious": "Просто цікаво, що відбувається",
+        "q2": "2/2. Що тебе цікавить найбільше?",
+        "rec_head": "Готово, бот налаштований під тебе.", "rec_list": "Твій список: {}.",
+        "rec_on": "Увімкнув тобі:", "rec_off": "Вимкнув, щоб не заважало:",
+        "rec_tips": {
+            "learn": "Під кожною новиною є кнопка «Поясни простіше» — розкажу без термінів, що сталося і чому це важливо.",
+            "invest": "Додай свої активи в портфель (/hold BTC 0.05) — тоді «Ризик портфеля» покаже, наскільки він вразливий до подій тижня.",
+            "trade": "Постав алерти на рівні ціни (/alert BTC < 50000) і заглядай у «Події тижня» — там видно, як твої активи зазвичай реагують на звіти.",
+            "curious": "Щоранку отримаєш коротке зведення, а під новинами є кнопка «Поясни простіше».",
+        },
+        "rec_foot": "Усе можна змінити будь-коли кнопкою «Меню» внизу екрана.",
+        "try_now": "Спробуй зараз:",
+        "kb_new": "Тепер усе головне — під кнопкою «Меню» внизу екрана. Там же налаштування сповіщень і відгук.",
+        "menu_btn": "Меню", "fb_btn": "Відгук",
+        "menu_head": "МЕНЮ\nОбери, що потрібно. Сповіщення вмикаються й вимикаються в «Налаштуваннях».",
+        "m_prices": "Ціни", "m_list": "Мій список", "m_why": "Чому рухається?", "m_events": "Події тижня",
+        "m_risk": "Ризик портфеля", "m_pf": "Портфель", "m_alerts": "Алерти на ціну",
+        "m_settings": "Налаштування сповіщень", "m_fb": "Відгук / пропозиція", "m_lang": "English", "m_help": "Усі команди",
+        "why_pick": "Про який актив пояснити?",
+        "set_head": "НАЛАШТУВАННЯ СПОВІЩЕНЬ\nНатисни на пункт, щоб увімкнути чи вимкнути.",
+        "s_news": "Прогнози на новини", "s_moves": "Пояснення різких рухів", "s_digest": "Ранкове зведення (08:00)",
+        "s_weekly": "Підсумок тижня (неділя)", "s_nlim": "Новин на день: до {}", "s_nlim_short": "до {} на день", "on": "увімк.", "off": "вимк.",
+        "back": "Назад до меню",
+        "fb_ask": "Напиши одним повідомленням пропозицію, ідею чи скаргу — я передам її автору бота (анонімно).",
+        "fb_ok": "Дякую! Передав автору бота.", "fb_limit": "На сьогодні вже досить відгуків, дякую! Спробуй завтра.",
+        "free": "Я не відповідаю на питання в чаті — усе, що я вмію, є під кнопкою «Меню».\n\nЦе пропозиція чи скарга? Можу передати автору бота.",
+        "fb_send": "Так, надіслати як відгук",
+        "nx_btn": "Поясни простіше", "nx_head": "ПРОСТИМИ СЛОВАМИ",
+        "nx_none": "Ця новина вже стара, пояснення недоступне.", "nx_err": "Не вдалося пояснити, спробуй трохи пізніше.",
         "pack_crypto": "Крипта", "pack_stocks": "Акції США", "pack_safe": "Золото, нафта, долар", "pack_mix": "Всього потроху",
         "pack_set": "Готово, твій список: {}.\n\nСпробуй:\n— /why BTC — чому зараз рухається біткоїн\n"
                     "— /events — події тижня і як на них реагують твої активи\n— /help — усе, що я вмію",
@@ -95,6 +134,7 @@ T = {
     },
     "en": {
         "help": ("MARKET PULSE\n\n"
+                 "Everything important is under the “Menu” button at the bottom.\n\n"
                  "Prices\n/prices — card with your list\n/list — your list\n"
                  "/add NVDA ETH — add (up to 8)\n/remove NVDA — remove\n\n"
                  "Alerts\n/alert BTC < 50000 — notify when price crosses a level\n"
@@ -103,9 +143,8 @@ T = {
                  "/hold BTC 0 — remove\n/portfolio — value and profit\n\n"
                  "Insights\n"
                  "/why NVDA — why an asset is moving\n/events — this week's events and how your assets usually react\n"
-                 "/risk — portfolio risk check\n/regime — what is moving together now\n"
-                 "/digest — morning briefing and Sunday weekly recap (on/off)\n/moves — “why it's moving” alerts (on/off)\n"
-                 "/weekly — weekly recap now\n/news — breaking-news forecasts (on/off)\n\n"
+                 "/risk — portfolio risk check\n\n"
+                 "/settings — which notifications to get\n/feedback — suggestion or complaint\n"
                  "/site — reviews, forecasts, calendar\n/lang — language: українська / English\n\nNot financial advice."),
         "site": "Reviews, forecasts, forecast accuracy, calendar, fear indexes and alerts are on the site.",
         "open": "Open site", "prices": "Prices", "refresh": "Refresh", "site_btn": "Site",
@@ -128,16 +167,45 @@ T = {
         "moves_on": "“Why it's moving” alerts on: I'll tell you when an asset in your list or portfolio moves sharply, and why.",
         "moves_off": "“Why it's moving” alerts off. Turn on: /moves on",
         "dg_on": "Morning briefing on: daily around 08:00 (Berlin).", "dg_off": "Morning briefing off. Turn on: /digest on",
-        "ask_limit": "Daily question limit reached (20). Try tomorrow.", "ask_err": "Couldn't answer. Please try again a bit later.",
-        "ask_short": "Please ask in a bit more detail, e.g. “what's going on with bitcoin?”",
         "ev_head": "THIS WEEK'S EVENTS (Berlin)", "ev_none": "No major US events this week.",
         "ev_note": "“±” is the average move on the day of recent such events; next to it — a normal day. Statistics, not a forecast.",
         "risk_head": "RISK CHECK", "risk_watch": "Portfolio is empty, so I use your list with equal weights. Add yours: /hold BTC 0.05",
         "regime_head": "MARKET REGIME · what moves together", "nodata": "No data yet, try later.",
         "welcome": ("MARKET PULSE — the market in plain words.\n\n"
-                    "I explain why prices move, how your assets usually react to news and events, "
-                    "and honestly show how often my forecasts come true — misses included.\n\n"
-                    "What are you most interested in? Pick a set — you can change it later (/add, /remove)."),
+                    "I explain why prices move, forecast the impact of important news, "
+                    "and honestly show how often I'm right — misses included.\n\n"
+                    "Answer two questions so I can set things up for you.\n\n"
+                    "1/2. What brings you here?"),
+        "g_learn": "I want to understand markets", "g_invest": "I invest long-term",
+        "g_trade": "I trade actively", "g_curious": "Just curious what's going on",
+        "q2": "2/2. What interests you most?",
+        "rec_head": "Done, the bot is set up for you.", "rec_list": "Your list: {}.",
+        "rec_on": "Turned on for you:", "rec_off": "Turned off so it doesn't bother you:",
+        "rec_tips": {
+            "learn": "Every news alert has an “Explain simply” button — I'll tell you without jargon what happened and why it matters.",
+            "invest": "Add your assets to the portfolio (/hold BTC 0.05) — then “Portfolio risk” shows how exposed it is to this week's events.",
+            "trade": "Set price alerts (/alert BTC < 50000) and check “This week's events” — it shows how your assets usually react to reports.",
+            "curious": "You'll get a short briefing every morning, and news alerts have an “Explain simply” button.",
+        },
+        "rec_foot": "You can change everything any time with the “Menu” button at the bottom.",
+        "try_now": "Try now:",
+        "kb_new": "Everything important is now under the “Menu” button at the bottom, including notification settings and feedback.",
+        "menu_btn": "Menu", "fb_btn": "Feedback",
+        "menu_head": "MENU\nPick what you need. Notifications are turned on and off in “Settings”.",
+        "m_prices": "Prices", "m_list": "My list", "m_why": "Why is it moving?", "m_events": "This week's events",
+        "m_risk": "Portfolio risk", "m_pf": "Portfolio", "m_alerts": "Price alerts",
+        "m_settings": "Notification settings", "m_fb": "Feedback / suggestion", "m_lang": "Українська", "m_help": "All commands",
+        "why_pick": "Which asset should I explain?",
+        "set_head": "NOTIFICATION SETTINGS\nTap an item to turn it on or off.",
+        "s_news": "News forecasts", "s_moves": "Sharp-move explanations", "s_digest": "Morning briefing (08:00)",
+        "s_weekly": "Weekly recap (Sunday)", "s_nlim": "News per day: up to {}", "s_nlim_short": "up to {} a day", "on": "on", "off": "off",
+        "back": "Back to menu",
+        "fb_ask": "Write your suggestion, idea or complaint in one message — I'll pass it to the bot's author (anonymously).",
+        "fb_ok": "Thanks! Passed it on to the author.", "fb_limit": "That's enough feedback for today, thanks! Try tomorrow.",
+        "free": "I don't answer questions in chat — everything I can do is under the “Menu” button.\n\nIs this a suggestion or complaint? I can pass it to the bot's author.",
+        "fb_send": "Yes, send as feedback",
+        "nx_btn": "Explain simply", "nx_head": "IN PLAIN WORDS",
+        "nx_none": "This news is too old, no explanation available.", "nx_err": "Couldn't explain, try a bit later.",
         "pack_crypto": "Crypto", "pack_stocks": "US stocks", "pack_safe": "Gold, oil, dollar", "pack_mix": "A bit of everything",
         "pack_set": "Done, your list: {}.\n\nTry:\n— /why BTC — why bitcoin is moving now\n"
                     "— /events — this week's events and how your assets react\n— /help — everything I can do",
@@ -576,6 +644,9 @@ def do_risk(cid, *_):
             notes.append((f"{when(e['ts'], lang)} {e['title']}: у такі дні {names} — більше, ніж зазвичай." if lang == "uk"
                           else f"{when(e['ts'], lang)} {e['title']}: on such days {names} — more than usual."))
     body = insights.risk(hold, lang, notes[:3])
+    rg = insights.site_data().get("regime") or []
+    if rg:
+        body += ("\n\nЩо зараз рухається разом: " if lang == "uk" else "\n\nMoving together now: ") + rg[0][lang]
     send(cid, f"<b>{t(cid, 'risk_head')}</b>\n\n{html.escape(pre + body)}", parse_html=True)
 
 
@@ -586,32 +657,6 @@ def do_regime(cid, *_):
         send(cid, t(cid, "nodata"))
         return
     send(cid, t(cid, "regime_head") + "\n\n" + "\n".join("— " + r[lang] for r in rg) + "\n\n" + insights.REGIME_NOTE[lang])
-
-
-def do_ask(cid, question: str):
-    u = store.user(cid)
-    today = f"{datetime.now(BERLIN):%Y-%m-%d}"
-    day, n = (u.get("ask") or [today, 0])
-    if day != today:
-        n = 0
-    if n >= ASK_PER_DAY:
-        send(cid, t(cid, "ask_limit"))
-        return
-    if len(question) < 4:
-        send(cid, t(cid, "ask_short"))
-        return
-    typing(cid)
-    try:
-        hist = [h for h in (u.get("hist") or []) if time.time() - h[2] < 3 * 3600]
-        ans = insights.ask(question[:600], watch(cid), lang_of(cid), holdings_of(cid), hist)
-    except Exception as e:  # noqa: BLE001
-        design.log(f"[poller] ask: {str(e)[:120]}")
-        send(cid, t(cid, "ask_err"))
-        return
-    u["ask"] = [today, n + 1]
-    u["hist"] = (hist + [[question[:300], (ans or "")[:500], int(time.time())]])[-4:]
-    store.touch()
-    send(cid, design.strip_emoji(ans) or t(cid, "ask_err"))
 
 
 def check_moves():
@@ -632,12 +677,16 @@ def check_moves():
                 last = 0
             if b == 0 or abs(b) <= abs(last) and (b > 0) == (last > 0):
                 continue
+            nd, nn = u.get("mvn") or ["", 0]
+            if nd == today and nn >= MOVES_PER_DAY:
+                break
             lang = lang_of(cid)
             why = insights.explain_move(sym, chg, lang)
             try:
                 send(cid, t(cid, "mv_alert", quotes.label(sym, lang), chg) + ("\n\n" + why if why else ""),
                      {"inline_keyboard": [[{"text": t(cid, "prices"), "callback_data": "prices"}]]})
                 mv[sym] = [today, b]
+                u["mvn"] = [today, (nn if nd == today else 0) + 1]
                 store.touch()
             except Exception as e:  # noqa: BLE001
                 if "blocked" in str(e) or "deactivated" in str(e) or "chat not found" in str(e):
@@ -675,7 +724,7 @@ def check_weekly():
         return
     today = f"{now:%Y-%m-%d}"
     for cid, u in list(store.data.items()):
-        if not u.get("digest", True) or not u.get("lang") or u.get("wk") == today or u.get("off"):
+        if not u.get("weekly", u.get("digest", True)) or not u.get("lang") or u.get("wk") == today or u.get("off"):
             continue
         try:
             send(cid, insights.weekly(watch(cid), lang_of(cid), u.get("pf")), parse_html=True)
@@ -714,6 +763,8 @@ def do_admin(cid, *_):
         f"Заблокували бота: {sum(1 for u in users if u.get('off'))}",
         f"Ранкове зведення увімкнено: {sum(1 for u in users if u.get('digest', True))} · сповіщення про рухи: {sum(1 for u in users if u.get('moves', True))}",
         f"Алертів на ціну: {sum(len(u.get('alerts') or []) for u in users)} · портфелів: {sum(1 for u in users if u.get('pf'))}",
+        "Мета: " + ", ".join(f"{g} {sum(1 for u in users if u.get('goal') == g)}" for g in GOALS)
+        + f" · відгуків усього: {sum(len(u.get('fb') or []) for u in users)}",
         "Найпопулярніші активи: " + (", ".join(f"{quotes.label(k, 'uk')} {v}" for k, v in sorted(top.items(), key=lambda x: -x[1])[:6]) or "—"),
     ]
     acc = (insights.site_data().get("accuracy") or {})
@@ -735,7 +786,7 @@ def news_targets():
         if not u.get("lang") or u.get("off") or not u.get("news", True):
             continue
         day, n = u.get("nw") or ["", 0]
-        if day == today and n >= NEWS_PER_DAY:
+        if day == today and n >= int(u.get("nlim", NEWS_PER_DAY)):
             continue
         out.append((cid, u, today, n if day == today else 0))
     return out
@@ -756,7 +807,8 @@ def check_news():
         changed.append("прогноз: " + item["title"][:60])
         for cid, u, today, n in news_targets():
             try:
-                send(cid, newsflash.message(item, lang_of(cid), my_syms(cid)), parse_html=True)
+                send(cid, newsflash.message(item, lang_of(cid), my_syms(cid)),
+                     {"inline_keyboard": [[{"text": t(cid, "nx_btn"), "callback_data": "nx:" + item["id"]}]]}, parse_html=True)
                 u["nw"] = [today, n + 1]
                 u["nf"] = ((u.get("nf") or []) + [item["id"]])[-20:]
                 store.touch()
@@ -784,14 +836,192 @@ def do_start(cid, *_, first=False):
     if first or (not u.get("watch") and not u.get("onb")):
         u["onb"] = 1
         store.touch()
-        kb = {"inline_keyboard": [
-            [{"text": t(cid, "pack_crypto"), "callback_data": "pack:crypto"}, {"text": t(cid, "pack_stocks"), "callback_data": "pack:stocks"}],
-            [{"text": t(cid, "pack_safe"), "callback_data": "pack:safe"}, {"text": t(cid, "pack_mix"), "callback_data": "pack:mix"}],
-            [{"text": t(cid, "all_cmds"), "callback_data": "help"}],
-        ]}
+        kb = {"inline_keyboard": [[{"text": t(cid, "g_" + g), "callback_data": "goal:" + g}] for g in GOALS]}
         send(cid, t(cid, "welcome"), kb)
         return
-    send(cid, t(cid, "help"), site_kb(cid))
+    ensure_kb(cid)
+    do_menu(cid)
+
+
+def ask_pack(cid):
+    kb = {"inline_keyboard": [
+        [{"text": t(cid, "pack_crypto"), "callback_data": "pack:crypto"}, {"text": t(cid, "pack_stocks"), "callback_data": "pack:stocks"}],
+        [{"text": t(cid, "pack_safe"), "callback_data": "pack:safe"}, {"text": t(cid, "pack_mix"), "callback_data": "pack:mix"}],
+    ]}
+    send(cid, t(cid, "q2"), kb)
+
+
+def recommend(cid):
+    """Після онбордингу: що увімкнено під мету, порада і кнопки «спробуй зараз»."""
+    u = store.user(cid)
+    lang = lang_of(cid)
+    goal = u.get("goal") or "curious"
+    on, off = [], []
+    for k in ("news", "moves", "digest", "weekly"):
+        (on if u.get(k, True) else off).append(t(cid, "s_" + k) + (f" ({t(cid, 's_nlim_short', u.get('nlim', NEWS_PER_DAY))})"
+                                                                   if k == "news" else ""))
+    lines = [t(cid, "rec_head"), "", t(cid, "rec_list", ", ".join(quotes.label(x, lang) for x in watch(cid))), "",
+             t(cid, "rec_on")] + ["— " + x for x in on]
+    if off:
+        lines += ["", t(cid, "rec_off")] + ["— " + x for x in off]
+    lines += ["", T[lang]["rec_tips"][goal], "", t(cid, "rec_foot")]
+    send(cid, "\n".join(lines), reply_kb(cid))
+    u["kb"] = 1
+    store.touch()
+    first = watch(cid)[0]
+    tries = {
+        "learn": [("m_why", "why:" + first), ("m_events", "events")],
+        "invest": [("m_risk", "risk"), ("m_events", "events")],
+        "trade": [("m_events", "events"), ("m_alerts", "alerts")],
+        "curious": [("m_prices", "prices"), ("m_why", "why:" + first)],
+    }[goal]
+    kb = [[{"text": t(cid, a) + (f" ({quotes.label(first, lang)})" if d.startswith("why:") else ""), "callback_data": d}]
+          for a, d in tries]
+    kb.append([design.app_button(t(cid, "open"))])
+    send(cid, t(cid, "try_now"), {"inline_keyboard": kb})
+
+
+# ---------------------------------------------------------------- меню, налаштування, відгуки
+def reply_kb(cid) -> dict:
+    """Постійна клавіатура внизу екрана: «Меню» і «Відгук»."""
+    return {"keyboard": [[{"text": t(cid, "menu_btn")}, {"text": t(cid, "fb_btn")}]],
+            "resize_keyboard": True, "is_persistent": True}
+
+
+def ensure_kb(cid):
+    u = store.user(cid)
+    if u.get("kb") != 1:
+        send(cid, t(cid, "kb_new"), reply_kb(cid))
+        u["kb"] = 1
+        store.touch()
+
+
+def menu_kb(cid) -> dict:
+    b = lambda k, d: {"text": t(cid, k), "callback_data": d}  # noqa: E731
+    return {"inline_keyboard": [
+        [b("m_prices", "prices"), b("m_list", "list")],
+        [b("m_why", "m:why"), b("m_events", "events")],
+        [b("m_risk", "risk"), b("m_pf", "pf")],
+        [b("m_alerts", "alerts"), b("m_settings", "settings")],
+        [design.app_button(t(cid, "site_btn")), b("m_fb", "fb")],
+        [b("m_lang", "lang"), b("m_help", "help")],
+    ]}
+
+
+def do_menu(cid, *_):
+    send(cid, t(cid, "menu_head"), menu_kb(cid))
+
+
+def why_pick(cid):
+    lang = lang_of(cid)
+    syms = my_syms(cid)[:10]
+    kb = [[{"text": quotes.label(s, lang), "callback_data": "why:" + s} for s in syms[i:i + 2]] for i in range(0, len(syms), 2)]
+    kb.append([{"text": t(cid, "back"), "callback_data": "menu"}])
+    send(cid, t(cid, "why_pick"), {"inline_keyboard": kb})
+
+
+def settings_kb(cid) -> dict:
+    u = store.user(cid)
+    row = lambda k: [{"text": f"{t(cid, 's_' + k)}: {t(cid, 'on' if u.get(k, u.get('digest', True) if k == 'weekly' else True) else 'off')}",  # noqa: E731
+                      "callback_data": "set:" + k}]
+    kb = [row("news"), [{"text": t(cid, "s_nlim", u.get("nlim", NEWS_PER_DAY)), "callback_data": "set:nlim"}],
+          row("moves"), row("digest"), row("weekly"), [{"text": t(cid, "back"), "callback_data": "menu"}]]
+    return {"inline_keyboard": kb}
+
+
+def do_settings(cid, *_):
+    send(cid, t(cid, "set_head"), settings_kb(cid))
+
+
+def flip_setting(cid, key, mid):
+    u = store.user(cid)
+    if key == "nlim":
+        cur = int(u.get("nlim", NEWS_PER_DAY))
+        u["nlim"] = NLIM_STEPS[(NLIM_STEPS.index(cur) + 1) % len(NLIM_STEPS)] if cur in NLIM_STEPS else NLIM_STEPS[0]
+    elif key == "weekly":
+        u["weekly"] = not u.get("weekly", u.get("digest", True))
+    elif key in ("news", "moves", "digest"):
+        u[key] = not u.get(key, True)
+    store.touch()
+    try:
+        tg("editMessageReplyMarkup", chat_id=cid, message_id=mid, reply_markup=settings_kb(cid))
+    except Exception:  # noqa: BLE001
+        do_settings(cid)
+
+
+def do_feedback(cid, args=None):
+    if args:
+        save_feedback(cid, " ".join(args))
+        return
+    store.user(cid)["fbw"] = int(time.time())
+    store.touch()
+    send(cid, t(cid, "fb_ask"))
+
+
+def save_feedback(cid, text: str):
+    u = store.user(cid)
+    u.pop("fbw", None)
+    u.pop("fbd", None)
+    today = f"{datetime.now(BERLIN):%Y-%m-%d}"
+    day, n = u.get("fbn") or ["", 0]
+    n = n if day == today else 0
+    if n >= FB_PER_DAY:
+        send(cid, t(cid, "fb_limit"))
+        return
+    u["fb"] = ((u.get("fb") or []) + [[int(time.time()), text.strip()[:1000]]])[-20:]
+    u["fbn"] = [today, n + 1]
+    store.touch()
+    send(cid, t(cid, "fb_ok"), reply_kb(cid))
+
+
+def check_feedback():
+    """Раз на день (ввечері) — зведення нових відгуків власнику; якщо нових немає — нічого не шле."""
+    now = datetime.now(BERLIN)
+    oid = owner_id()
+    if not oid or not (FB_FROM <= (now.hour, now.minute) < FB_TO):
+        return
+    owner = store.user(oid)
+    if owner.get("fbday") == f"{now:%Y-%m-%d}":
+        return
+    since = owner.get("fbsent", 0)
+    items = sorted((ts, txt, u.get("goal", "?")) for c, u in store.data.items() if isinstance(u, dict)
+                   for ts, txt in (u.get("fb") or []) if ts > since)
+    owner["fbday"] = f"{now:%Y-%m-%d}"
+    store.touch()
+    if not items:
+        return
+    raw = "\n".join(f"- ({g}) {txt[:400]}" for _, txt, g in items[:40])
+    summary = ""
+    try:
+        summary = insights.claude(
+            "Ось відгуки користувачів Telegram-бота про ринок (у дужках — їхня мета). Українською, без markdown і емодзі, "
+            "коротко: 1) Пропозиції — згрупуй схожі, вкажи скільки людей; 2) Скарги і баги; "
+            "3) Що варто зробити першим (1–3 пункти). Не вигадуй того, чого немає у відгуках.\n\n" + raw, max_tokens=700)
+    except Exception as e:  # noqa: BLE001
+        design.log(f"[poller] feedback summary: {str(e)[:120]}")
+    text = f"ВІДГУКИ ЗА ДЕНЬ · {len(items)}\n\n" + (summary.strip() + "\n\n" if summary else "") \
+        + "Дослівно:\n" + "\n".join(f"— {txt[:300]}" for _, txt, _g in items[:15])
+    send(oid, text[:4000])
+    owner["fbsent"] = items[-1][0]
+    store.touch()
+
+
+def do_explain(cid, nid, mid=None):
+    item = next((it for it in NEWS["items"] if it.get("id") == nid), None)
+    if not item:
+        send(cid, t(cid, "nx_none"))
+        return
+    typing(cid)
+    lang = lang_of(cid)
+    text = newsflash.explain(item, lang)
+    if not text:
+        send(cid, t(cid, "nx_err"))
+        return
+    p = {"chat_id": cid, "text": f"{t(cid, 'nx_head')}\n\n{text}\n\n" + ("Не фінпорада." if lang == "uk" else "Not financial advice."),
+         "disable_web_page_preview": True}
+    if mid:
+        p["reply_parameters"] = {"message_id": mid, "allow_sending_without_reply": True}
+    tg("sendMessage", **p)
 
 
 def do_help(cid, *_):
@@ -808,7 +1038,8 @@ def do_lang(cid, args):
     if u["lang"] == "ua":
         u["lang"] = "uk"
     store.touch()
-    send(cid, t(cid, "lang"), site_kb(cid))
+    send(cid, t(cid, "lang"), reply_kb(cid))
+    do_menu(cid)
 
 
 COMMANDS = {
@@ -819,6 +1050,7 @@ COMMANDS = {
     "why": do_why, "events": do_events, "risk": do_risk, "regime": do_regime, "digest": do_digest, "moves": do_moves,
     "admin": lambda cid, args: do_admin(cid, args), "weekly": lambda cid, args: do_weekly(cid, args),
     "news": lambda cid, args: toggle(cid, args, "news", "news_on", "news_off"),
+    "menu": do_menu, "settings": do_settings, "feedback": do_feedback, "fb": lambda cid, args: do_feedback(cid),
 }
 
 
@@ -835,12 +1067,32 @@ def on_message(msg):
         store.user(cid)["lang"] = "uk" if code in ("uk", "ru", "be") else "en"
         store.touch()
     text = (msg.get("text") or "").strip()
+    u = store.user(cid)
     if not text:
         do_start(cid)
         return
-    if not text.startswith("/"):  # питання до ШІ вимкнені (економія кредитів) — показуємо, що вміє бот
-        do_help(cid)
+    if text in (T["uk"]["menu_btn"], T["en"]["menu_btn"]):
+        do_menu(cid)
         return
+    if text in (T["uk"]["fb_btn"], T["en"]["fb_btn"]):
+        do_feedback(cid)
+        return
+    if not text.startswith("/"):
+        if time.time() - u.get("fbw", 0) < 1800:  # чекали відгук
+            save_feedback(cid, text)
+            return
+        if u.get("onb") and u.get("watch"):  # вільний текст — пропонуємо надіслати як відгук
+            u["fbd"] = text[:1000]
+            store.touch()
+            ensure_kb(cid)
+            send(cid, t(cid, "free"), {"inline_keyboard": [[{"text": t(cid, "fb_send"), "callback_data": "fbsend"}],
+                                                           [{"text": t(cid, "menu_btn"), "callback_data": "menu"}]]})
+        else:
+            do_start(cid)
+        return
+    u.pop("fbw", None)
+    if u.get("lang") and u.get("watch") and text.split()[0].split("@")[0].lower() != "/start":
+        ensure_kb(cid)
     parts = text[1:].split()
     cmd = parts[0].split("@")[0].lower()
     COMMANDS.get(cmd, do_start)(cid, parts[1:])
@@ -880,12 +1132,39 @@ def on_callback(cq):
         send(cid, t(cid, "deleted"))
     elif data == "pf":
         do_portfolio(cid)
+    elif data.startswith("goal:") and data[5:] in GOALS:
+        u = store.user(cid)
+        u["goal"] = data[5:]
+        u.update(GOALS[data[5:]])
+        store.touch()
+        ask_pack(cid)
     elif data.startswith("pack:") and data[5:] in PACKS:
         u = store.user(cid)
         u["watch"] = list(PACKS[data[5:]])
+        if not u.get("goal"):  # старий онбординг без питання про мету
+            u["goal"] = "curious"
         store.touch()
-        send(cid, t(cid, "pack_set", ", ".join(quotes.label(x, lang_of(cid)) for x in u["watch"])),
-             {"inline_keyboard": [[{"text": t(cid, "prices"), "callback_data": "prices"}], [design.app_button(t(cid, "open"))]]})
+        recommend(cid)
+    elif data == "menu":
+        do_menu(cid)
+    elif data == "m:why":
+        why_pick(cid)
+    elif data.startswith("why:"):
+        do_why(cid, [data[4:]])
+    elif data == "settings":
+        do_settings(cid)
+    elif data.startswith("set:"):
+        flip_setting(cid, data[4:], mid)
+    elif data == "fb":
+        do_feedback(cid)
+    elif data == "fbsend":
+        d = store.user(cid).get("fbd")
+        if d:
+            save_feedback(cid, d)
+        else:
+            do_feedback(cid)
+    elif data.startswith("nx:"):
+        do_explain(cid, data[3:], mid)
     elif data in COMMANDS:
         COMMANDS[data](cid, [])
 
@@ -914,7 +1193,7 @@ def main():
     while time.time() < deadline:
         if time.time() - last_check > ALERT_EVERY:
             last_check = time.time()
-            for fn in (check_alerts, check_moves, check_digest, check_weekly, check_news):
+            for fn in (check_alerts, check_moves, check_digest, check_weekly, check_news, check_feedback):
                 try:
                     fn()
                 except Exception as e:  # noqa: BLE001
