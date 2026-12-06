@@ -66,7 +66,7 @@ T = {
                  "/why NVDA — чому актив рухається\n/events — події тижня і як на них зазвичай реагують твої активи\n"
                  "/risk — перевірка ризику портфеля\n\n"
                  "/settings — які сповіщення отримувати\n/feedback — пропозиція чи скарга\n"
-                 "/site — огляди, прогнози, календар\n/lang — мова: українська / English\n\nНе фінпорада."),
+                 "/site — огляди, прогнози, календар\n/lang — мова: українська / English\n\nКанал: t.me/fguide_channel\n\nНе фінпорада."),
         "site": "Огляди, прогнози, точність прогнозів, календар, індекси страху й алерти — на сайті.",
         "open": "Відкрити сайт", "prices": "Ціни", "refresh": "Оновити", "site_btn": "Сайт",
         "list": "МІЙ СПИСОК", "list_default": "Зараз стандартний список. Додай свої: /add NVDA ETH",
@@ -115,7 +115,7 @@ T = {
         "menu_head": "МЕНЮ\nОбери, що потрібно. Сповіщення вмикаються й вимикаються в «Налаштуваннях».",
         "m_prices": "Ціни", "m_list": "Мій список", "m_why": "Чому рухається?", "m_events": "Події тижня",
         "m_risk": "Ризик портфеля", "m_pf": "Портфель", "m_alerts": "Алерти на ціну",
-        "m_settings": "Налаштування сповіщень", "m_fb": "Відгук / пропозиція", "m_lang": "English", "m_help": "Усі команди",
+        "m_settings": "Налаштування сповіщень", "m_fb": "Відгук / пропозиція", "m_lang": "English", "m_help": "Усі команди", "m_channel": "Канал FGuide",
         "why_pick": "Про який актив пояснити?",
         "set_head": "НАЛАШТУВАННЯ СПОВІЩЕНЬ\nНатисни на пункт, щоб увімкнути чи вимкнути.",
         "s_news": "Прогнози на новини", "s_moves": "Пояснення різких рухів", "s_digest": "Ранкове зведення (08:00)",
@@ -147,7 +147,7 @@ T = {
                  "/why NVDA — why an asset is moving\n/events — this week's events and how your assets usually react\n"
                  "/risk — portfolio risk check\n\n"
                  "/settings — which notifications to get\n/feedback — suggestion or complaint\n"
-                 "/site — reviews, forecasts, calendar\n/lang — language: українська / English\n\nNot financial advice."),
+                 "/site — reviews, forecasts, calendar\n/lang — language: українська / English\n\nChannel: t.me/fguide_channel\n\nNot financial advice."),
         "site": "Reviews, forecasts, forecast accuracy, calendar, fear indexes and alerts are on the site.",
         "open": "Open site", "prices": "Prices", "refresh": "Refresh", "site_btn": "Site",
         "list": "MY LIST", "list_default": "Using the default list. Add yours: /add NVDA ETH",
@@ -196,7 +196,7 @@ T = {
         "menu_head": "MENU\nPick what you need. Notifications are turned on and off in “Settings”.",
         "m_prices": "Prices", "m_list": "My list", "m_why": "Why is it moving?", "m_events": "This week's events",
         "m_risk": "Portfolio risk", "m_pf": "Portfolio", "m_alerts": "Price alerts",
-        "m_settings": "Notification settings", "m_fb": "Feedback / suggestion", "m_lang": "Українська", "m_help": "All commands",
+        "m_settings": "Notification settings", "m_fb": "Feedback / suggestion", "m_lang": "Українська", "m_help": "All commands", "m_channel": "FGuide channel",
         "why_pick": "Which asset should I explain?",
         "set_head": "NOTIFICATION SETTINGS\nTap an item to turn it on or off.",
         "s_news": "News forecasts", "s_moves": "Sharp-move explanations", "s_digest": "Morning briefing (08:00)",
@@ -943,6 +943,7 @@ def menu_kb(cid) -> dict:
         [b("m_risk", "risk"), b("m_pf", "pf")],
         [b("m_alerts", "alerts"), b("m_settings", "settings")],
         [design.app_button(t(cid, "site_btn")), b("m_fb", "fb")],
+        [{"text": t(cid, "m_channel"), "url": "https://t.me/fguide_channel"}],
         [b("m_lang", "lang"), b("m_help", "help")],
     ]}
 
