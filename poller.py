@@ -115,7 +115,7 @@ T = {
         "menu_head": "МЕНЮ\nОбери, що потрібно. Сповіщення вмикаються й вимикаються в «Налаштуваннях».",
         "m_prices": "Ціни", "m_list": "Мій список", "m_why": "Чому рухається?", "m_events": "Події тижня",
         "m_risk": "Ризик портфеля", "m_pf": "Портфель", "m_alerts": "Алерти на ціну",
-        "m_settings": "Налаштування сповіщень", "m_fb": "Відгук / пропозиція", "m_lang": "English", "m_help": "Усі команди", "m_channel": "Канал FGuide",
+        "m_settings": "Налаштування сповіщень", "m_fb": "Відгук / пропозиція", "m_lang": "English", "m_help": "Усі команди", "m_channel": "Канал FGuide", "m_derivs": "Крипта: плече і фандинг",
         "why_pick": "Про який актив пояснити?",
         "set_head": "НАЛАШТУВАННЯ СПОВІЩЕНЬ\nНатисни на пункт, щоб увімкнути чи вимкнути.",
         "s_news": "Прогнози на новини", "s_moves": "Пояснення різких рухів", "s_digest": "Ранкове зведення (08:00)",
@@ -196,7 +196,7 @@ T = {
         "menu_head": "MENU\nPick what you need. Notifications are turned on and off in “Settings”.",
         "m_prices": "Prices", "m_list": "My list", "m_why": "Why is it moving?", "m_events": "This week's events",
         "m_risk": "Portfolio risk", "m_pf": "Portfolio", "m_alerts": "Price alerts",
-        "m_settings": "Notification settings", "m_fb": "Feedback / suggestion", "m_lang": "Українська", "m_help": "All commands", "m_channel": "FGuide channel",
+        "m_settings": "Notification settings", "m_fb": "Feedback / suggestion", "m_lang": "Українська", "m_help": "All commands", "m_channel": "FGuide channel", "m_derivs": "Crypto: leverage & funding",
         "why_pick": "Which asset should I explain?",
         "set_head": "NOTIFICATION SETTINGS\nTap an item to turn it on or off.",
         "s_news": "News forecasts", "s_moves": "Sharp-move explanations", "s_digest": "Morning briefing (08:00)",
@@ -652,6 +652,13 @@ def do_risk(cid, *_):
     send(cid, f"<b>{t(cid, 'risk_head')}</b>\n\n{html.escape(pre + body)}", parse_html=True)
 
 
+def do_derivs(cid, *_):
+    import derivs
+
+    typing(cid)
+    send(cid, derivs.report(lang_of(cid)), parse_html=True)
+
+
 def do_regime(cid, *_):
     lang = lang_of(cid)
     rg = insights.site_data().get("regime") or []
@@ -941,7 +948,8 @@ def menu_kb(cid) -> dict:
         [b("m_prices", "prices"), b("m_list", "list")],
         [b("m_why", "m:why"), b("m_events", "events")],
         [b("m_risk", "risk"), b("m_pf", "pf")],
-        [b("m_alerts", "alerts"), b("m_settings", "settings")],
+        [b("m_derivs", "derivs"), b("m_alerts", "alerts")],
+        [b("m_settings", "settings")],
         [design.app_button(t(cid, "site_btn")), b("m_fb", "fb")],
         [{"text": t(cid, "m_channel"), "url": "https://t.me/fguide_channel"}],
         [b("m_lang", "lang"), b("m_help", "help")],
@@ -1197,7 +1205,7 @@ COMMANDS = {
     "why": do_why, "events": do_events, "risk": do_risk, "regime": do_regime, "digest": do_digest, "moves": do_moves,
     "admin": lambda cid, args: do_admin(cid, args), "weekly": lambda cid, args: do_weekly(cid, args),
     "news": lambda cid, args: toggle(cid, args, "news", "news_on", "news_off"),
-    "menu": do_menu, "settings": do_settings, "feedback": do_feedback, "fb": lambda cid, args: do_feedback(cid),
+    "derivs": do_derivs, "menu": do_menu, "settings": do_settings, "feedback": do_feedback, "fb": lambda cid, args: do_feedback(cid),
     "post": do_post, "cancel": lambda cid, args: (store.user(cid).pop("postw", None), send(cid, "Скасовано.")),
     "links": lambda cid, args: send(cid, links_text()) if str(cid) == owner_id() else do_help(cid),
     "id": lambda cid, args: send(cid, f"Chat id: {cid}" + ("\nЦе акаунт власника бота." if str(cid) == owner_id() else "")),
