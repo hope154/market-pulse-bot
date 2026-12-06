@@ -15,7 +15,7 @@ import requests
 
 APP_URL = "https://hope154.github.io/market-pulse-bot/?v=3"
 BERLIN = ZoneInfo("Europe/Berlin")
-PROFILE_V = 9
+PROFILE_V = 10
 
 EMOJI = re.compile(
     "[\U0001F000-\U0001FAFF\U0001F1E6-\U0001F1FF☀-➿⬀-⯿⌀-⏿"
@@ -224,23 +224,23 @@ COMMANDS_EN = [
     ("help", "All commands"),
 ]
 DESCRIPTION = (
-    "FGuide — твій фінансовий провідник. Ринок простою мовою. Пояснюю, чому рухаються ціни, і чесно показую свою точність: "
-    "кожен прогноз записується в публічний журнал разом із помилками.\n\n"
-    "У боті: картка з цінами, свій список, алерти, портфель, пояснення різких рухів, реакція активів на події, "
-    "перевірка ризику, ранкове зведення, прогнози на термінові новини з кнопкою «Поясни простіше».\n\n"
-    "На сайті: огляди перед сесіями, прогнози і їхня точність, ШІ-акції, календар подій, індекси страху.\n\n"
+    "Пояснюю ринок простими словами.\n\n"
+    "Щоранку короткий огляд, прогнози на важливі новини і перевірка через 4 години: вгадав чи ні. "
+    "Кожен прогноз записується в публічний журнал, разом із промахами.\n\n"
+    "Можна стежити за своїми активами, ставити алерти на ціну і питати, чому щось рухається.\n\n"
+    "Канал: t.me/fguide_channel\n\n"
     "Не фінпорада."
 )
-SHORT = "Чому рухається ринок, як твої активи реагують на події, і чесна перевірена статистика прогнозів."
+SHORT = "Ринок простими словами і чесна статистика прогнозів. Канал: t.me/fguide_channel"
 DESCRIPTION_EN = (
-    "FGuide — your financial guide. The market in plain words. I explain why prices move and honestly show my accuracy: "
-    "every forecast goes into a public log, misses included.\n\n"
-    "In the bot: price card, watchlist, alerts, portfolio, explanations of sharp moves, how assets react to events, "
-    "risk check, morning briefing, breaking-news forecasts with an “Explain simply” button.\n\n"
-    "On the site: pre-session reviews, forecasts and their accuracy, AI stocks, event calendar, fear indexes.\n\n"
+    "Markets in plain words.\n\n"
+    "Morning recap, calls on big news and a check 4 hours later: right or wrong. "
+    "Every call goes into a public log, misses included.\n\n"
+    "Track your own assets, set price alerts and ask why something is moving.\n\n"
+    "Channel: t.me/fguide_channel\n\n"
     "Not financial advice."
 )
-SHORT_EN = "Why markets move, how your assets react to events, and an honest, verifiable forecast track record."
+SHORT_EN = "Markets in plain words, with an honest forecast track record. Channel: t.me/fguide_channel"
 
 
 def setup_profile(force: bool = False):
