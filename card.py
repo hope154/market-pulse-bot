@@ -124,7 +124,7 @@ def chrome_word(text: str, size: int) -> Image.Image:
     return im.crop(im.getbbox())
 
 
-def title_png(path: str, text: str = "MARKET PULSE"):
+def title_png(path: str, text: str = "FGUIDE"):
     chrome_word(text, 220).save(path, optimize=True)
 
 
@@ -259,7 +259,7 @@ def render(rows, gauges, subtitle: str, status: str = "", lang: str = "uk") -> b
     M = 48
     # шапка
     globe(d, (M + 18, 52), 17)
-    d.text((M + 48, 34), "MARKET PULSE BOT", font=font(15, True), fill=INK)
+    d.text((M + 48, 34), "FGUIDE BOT", font=font(15, True), fill=INK)
     d.text((M + 48, 54), "CRYPTO // STOCKS // MACRO", font=font(13), fill=INK)
     star(d, (W // 2 - 150, 52), 14)
     d.text((W // 2 - 120, 34), "LIVE MARKET DATA", font=font(15, True), fill=INK)
@@ -271,7 +271,7 @@ def render(rows, gauges, subtitle: str, status: str = "", lang: str = "uk") -> b
     d.line((M, 92, W - M, 92), fill=INK, width=2)
 
     # хромований заголовок
-    word = chrome_word("MARKET PULSE", 220)
+    word = chrome_word("FGUIDE", 220)
     scale = min((W - 2 * M - 20) / word.width, 170 / word.height)
     word = word.resize((int(word.width * scale), int(word.height * scale)), Image.LANCZOS)
     wx = (W - word.width) // 2
