@@ -93,6 +93,15 @@ def backup_state():
         print(f"[backup] {e}", file=sys.stderr)
 
 
+TRANSIENT = ("Connection aborted", "Connection reset", "ConnectionResetError", "RemoteDisconnected",
+             "timed out", "Read timed out", "Max retries exceeded", "Bad Gateway", "Gateway Timeout",
+             "Service Unavailable", "502", "503", "504", "Too Many Requests")
+
+
+def is_transient(err: str) -> bool:
+    return any(s in err for s in TRANSIENT)
+
+
 def notify_owner(failed: list[str]):
     """Якщо щось зламалось — коротке повідомлення власнику (не частіше ніж раз на 6 год для тієї ж помилки)."""
     import time
@@ -100,6 +109,8 @@ def notify_owner(failed: list[str]):
     st = extras.load_state()
     note = st.get("fail_note") or {}
     if not failed:
+        if st.pop("transient", None):
+            extras.save_state(st)
         if note.get("sig"):
             st["fail_note"] = {}
             extras.save_state(st)
@@ -109,6 +120,13 @@ def notify_owner(failed: list[str]):
                 pass
         return
     sig = "|".join(sorted(f.split(":")[0] for f in failed))
+    if all(is_transient(f) for f in failed) and st.get("transient") != sig:
+        # разовий мережевий збій: не турбуємо, але якщо повториться наступного запуску — повідомимо
+        st["transient"] = sig
+        extras.save_state(st)
+        open(".notified", "w").close()
+        return
+    st.pop("transient", None)
     if note.get("sig") == sig and time.time() - note.get("ts", 0) < 6 * 3600:
         open(".notified", "w").close()
         return
@@ -214,6 +232,9 @@ def main():
 
     backup_state()
     notify_owner(failed)
+    if failed and all(is_transient(f) for f in failed):
+        print("Разовий мережевий збій (не критично):\n" + "\n".join(failed), file=sys.stderr)
+        failed = []
     if failed:
         print("Помилки:\n" + "\n".join(failed), file=sys.stderr)
         sys.exit(1)

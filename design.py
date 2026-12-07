@@ -38,11 +38,22 @@ def log(msg: str):
 def tg(method: str, files=None, **params):
     token = os.environ["TELEGRAM_BOT_TOKEN"]
     url = f"https://api.telegram.org/bot{token}/{method}"
-    if files:
-        data = {k: (json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v) for k, v in params.items()}
-        r = requests.post(url, data=data, files=files, timeout=60)
-    else:
-        r = requests.post(url, json=params, timeout=60)
+    for attempt in range(3):  # короткі мережеві збої (обрив з'єднання) — повторюємо
+        try:
+            if files:
+                for f in files.values():  # файл міг бути прочитаний у попередній спробі
+                    fo = f[1] if isinstance(f, tuple) else f
+                    if hasattr(fo, "seek"):
+                        fo.seek(0)
+                data = {k: (json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v) for k, v in params.items()}
+                r = requests.post(url, data=data, files=files, timeout=60)
+            else:
+                r = requests.post(url, json=params, timeout=60)
+            break
+        except (requests.exceptions.ConnectionError, requests.exceptions.ConnectTimeout):
+            if attempt == 2:
+                raise
+            time.sleep(3 * (attempt + 1))
     data = r.json()
     if not data.get("ok"):
         raise RuntimeError(f"Telegram {method}: {data.get('description')}")

@@ -199,7 +199,15 @@ def analyze(session_key: str, news: list[dict], quotes: list[str], crypto: list[
 # ---------------------------------------------------------------- Telegram
 def tg(method: str, **params):
     token = os.environ["TELEGRAM_BOT_TOKEN"]
-    r = requests.post(f"https://api.telegram.org/bot{token}/{method}", json=params, timeout=30)
+    url = f"https://api.telegram.org/bot{token}/{method}"
+    for attempt in range(3):  # короткі мережеві збої (обрив з'єднання) — повторюємо
+        try:
+            r = requests.post(url, json=params, timeout=30)
+            break
+        except (requests.exceptions.ConnectionError, requests.exceptions.ConnectTimeout):
+            if attempt == 2:
+                raise
+            time.sleep(3 * (attempt + 1))
     data = r.json()
     if not data.get("ok"):
         raise RuntimeError(f"Telegram {method}: {data}")
