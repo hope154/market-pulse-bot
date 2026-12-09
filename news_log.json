@@ -169,7 +169,10 @@
      "conf": "low",
      "p0": 3780.9,
      "why_uk": "Попит на захисні активи, але сильний долар і дохідність 5% стримують зростання.",
-     "why_en": "Safe-haven demand, but a firm dollar and 5% yields cap the upside."
+     "why_en": "Safe-haven demand, but a firm dollar and 5% yields cap the upside.",
+     "p1": 3802.3,
+     "chg": 0.57,
+     "hit": true
     },
     {
      "sym": "ES=F",
@@ -177,7 +180,10 @@
      "conf": "low",
      "p0": 7220.0,
      "why_uk": "Геополітика та дорожча нафта дають легкий тиск на акції, частково вже враховано.",
-     "why_en": "Geopolitics and pricier oil add mild pressure on stocks, partly priced in."
+     "why_en": "Geopolitics and pricier oil add mild pressure on stocks, partly priced in.",
+     "p1": 7218.5,
+     "chg": -0.02,
+     "hit": true
     },
     {
      "sym": "BTC-USD",
@@ -185,9 +191,13 @@
      "conf": "low",
      "p0": 47585.99,
      "why_uk": "Екстремальний страх уже в ціні, новина не змінює картину для крипти.",
-     "why_en": "Extreme fear is already priced in, and the news doesn't change the crypto picture much."
+     "why_en": "Extreme fear is already priced in, and the news doesn't change the crypto picture much.",
+     "p1": 48804.76,
+     "chg": 2.56,
+     "hit": false
     }
-   ]
+   ],
+   "checked": 1796812559
   }
  ],
  "seen": [
@@ -663,6 +673,7 @@
   "a6018546ba600539",
   "c5f888efce5ecf3e",
   "856b29f869ecdd2b",
-  "23dce99f6e7e8f61"
+  "23dce99f6e7e8f61",
+  "7381eb1692752962"
  ]
 }
