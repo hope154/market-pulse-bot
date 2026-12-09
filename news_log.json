@@ -198,6 +198,60 @@
     }
    ],
    "checked": 1796812559
+  },
+  {
+   "id": "ccaec0bb52",
+   "ts": 1796818910,
+   "source": "CNBC",
+   "title": "Fed rate decision live updates: Interest rates and 2027 outlook in focus",
+   "link": "https://www.cnbc.com/2026/12/09/fed-rate-decision-december-2026-live-updates.html",
+   "headline_uk": "Фед оголошує рішення за грудень: ринок майже повністю очікує підвищення ставки на 0,25%, увага на прогнозах до 2027 року.",
+   "headline_en": "The Fed announces its December decision: a 0.25% hike is almost fully priced in, and the 2027 projections are the focus.",
+   "meaning_uk": "Саме підвищення ставки вже враховане в цінах (98%), тож рух залежатиме від тону заяви, нових прогнозів і пресконференції. Можливі різкі коливання в обидва боки, але напрям невизначений.",
+   "meaning_en": "The hike itself is already priced in at 98%, so moves will depend on the statement's tone, the new projections and the press conference. Expect sharp swings either way, but the direction is unclear.",
+   "horizon_h": 4,
+   "preds": [
+    {
+     "sym": "ES=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 7220.25,
+     "why_uk": "Рішення очікуване; ризик яструбиних прогнозів при 10Y на 5% врівноважується вже наявним страхом.",
+     "why_en": "The decision is expected; hawkish-projection risk with the 10Y at 5% is offset by fear already in prices."
+    },
+    {
+     "sym": "NQ=F",
+     "dir": "↓",
+     "conf": "low",
+     "p0": 26445.25,
+     "why_uk": "Технологічні акції чутливіші до високих ставок і яструбиного тону; сьогодні вже слабші за ринок.",
+     "why_en": "Tech is more sensitive to high rates and a hawkish tone, and is already lagging today."
+    },
+    {
+     "sym": "DX-Y.NYB",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 104.713,
+     "why_uk": "Підвищення враховане; долар зрушить лише від несподіванки в прогнозах.",
+     "why_en": "The hike is priced in; the dollar only moves on a surprise in the projections."
+    },
+    {
+     "sym": "GC=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 3795.7,
+     "why_uk": "Золото майже не рухається; тиск високої дохідності та підтримка від невизначеності врівноважують одне одного.",
+     "why_en": "Gold is flat; pressure from high yields and support from uncertainty offset each other."
+    },
+    {
+     "sym": "BTC-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 48711.45,
+     "why_uk": "Екстремальний страх і зростання сьогодні проти яструбиного ризику ставок; висока волатильність без чіткого напряму.",
+     "why_en": "Extreme fear and today's gain are set against hawkish rate risk; volatility will be high but direction unclear."
+    }
+   ]
   }
  ],
  "seen": [
@@ -680,6 +734,9 @@
   "96be58d7cbabddca",
   "235cbecb98c9a2a5",
   "f0b082ebb9f48c7f",
-  "1dccd832694b5809"
+  "1dccd832694b5809",
+  "a0fb8757ae4a0c7e",
+  "768dad738c7ce123",
+  "ccaec0bb52d88a61"
  ]
 }
