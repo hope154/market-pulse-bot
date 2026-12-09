@@ -497,7 +497,10 @@
      "conf": "low",
      "p0": 7253.25,
      "why_uk": "Яструбиний прогноз ФРС тисне на акції, але ринок уже частково відреагував (-0,11%).",
-     "why_en": "Hawkish Fed outlook weighs on equities, but the market has partly reacted already (-0.11%)."
+     "why_en": "Hawkish Fed outlook weighs on equities, but the market has partly reacted already (-0.11%).",
+     "p1": 7291.25,
+     "chg": 0.52,
+     "hit": false
     },
     {
      "sym": "NQ=F",
@@ -505,7 +508,10 @@
      "conf": "low",
      "p0": 26803.0,
      "why_uk": "Технологічні акції чутливі до вищих ставок, хоча сьогодні Nasdaq тримається в плюсі.",
-     "why_en": "Tech is rate-sensitive, though Nasdaq futures are holding a gain today."
+     "why_en": "Tech is rate-sensitive, though Nasdaq futures are holding a gain today.",
+     "p1": 27035.5,
+     "chg": 0.87,
+     "hit": false
     },
     {
      "sym": "DX-Y.NYB",
@@ -513,7 +519,10 @@
      "conf": "low",
      "p0": 104.748,
      "why_uk": "Підвищення вже в цінах; долар не рухається, помірна підтримка від яструбиного тону.",
-     "why_en": "Hike is priced in and the dollar is flat; hawkish tone offers only mild support."
+     "why_en": "Hike is priced in and the dollar is flat; hawkish tone offers only mild support.",
+     "p1": 104.577,
+     "chg": -0.16,
+     "hit": true
     },
     {
      "sym": "BTC-USD",
@@ -521,7 +530,10 @@
      "conf": "low",
      "p0": 49858.8,
      "why_uk": "Після росту на 5% біткоїн вразливий до відкату на ризик-офф навколо ФРС, але екстремальний страх може обмежити спад.",
-     "why_en": "After a 5% rally BTC is vulnerable to a risk-off pullback around the Fed, though extreme fear may limit downside."
+     "why_en": "After a 5% rally BTC is vulnerable to a risk-off pullback around the Fed, though extreme fear may limit downside.",
+     "p1": 50237.96,
+     "chg": 0.76,
+     "hit": false
     },
     {
      "sym": "GC=F",
@@ -529,9 +541,13 @@
      "conf": "low",
      "p0": 3806.4,
      "why_uk": "Вищі ставки й дохідності стримують золото, але ризик-офф дає підтримку; чистий ефект неясний.",
-     "why_en": "Higher rates and yields cap gold while risk-off supports it; net effect unclear."
+     "why_en": "Higher rates and yields cap gold while risk-off supports it; net effect unclear.",
+     "p1": 3853.3,
+     "chg": 1.23,
+     "hit": false
     }
-   ]
+   ],
+   "checked": 1796857886
   },
   {
    "id": "6e9640c01d",
@@ -1575,6 +1591,18 @@
   "a0fb82f2e213add9",
   "fd1b61f1eeba7f37",
   "dfa2664c9a35b56f",
-  "e860a32b64d33ab0"
+  "e860a32b64d33ab0",
+  "5bbaefc19c3ed48c",
+  "408a3f429c345676",
+  "de16a3797a87b053",
+  "d043a2edac165358",
+  "b5460f92e3d7725c",
+  "297b00cacdb8ce2d",
+  "327939b3e589c6e7",
+  "4ef9d1c7559b6810",
+  "a8994bad6e3c19a7",
+  "a2999c6a3629264c",
+  "40b0607dcf7a79e0",
+  "b5525af8891d583c"
  ]
 }
