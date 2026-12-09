@@ -637,7 +637,10 @@
      "conf": "mid",
      "p0": 7192.25,
      "why_uk": "Більше підвищень ставки та 10Y близько 5% тиснуть на оцінки акцій.",
-     "why_en": "More hikes and a ~5% 10Y yield pressure equity valuations."
+     "why_en": "More hikes and a ~5% 10Y yield pressure equity valuations.",
+     "p1": 7298.0,
+     "chg": 1.47,
+     "hit": false
     },
     {
      "sym": "NQ=F",
@@ -645,7 +648,10 @@
      "conf": "mid",
      "p0": 26548.25,
      "why_uk": "Технологічні акції чутливі до зростання дохідностей і дисконтних ставок.",
-     "why_en": "Tech is sensitive to higher yields and discount rates."
+     "why_en": "Tech is sensitive to higher yields and discount rates.",
+     "p1": 27008.75,
+     "chg": 1.73,
+     "hit": false
     },
     {
      "sym": "DX-Y.NYB",
@@ -653,7 +659,10 @@
      "conf": "mid",
      "p0": 105.104,
      "why_uk": "Яструбина позиція Fed підтримує долар через вищі дохідності.",
-     "why_en": "A hawkish Fed supports the dollar via higher yields."
+     "why_en": "A hawkish Fed supports the dollar via higher yields.",
+     "p1": 104.583,
+     "chg": -0.5,
+     "hit": false
     },
     {
      "sym": "GC=F",
@@ -661,7 +670,10 @@
      "conf": "low",
      "p0": 3759.7,
      "why_uk": "Сильніший долар і високі реальні ставки зазвичай тиснуть на золото.",
-     "why_en": "A stronger dollar and higher real rates typically weigh on gold."
+     "why_en": "A stronger dollar and higher real rates typically weigh on gold.",
+     "p1": 3862.4,
+     "chg": 2.73,
+     "hit": false
     },
     {
      "sym": "BTC-USD",
@@ -669,9 +681,13 @@
      "conf": "low",
      "p0": 49817.92,
      "why_uk": "Біткоїн вже виріс на 5% за день при крайньому страху; ризик-офф конфліктує з відскоком.",
-     "why_en": "BTC is already up 5% on the day amid extreme fear; risk-off clashes with the rebound."
+     "why_en": "BTC is already up 5% on the day amid extreme fear; risk-off clashes with the rebound.",
+     "p1": 50534.37,
+     "chg": 1.44,
+     "hit": false
     }
-   ]
+   ],
+   "checked": 1796860271
   },
   {
    "id": "063be42165",
@@ -1620,6 +1636,8 @@
   "a2999c6a3629264c",
   "40b0607dcf7a79e0",
   "b5525af8891d583c",
-  "21cda5acc337afd9"
+  "21cda5acc337afd9",
+  "f3ac5d21397bcf2b",
+  "9a4726344ac2ff3b"
  ]
 }
