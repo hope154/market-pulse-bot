@@ -567,7 +567,10 @@
      "conf": "low",
      "p0": 49803.82,
      "why_uk": "Рішення вже в ціні; BTC уже виріс на 5% за день, а настрої в екстремальному страху — напрямок неясний.",
-     "why_en": "Decision already priced in; BTC is already up 5% today and sentiment is extreme fear, so direction is unclear."
+     "why_en": "Decision already priced in; BTC is already up 5% today and sentiment is extreme fear, so direction is unclear.",
+     "p1": 50266.26,
+     "chg": 0.93,
+     "hit": false
     },
     {
      "sym": "ETH-USD",
@@ -575,7 +578,10 @@
      "conf": "low",
      "p0": 1482.64,
      "why_uk": "Рухається разом із BTC, окремого драйвера немає.",
-     "why_en": "Tracks BTC with no separate driver."
+     "why_en": "Tracks BTC with no separate driver.",
+     "p1": 1505.77,
+     "chg": 1.56,
+     "hit": false
     },
     {
      "sym": "ES=F",
@@ -583,7 +589,10 @@
      "conf": "low",
      "p0": 7232.75,
      "why_uk": "Очікувана новина; ринок чекає на тон пресконференції.",
-     "why_en": "Expected outcome; market awaits the press conference tone."
+     "why_en": "Expected outcome; market awaits the press conference tone.",
+     "p1": 7289.5,
+     "chg": 0.78,
+     "hit": false
     },
     {
      "sym": "DX-Y.NYB",
@@ -591,7 +600,10 @@
      "conf": "low",
      "p0": 104.956,
      "why_uk": "Підвищення закладене, дохідність 10Y вже висока (~4.97%), тож реакція долара обмежена.",
-     "why_en": "Hike is priced in and the 10Y yield is already high (~4.97%), so the dollar reaction is likely limited."
+     "why_en": "Hike is priced in and the 10Y yield is already high (~4.97%), so the dollar reaction is likely limited.",
+     "p1": 104.583,
+     "chg": -0.36,
+     "hit": true
     },
     {
      "sym": "GC=F",
@@ -599,9 +611,13 @@
      "conf": "low",
      "p0": 3780.4,
      "why_uk": "Золото ледь змінилося; очікуваний рух ставки не змінює картину.",
-     "why_en": "Gold is little changed; the expected hike doesn't alter the picture."
+     "why_en": "Gold is little changed; the expected hike doesn't alter the picture.",
+     "p1": 3846.8,
+     "chg": 1.76,
+     "hit": false
     }
-   ]
+   ],
+   "checked": 1796858193
   },
   {
    "id": "c416aa95e9",
