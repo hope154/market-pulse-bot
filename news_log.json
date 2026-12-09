@@ -376,6 +376,60 @@
      "why_en": "Gold is sensitive to yields and the dollar, but without a Fed surprise a big move is unlikely."
     }
    ]
+  },
+  {
+   "id": "77e678a02b",
+   "ts": 1796839616,
+   "source": "CNBC",
+   "title": "Stocks seesaw ahead of Fed decision, chip stocks bounce: Live updates",
+   "link": "https://www.cnbc.com/2026/12/08/stock-market-today-live-updates.html",
+   "headline_uk": "Фондові ринки коливаються перед рішенням Fed щодо ставки, акції чипмейкерів відскакують.",
+   "headline_en": "Stocks seesaw ahead of the Fed's final rate decision of the year while chip stocks bounce.",
+   "meaning_uk": "Рішення Fed (підвищення на 25 б.п. майже повністю враховане ринком) уже в цінах, тому до оголошення очікується обмежений рух. Ключовою буде риторика Пауелла щодо подальших кроків, що може різко підвищити волатильність.",
+   "meaning_en": "A 25 bp hike is almost fully priced in, so little directional move is expected before the announcement. The tone of the Fed's guidance is the real risk and could spike volatility.",
+   "horizon_h": 4,
+   "preds": [
+    {
+     "sym": "ES=F",
+     "dir": "↔",
+     "conf": "mid",
+     "p0": 7246.75,
+     "why_uk": "Ринок у режимі очікування, рішення вже враховане; рух залежатиме від тону Fed.",
+     "why_en": "Market is in wait mode with the decision priced in; the move depends on the Fed's tone."
+    },
+    {
+     "sym": "NQ=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 26754.0,
+     "why_uk": "Відскок чипів підтримує, але висока дохідність 10Y (4.97%) стримує технологічні акції.",
+     "why_en": "Chip bounce is supportive, but the 4.97% 10Y yield caps tech upside."
+    },
+    {
+     "sym": "BTC-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 50903.17,
+     "why_uk": "Після росту на +7.6% можлива консолідація; рішення Fed може дати різкий рух в обидва боки.",
+     "why_en": "After a +7.6% jump, consolidation is likely; the Fed outcome can trigger sharp moves either way."
+    },
+    {
+     "sym": "DX-Y.NYB",
+     "dir": "↔",
+     "conf": "mid",
+     "p0": 104.721,
+     "why_uk": "Підвищення ставки вже в ціні, долар майже не рухається.",
+     "why_en": "The hike is priced in and the dollar is flat."
+    },
+    {
+     "sym": "GC=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 3810.3,
+     "why_uk": "Золото чутливе до реальних ставок і коментарів Fed, але до рішення тримається у вузькому діапазоні.",
+     "why_en": "Gold is sensitive to real yields and Fed commentary but should stay range-bound until the decision."
+    }
+   ]
   }
  ],
  "seen": [
@@ -912,6 +966,11 @@
   "bbff8cdd7cbd7343",
   "5f221007f7e39de8",
   "b2984710ab1b2c3e",
-  "7b3846213abd5a20"
+  "7b3846213abd5a20",
+  "065166d831f3680c",
+  "d18f7e354d1af33a",
+  "2d922acba94568cf",
+  "bcfba53a3c99e83c",
+  "77e678a02b2ffea1"
  ]
 }
