@@ -624,6 +624,68 @@
      "why_en": "BTC is already up 5% on the day amid extreme fear; risk-off clashes with the rebound."
     }
    ]
+  },
+  {
+   "id": "063be42165",
+   "ts": 1796845897,
+   "source": "Cointelegraph",
+   "title": "Fed raises rates by 25 basis points, projects further hikes in 2027",
+   "link": "https://cointelegraph.com/news/fed-raises-interest-rates-25-basis-points-crypto-investors-eye-2027-outlook?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+   "headline_uk": "ФРС підвищила ставку на 25 б.п. і прогнозує подальші підвищення у 2027 році.",
+   "headline_en": "The Fed raised rates by 25 bp and projects further hikes in 2027.",
+   "meaning_uk": "Підвищення на 25 б.п. було повністю враховане (100% за Polymarket), тож сюрпризом є лише «яструбиний» прогноз на 2027 рік. Це може трохи тиснути на ризикові активи, але різкої реакції очікувати не варто.",
+   "meaning_en": "The 25 bp hike was fully priced in (100% on Polymarket), so the only surprise is the hawkish 2027 outlook. This may weigh slightly on risk assets, but a sharp reaction is unlikely.",
+   "horizon_h": 4,
+   "preds": [
+    {
+     "sym": "BTC-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 49666.02,
+     "why_uk": "Підвищення враховане, страх уже екстремальний (5/100), а +5% за день вже відображає відскок; яструбиний тон дає ризик відкату.",
+     "why_en": "Hike priced in, fear already extreme (5/100), and the +5% day already reflects a bounce; hawkish tone adds pullback risk."
+    },
+    {
+     "sym": "ETH-USD",
+     "dir": "↓",
+     "conf": "low",
+     "p0": 1483.95,
+     "why_uk": "Вища бета до ризику; після росту на 3,9% яструбиний прогноз може спричинити невелике відкочування.",
+     "why_en": "Higher risk beta; after a 3.9% gain the hawkish outlook could trigger a small pullback."
+    },
+    {
+     "sym": "NQ=F",
+     "dir": "↓",
+     "conf": "low",
+     "p0": 26687.0,
+     "why_uk": "Висока дохідність 10Y (4,99%) і перспектива нових підвищень тиснуть на оцінки технологічних акцій.",
+     "why_en": "A 4.99% 10Y yield and prospects of more hikes weigh on tech valuations."
+    },
+    {
+     "sym": "ES=F",
+     "dir": "↓",
+     "conf": "low",
+     "p0": 7220.0,
+     "why_uk": "Яструбиний прогноз і підвищений VIX (22,6) натякають на легкий тиск на індекс.",
+     "why_en": "Hawkish guidance and an elevated VIX (22.6) hint at mild pressure on the index."
+    },
+    {
+     "sym": "DX-Y.NYB",
+     "dir": "↑",
+     "conf": "low",
+     "p0": 104.91,
+     "why_uk": "Перспектива вищих ставок довше підтримує долар, хоча більша частина вже враховане.",
+     "why_en": "Higher-for-longer rate path supports the dollar, though much is already priced."
+    },
+    {
+     "sym": "GC=F",
+     "dir": "↓",
+     "conf": "low",
+     "p0": 3777.0,
+     "why_uk": "Сильніший долар і вищі реальні ставки зазвичай тиснуть на золото.",
+     "why_en": "A firmer dollar and higher real yields typically weigh on gold."
+    }
+   ]
   }
  ],
  "seen": [
@@ -1190,6 +1252,8 @@
   "661d9db4127127af",
   "929dd7eaad8c94cd",
   "01e9f444b9c8d1a9",
-  "c416aa95e9e3dfaa"
+  "c416aa95e9e3dfaa",
+  "2544484f317c3c21",
+  "063be42165eac20f"
  ]
 }
