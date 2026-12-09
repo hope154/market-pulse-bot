@@ -1,5 +1,60 @@
 {
- "items": [],
+ "items": [
+  {
+   "id": "993da2d6d9",
+   "ts": 1796779647,
+   "source": "CNBC",
+   "title": "Trump demands lowest rates ‘of any Country’ ahead of Fed policy verdict",
+   "link": "https://www.cnbc.com/2026/12/09/trump-fed-rate-decision-policy.html",
+   "headline_uk": "Трамп вимагає найнижчих ставок «серед усіх країн» напередодні рішення ФРС, яка, як очікується, підніме ставку на 25 б.п. до 4%-4,25%.",
+   "headline_en": "Trump demands the lowest rates 'of any Country' ahead of the Fed decision, with a 25 bp hike to 4%-4.25% widely expected.",
+   "meaning_uk": "Підвищення на 25 б.п. уже майже повністю закладене в ціни (98%), тож сама заява Трампа — радше політичний шум. Ринок зосередиться на тоні ФРС і прогнозі ставок, тому різкого руху від заголовка не очікується.",
+   "meaning_en": "The 25 bp hike is almost fully priced in (98%), so Trump's comment is mostly political noise. Markets will focus on the Fed's tone and rate guidance, so the headline itself should cause little directional move.",
+   "horizon_h": 4,
+   "preds": [
+    {
+     "sym": "ES=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 7237.75,
+     "why_uk": "Хайк закладений в ціни; ринок чекає рішення та пресконференції, а не коментарів Трампа.",
+     "why_en": "Hike is priced in; market is waiting on the decision and press conference, not Trump's comments."
+    },
+    {
+     "sym": "NQ=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 26599.5,
+     "why_uk": "Технологічні акції чутливі до ставок, але сюрпризу немає; можливі невеликі коливання перед рішенням.",
+     "why_en": "Tech is rate-sensitive, but there is no surprise; expect small swings ahead of the decision."
+    },
+    {
+     "sym": "DX-Y.NYB",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 104.767,
+     "why_uk": "Тиск Трампа на ФРС може трохи послабити долар, але очікуваний хайк це врівноважує.",
+     "why_en": "Trump's pressure on the Fed could slightly weigh on the dollar, but the expected hike offsets it."
+    },
+    {
+     "sym": "GC=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 3781.2,
+     "why_uk": "Золото залежить від реальних ставок і долара; без змін у них — рух обмежений.",
+     "why_en": "Gold hinges on real yields and the dollar; with no change in them, the move is limited."
+    },
+    {
+     "sym": "BTC-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 47391.76,
+     "why_uk": "Екстремальний страх і висока волатильність, але заголовок не новий драйвер; ризик руху — від самого рішення ФРС.",
+     "why_en": "Extreme fear and high implied vol, but the headline is no new driver; the move risk comes from the Fed decision itself."
+    }
+   ]
+  }
+ ],
  "seen": [
   "57993c9a7ad8c2f2",
   "0a17a8a8b001fdb4",
@@ -438,6 +493,10 @@
   "6862f56e20a4d3b5",
   "c3f16d02c77c2e91",
   "f6ab431f116a11aa",
-  "6022d454cfecea48"
+  "6022d454cfecea48",
+  "5eb98fe92ba52f5f",
+  "f4f9a701b61e977d",
+  "993da2d6d9f64ede",
+  "c305669e22592f93"
  ]
 }
