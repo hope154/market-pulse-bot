@@ -794,6 +794,60 @@
      "why_en": "A hawkish Fed reduces risk appetite, but extreme fear (5/100) and today's gain limit the downside."
     }
    ]
+  },
+  {
+   "id": "e670634308",
+   "ts": 1796847764,
+   "source": "CNBC",
+   "title": "Fed raises rates, signals two more hikes coming in 2027. But Warsh says inflation not getting worse",
+   "link": "https://www.cnbc.com/2026/12/09/fed-rate-decision-december-2026-live-updates.html",
+   "headline_uk": "ФРС підвищила ставку на 0,25% і сигналізує про ще два підвищення у 2027 році, але Warsh каже, що інфляція не погіршується.",
+   "headline_en": "The Fed hiked rates 0.25%, signaled two more hikes in 2027, but Warsh said inflation is not getting worse.",
+   "meaning_uk": "Підвищення було повністю закладене в ціни (100% за Polymarket), тож головне — тон: ще два підвищення жорсткі, але заява про те, що інфляція не погіршується, пом'якшує враження. Ринок, імовірно, відреагує помірно й неоднозначно.",
+   "meaning_en": "The hike was fully priced in (100% on Polymarket), so tone matters most: two more hikes is hawkish, but Warsh saying inflation isn't worsening softens it. Expect a muted, choppy reaction.",
+   "horizon_h": 4,
+   "preds": [
+    {
+     "sym": "ES=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 7229.0,
+     "why_uk": "Підвищення очікуване; жорсткий прогноз врівноважений заспокійливими словами голови, а страх на ринку вже високий.",
+     "why_en": "Hike was expected; hawkish outlook offset by reassuring chair comments, and fear is already elevated."
+    },
+    {
+     "sym": "NQ=F",
+     "dir": "↓",
+     "conf": "low",
+     "p0": 26705.0,
+     "why_uk": "Технологічні акції чутливі до дохідності 10Y біля 5% та сигналів про подальші підвищення.",
+     "why_en": "Tech is sensitive to a ~5% 10Y yield and signals of further hikes."
+    },
+    {
+     "sym": "DX-Y.NYB",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 104.721,
+     "why_uk": "Жорсткий сигнал підтримує долар, але все значною мірою враховано.",
+     "why_en": "Hawkish signal supports the dollar, but it is largely priced in."
+    },
+    {
+     "sym": "GC=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 3807.5,
+     "why_uk": "Вищі ставки тиснуть на золото, а теза про стабільну інфляцію не дає чіткого імпульсу.",
+     "why_en": "Higher rates weigh on gold, while the stable-inflation message gives no clear impulse."
+    },
+    {
+     "sym": "BTC-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 49396.26,
+     "why_uk": "Крайній страх і вже зростання за день; жорстка ФРС стримує, але ринок частково очікував цього.",
+     "why_en": "Extreme fear and an existing daily gain; a hawkish Fed caps upside but was partly expected."
+    }
+   ]
   }
  ],
  "seen": [
@@ -1366,6 +1420,7 @@
   "5bf4fa2d43081395",
   "2df7c21e4acaf99c",
   "172524a13daaef33",
-  "6df840fc3a250651"
+  "6df840fc3a250651",
+  "e670634308999a48"
  ]
 }
