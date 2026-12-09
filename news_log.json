@@ -88,7 +88,10 @@
      "conf": "low",
      "p0": 7227.5,
      "why_uk": "Рішення враховане, до оголошення переважає очікування; можливий невеликий дрейф вниз.",
-     "why_en": "Decision is priced in; pre-announcement caution with a slight downward drift possible."
+     "why_en": "Decision is priced in; pre-announcement caution with a slight downward drift possible.",
+     "p1": 7226.0,
+     "chg": -0.02,
+     "hit": true
     },
     {
      "sym": "NQ=F",
@@ -96,7 +99,10 @@
      "conf": "low",
      "p0": 26485.0,
      "why_uk": "Технологічні акції чутливіші до ставок при 10-річній дохідності 5%; слабкість вже триває.",
-     "why_en": "Tech is more rate-sensitive with the 10Y at 5%, and weakness is already underway."
+     "why_en": "Tech is more rate-sensitive with the 10Y at 5%, and weakness is already underway.",
+     "p1": 26493.0,
+     "chg": 0.03,
+     "hit": false
     },
     {
      "sym": "BTC-USD",
@@ -104,7 +110,10 @@
      "conf": "low",
      "p0": 46871.01,
      "why_uk": "Крайній страх і висока волатильність, але подія вже враховена; рух залежатиме від тону ФРС.",
-     "why_en": "Extreme fear and high volatility, but the event is priced in; the move depends on the Fed's tone."
+     "why_en": "Extreme fear and high volatility, but the event is priced in; the move depends on the Fed's tone.",
+     "p1": 48120.32,
+     "chg": 2.67,
+     "hit": false
     },
     {
      "sym": "ETH-USD",
@@ -112,7 +121,10 @@
      "conf": "low",
      "p0": 1406.86,
      "why_uk": "Бета до ризику вища за BTC; слабкий ринок і обережність перед ФРС.",
-     "why_en": "Higher risk beta than BTC; weak tape and pre-Fed caution."
+     "why_en": "Higher risk beta than BTC; weak tape and pre-Fed caution.",
+     "p1": 1434.34,
+     "chg": 1.95,
+     "hit": false
     },
     {
      "sym": "DX-Y.NYB",
@@ -120,7 +132,10 @@
      "conf": "low",
      "p0": 104.704,
      "why_uk": "Підвищення враховане, долар майже не рухається.",
-     "why_en": "The hike is priced in and the dollar is barely moving."
+     "why_en": "The hike is priced in and the dollar is barely moving.",
+     "p1": 104.821,
+     "chg": 0.11,
+     "hit": true
     },
     {
      "sym": "GC=F",
@@ -128,9 +143,13 @@
      "conf": "low",
      "p0": 3797.9,
      "why_uk": "Золото стоїть на місці, чекаючи на ФРС.",
-     "why_en": "Gold is flat while waiting for the Fed."
+     "why_en": "Gold is flat while waiting for the Fed.",
+     "p1": 3782.7,
+     "chg": -0.4,
+     "hit": false
     }
-   ]
+   ],
+   "checked": 1796801215
   },
   {
    "id": "3f0d8b2a79",
@@ -629,6 +648,7 @@
   "61d784441e1aefbe",
   "a9b829912f578189",
   "0e093920eef0b6c9",
-  "3f0d8b2a79e2e190"
+  "3f0d8b2a79e2e190",
+  "4bcb36e6c685186b"
  ]
 }
