@@ -516,6 +516,60 @@
      "why_en": "Higher rates and yields cap gold while risk-off supports it; net effect unclear."
     }
    ]
+  },
+  {
+   "id": "6e9640c01d",
+   "ts": 1796843520,
+   "source": "Cointelegraph",
+   "title": "Fed raises interest rates by 25 basis points as crypto investors eye 2027 outlook",
+   "link": "https://cointelegraph.com/news/fed-raises-interest-rates-25-basis-points-crypto-investors-eye-2027-outlook?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+   "headline_uk": "ФРС підвищила ставку на 25 б.п., оскільки інфляція залишається вищою за ціль 2%.",
+   "headline_en": "The Fed raised rates by 25 bp as inflation stays above its 2% target.",
+   "meaning_uk": "Підвищення на 25 б.п. було майже повністю закладене в ціни (98% на Polymarket), тож сюрпризу немає. Основний вплив залежатиме від тону ФРС щодо 2027 року, а не від самого рішення.",
+   "meaning_en": "The 25 bp hike was almost fully priced in (98% on Polymarket), so there is little surprise. Any move will depend on the Fed's tone on the 2027 outlook rather than the decision itself.",
+   "horizon_h": 4,
+   "preds": [
+    {
+     "sym": "BTC-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 49803.82,
+     "why_uk": "Рішення вже в ціні; BTC уже виріс на 5% за день, а настрої в екстремальному страху — напрямок неясний.",
+     "why_en": "Decision already priced in; BTC is already up 5% today and sentiment is extreme fear, so direction is unclear."
+    },
+    {
+     "sym": "ETH-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 1482.64,
+     "why_uk": "Рухається разом із BTC, окремого драйвера немає.",
+     "why_en": "Tracks BTC with no separate driver."
+    },
+    {
+     "sym": "ES=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 7232.75,
+     "why_uk": "Очікувана новина; ринок чекає на тон пресконференції.",
+     "why_en": "Expected outcome; market awaits the press conference tone."
+    },
+    {
+     "sym": "DX-Y.NYB",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 104.956,
+     "why_uk": "Підвищення закладене, дохідність 10Y вже висока (~4.97%), тож реакція долара обмежена.",
+     "why_en": "Hike is priced in and the 10Y yield is already high (~4.97%), so the dollar reaction is likely limited."
+    },
+    {
+     "sym": "GC=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 3780.4,
+     "why_uk": "Золото ледь змінилося; очікуваний рух ставки не змінює картину.",
+     "why_en": "Gold is little changed; the expected hike doesn't alter the picture."
+    }
+   ]
   }
  ],
  "seen": [
@@ -1071,6 +1125,9 @@
   "c9d5be1bf3f68c49",
   "867a54cc171b69bc",
   "53c0aafde9468555",
-  "d8a1c620fd02e78b"
+  "d8a1c620fd02e78b",
+  "5b41810c46571be0",
+  "f8278829ee43812d",
+  "6e9640c01d1d7349"
  ]
 }
