@@ -166,8 +166,8 @@ def build(text: str, rows, now_utc: datetime | None = None):
         seeded = 0
         for g in groups:
             rec = state.get("evdates", {}).get(g)
-            if not rec or time.time() - rec.get("seeded", 0) > 45 * 86400:
-                if seeded >= 3:  # не більше 3 нових пошуків дат за один запуск
+            if insights.needs_seed(rec):
+                if seeded >= 1:  # не більше 3 нових пошуків дат за один запуск
                     continue
                 seeded += 1
             r = insights.event_reactions(state, g)
@@ -181,7 +181,7 @@ def build(text: str, rows, now_utc: datetime | None = None):
                 e["react_en"] = [insights.reaction_line(sym, r, "en") for sym, r in reactions[g].items()]
                 e["react_n"] = max(r["n"] for r in reactions[g].values())
         # сюрприз: факт вище/нижче прогнозу — пошук не більше одного разу за запуск
-        budget = max(0, 3 - seeded)
+        budget = max(0, 1 - seeded)
         for g in insights.SURPRISE_DESC:
             if budget <= 0:
                 break

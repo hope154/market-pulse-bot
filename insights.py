@@ -206,12 +206,12 @@ def _seed_dates(group: str) -> list[str]:
               f"Answer ONLY with a JSON array of strings in YYYY-MM-DD format, newest first, no other text.")
     text = ""
     try:
-        text = claude(prompt, SMART, 2000, tools=[{"type": "web_search_20250305", "name": "web_search", "max_uses": 4}])
+        text = claude(prompt, FAST, 2000, tools=[{"type": "web_search_20250305", "name": "web_search", "max_uses": 3}])
     except Exception as e:  # noqa: BLE001
         log(f"[events] пошук {group}: {str(e)[:120]}")
     if not re.search(r"\d{4}-\d{2}-\d{2}", text or ""):
         try:
-            text = claude(prompt, SMART, 800)
+            text = claude(prompt, FAST, 800)
         except Exception as e:  # noqa: BLE001
             log(f"[events] {group}: {str(e)[:120]}")
             return []
@@ -226,14 +226,37 @@ def _seed_dates(group: str) -> list[str]:
     return sorted(out)[-14:]
 
 
+WS_PER_DAY = 2  # не більше пошуків в інтернеті на добу (кожен коштує грошей)
+
+
+def search_allowed(state: dict) -> bool:
+    """Денний ліміт пошуків з веб-пошуком; рахує спробу, якщо дозволено."""
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    day, n = state.get("ws_day") or ["", 0]
+    n = n if day == today else 0
+    if n >= WS_PER_DAY:
+        return False
+    state["ws_day"] = [today, n + 1]
+    return True
+
+
+def needs_seed(rec: dict | None) -> bool:
+    """Шукати дати знову: раз на 45 днів після успіху, раз на 14 днів після невдалої спроби."""
+    if not rec:
+        return True
+    last_try = max(rec.get("seeded", 0), rec.get("tried", 0))
+    return time.time() - rec.get("seeded", 0) > 45 * 86400 and time.time() - last_try > 14 * 86400
+
+
 def event_dates(state: dict, group: str) -> list[str]:
     ev = state.setdefault("evdates", {})
     g = ev.get(group)
-    if not g or time.time() - g.get("seeded", 0) > 45 * 86400:
+    if needs_seed(g) and search_allowed(state):
         seeded = _seed_dates(group)
         known = set((g or {}).get("dates", [])) | set(seeded)
-        ev[group] = g = {"dates": sorted(known)[-16:], "seeded": time.time() if seeded else (g or {}).get("seeded", 0)}
-    return g["dates"]
+        ev[group] = g = {"dates": sorted(known)[-16:], "tried": time.time(),
+                         "seeded": time.time() if seeded else (g or {}).get("seeded", 0)}
+    return (g or {}).get("dates", [])
 
 
 def learn_dates(state: dict):
@@ -591,10 +614,9 @@ def seed_surprises(state: dict, group: str) -> bool:
     sp = state.setdefault("surprise", {})
     rec = sp.get(group) or {}
     dates = (state.get("evdates", {}).get(group) or {}).get("dates", [])
-    missing = [d for d in dates if d not in rec.get("labels", {})]
-    if rec and time.time() - rec.get("ts", 0) < 45 * 86400 and len(missing) <= 1:
+    if rec and time.time() - rec.get("ts", 0) < 45 * 86400:  # раз на 45 днів, навіть якщо частину дат не знайшли
         return False
-    if len(dates) < 6:
+    if len(dates) < 6 or not search_allowed(state):
         return False
     prompt = (f"For each of these release dates of the {SURPRISE_DESC[group]}, say whether the actual headline figure came in "
               f"ABOVE, BELOW or INLINE with the consensus forecast at the time of release: {', '.join(dates)}. "
@@ -603,7 +625,7 @@ def seed_surprises(state: dict, group: str) -> bool:
               f"use null if you cannot verify a date.")
     text = ""
     try:
-        text = claude(prompt, SMART, 2500, tools=[{"type": "web_search_20250305", "name": "web_search", "max_uses": 6}])
+        text = claude(prompt, FAST, 2500, tools=[{"type": "web_search_20250305", "name": "web_search", "max_uses": 3}])
     except Exception as e:  # noqa: BLE001
         log(f"[surprise] {group}: {str(e)[:120]}")
         return True
