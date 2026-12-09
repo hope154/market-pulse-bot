@@ -287,7 +287,10 @@
      "conf": "mid",
      "p0": 7248.5,
      "why_uk": "Підвищення ставки вже в ціні, перед рішенням ринок вичікує; ф'ючерси лише трохи в мінусі.",
-     "why_en": "The hike is priced in and the market is waiting; futures are only slightly lower."
+     "why_en": "The hike is priced in and the market is waiting; futures are only slightly lower.",
+     "p1": 7247.25,
+     "chg": -0.02,
+     "hit": true
     },
     {
      "sym": "NQ=F",
@@ -295,7 +298,10 @@
      "conf": "low",
      "p0": 26603.0,
      "why_uk": "Технологічні акції чутливіші до дохідності 5% і жорсткої риторики, тож легкий ухил вниз перед подією.",
-     "why_en": "Tech is more sensitive to a 5% 10Y yield and hawkish tone, so a slight downside bias going into the event."
+     "why_en": "Tech is more sensitive to a 5% 10Y yield and hawkish tone, so a slight downside bias going into the event.",
+     "p1": 26757.75,
+     "chg": 0.58,
+     "hit": false
     },
     {
      "sym": "BTC-USD",
@@ -303,7 +309,10 @@
      "conf": "low",
      "p0": 49623.08,
      "why_uk": "Після росту майже на 5% і за надзвичайного страху крипто може коливатися в діапазоні до рішення ФРС.",
-     "why_en": "After a ~5% rally and with extreme fear, crypto is likely to chop sideways ahead of the Fed."
+     "why_en": "After a ~5% rally and with extreme fear, crypto is likely to chop sideways ahead of the Fed.",
+     "p1": 50898.12,
+     "chg": 2.57,
+     "hit": false
     },
     {
      "sym": "GC=F",
@@ -311,7 +320,10 @@
      "conf": "low",
      "p0": 3805.6,
      "why_uk": "Золото майже не змінилося; жорстка ФРС і висока дохідність стримують ріст, слабший долар підтримує.",
-     "why_en": "Gold is flat; a hawkish Fed and high yields cap gains while a softer dollar offers support."
+     "why_en": "Gold is flat; a hawkish Fed and high yields cap gains while a softer dollar offers support.",
+     "p1": 3805.6,
+     "chg": 0.0,
+     "hit": true
     },
     {
      "sym": "DX-Y.NYB",
@@ -319,9 +331,13 @@
      "conf": "low",
      "p0": 104.592,
      "why_uk": "Підвищення вже враховане, долар очікує сигналів від ФРС.",
-     "why_en": "The hike is priced in, so the dollar awaits Fed guidance."
+     "why_en": "The hike is priced in, so the dollar awaits Fed guidance.",
+     "p1": 104.737,
+     "chg": 0.14,
+     "hit": true
     }
-   ]
+   ],
+   "checked": 1796839923
   },
   {
    "id": "534c495397",
@@ -971,6 +987,8 @@
   "d18f7e354d1af33a",
   "2d922acba94568cf",
   "bcfba53a3c99e83c",
-  "77e678a02b2ffea1"
+  "77e678a02b2ffea1",
+  "f53a9890e45b7b2e",
+  "268ee9be8afe8a38"
  ]
 }
