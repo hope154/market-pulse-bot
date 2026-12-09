@@ -217,7 +217,10 @@
      "conf": "low",
      "p0": 7220.25,
      "why_uk": "Рішення очікуване; ризик яструбиних прогнозів при 10Y на 5% врівноважується вже наявним страхом.",
-     "why_en": "The decision is expected; hawkish-projection risk with the 10Y at 5% is offset by fear already in prices."
+     "why_en": "The decision is expected; hawkish-projection risk with the 10Y at 5% is offset by fear already in prices.",
+     "p1": 7269.25,
+     "chg": 0.68,
+     "hit": false
     },
     {
      "sym": "NQ=F",
@@ -225,7 +228,10 @@
      "conf": "low",
      "p0": 26445.25,
      "why_uk": "Технологічні акції чутливіші до високих ставок і яструбиного тону; сьогодні вже слабші за ринок.",
-     "why_en": "Tech is more sensitive to high rates and a hawkish tone, and is already lagging today."
+     "why_en": "Tech is more sensitive to high rates and a hawkish tone, and is already lagging today.",
+     "p1": 26874.0,
+     "chg": 1.62,
+     "hit": false
     },
     {
      "sym": "DX-Y.NYB",
@@ -233,7 +239,10 @@
      "conf": "low",
      "p0": 104.713,
      "why_uk": "Підвищення враховане; долар зрушить лише від несподіванки в прогнозах.",
-     "why_en": "The hike is priced in; the dollar only moves on a surprise in the projections."
+     "why_en": "The hike is priced in; the dollar only moves on a surprise in the projections.",
+     "p1": 104.687,
+     "chg": -0.02,
+     "hit": true
     },
     {
      "sym": "GC=F",
@@ -241,7 +250,10 @@
      "conf": "low",
      "p0": 3795.7,
      "why_uk": "Золото майже не рухається; тиск високої дохідності та підтримка від невизначеності врівноважують одне одного.",
-     "why_en": "Gold is flat; pressure from high yields and support from uncertainty offset each other."
+     "why_en": "Gold is flat; pressure from high yields and support from uncertainty offset each other.",
+     "p1": 3809.7,
+     "chg": 0.37,
+     "hit": true
     },
     {
      "sym": "BTC-USD",
@@ -249,9 +261,13 @@
      "conf": "low",
      "p0": 48711.45,
      "why_uk": "Екстремальний страх і зростання сьогодні проти яструбиного ризику ставок; висока волатильність без чіткого напряму.",
-     "why_en": "Extreme fear and today's gain are set against hawkish rate risk; volatility will be high but direction unclear."
+     "why_en": "Extreme fear and today's gain are set against hawkish rate risk; volatility will be high but direction unclear.",
+     "p1": 50766.93,
+     "chg": 4.22,
+     "hit": false
     }
-   ]
+   ],
+   "checked": 1796833610
   },
   {
    "id": "825bd03f42",
@@ -881,6 +897,10 @@
   "9dc3e9dc51e17704",
   "e24d4c053295834c",
   "8ce175e6af0f5399",
-  "ff21c2eb606f9bc9"
+  "ff21c2eb606f9bc9",
+  "ed5adec5db49e6a4",
+  "e8d76410644112ea",
+  "8ba777b068027fb2",
+  "ab774cf759828b71"
  ]
 }
