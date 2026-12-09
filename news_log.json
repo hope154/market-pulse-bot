@@ -686,6 +686,60 @@
      "why_en": "A firmer dollar and higher real yields typically weigh on gold."
     }
    ]
+  },
+  {
+   "id": "2df7c21e4a",
+   "ts": 1796847126,
+   "source": "CNBC",
+   "title": "The Fed comes out more hawkish — plus, we're making 2 price target hikes",
+   "link": "https://www.cnbc.com/investingclub/2026/12/09/the-fed-comes-out-more-hawkish-plus-were-making-2-price-target-hikes.html",
+   "headline_uk": "CNBC: ФРС звучить жорсткіше, а Investing Club підвищив цільові ціни для двох акцій.",
+   "headline_en": "CNBC: the Fed sounds more hawkish, and the Investing Club raised price targets on two stocks.",
+   "meaning_uk": "Жорсткіша риторика ФРС підтримує високі дохідності та сильніший долар, що зазвичай тисне на акції й ризикові активи. Але ринок уже закладає підвищення на 100%, а заголовок не містить нових цифр, тож реакція, ймовірно, обмежена.",
+   "meaning_en": "A more hawkish Fed backs higher yields and a firmer dollar, which usually weighs on stocks and risk assets. But a hike is already 100% priced in and the headline has no new data, so the reaction is likely limited.",
+   "horizon_h": 4,
+   "preds": [
+    {
+     "sym": "ES=F",
+     "dir": "↓",
+     "conf": "low",
+     "p0": 7223.25,
+     "why_uk": "Висока дохідність 10Y (~5%) і жорстка ФРС тиснуть на оцінки; індекс уже в мінусі, тож імпульс слабкий.",
+     "why_en": "A ~5% 10Y yield and a hawkish Fed weigh on valuations; the index is already down, so momentum is modest."
+    },
+    {
+     "sym": "NQ=F",
+     "dir": "↓",
+     "conf": "low",
+     "p0": 26674.25,
+     "why_uk": "Технологічні акції чутливіші до вищих ставок, але падіння сьогодні невелике.",
+     "why_en": "Tech is more rate-sensitive, but today's decline is small."
+    },
+    {
+     "sym": "DX-Y.NYB",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 104.676,
+     "why_uk": "Жорсткість ФРС підтримує долар, але підвищення вже враховане повністю.",
+     "why_en": "Hawkishness supports the dollar, but the hike is fully priced in."
+    },
+    {
+     "sym": "GC=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 3820.4,
+     "why_uk": "Вищі ставки стримують золото, але сьогодні воно росте через захисний попит; сигнали суперечливі.",
+     "why_en": "Higher rates cap gold, but it is up on defensive demand today; signals conflict."
+    },
+    {
+     "sym": "BTC-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 49928.23,
+     "why_uk": "Крипторинок у крайньому страху й уже відскочив; жорсткість ФРС тисне, але новини не нові.",
+     "why_en": "Crypto is in extreme fear and has already bounced; hawkishness weighs, but the news isn't new."
+    }
+   ]
   }
  ],
  "seen": [
@@ -1254,6 +1308,8 @@
   "01e9f444b9c8d1a9",
   "c416aa95e9e3dfaa",
   "2544484f317c3c21",
-  "063be42165eac20f"
+  "063be42165eac20f",
+  "5bf4fa2d43081395",
+  "2df7c21e4acaf99c"
  ]
 }
