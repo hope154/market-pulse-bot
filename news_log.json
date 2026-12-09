@@ -570,6 +570,60 @@
      "why_en": "Gold is little changed; the expected hike doesn't alter the picture."
     }
    ]
+  },
+  {
+   "id": "c416aa95e9",
+   "ts": 1796845581,
+   "source": "CNBC",
+   "title": "Dow drops 300 points after Fed forecasts two more hikes next year: Live updates",
+   "link": "https://www.cnbc.com/2026/12/08/stock-market-today-live-updates.html",
+   "headline_uk": "Dow падає на 300 пунктів, оскільки Fed прогнозує ще два підвищення ставки наступного року; рішення Fed очікується пізніше за сесію.",
+   "headline_en": "Dow falls 300 points after Fed signals two more rate hikes next year, with the final decision of the year still due later in the session.",
+   "meaning_uk": "Ринок боїться жорсткішої політики Fed: вищі ставки тиснуть на акції та золото і підтримують долар. Підвищення на 0,25% вже повністю враховане, тож головне — тон Fed, а це підвищує волатильність.",
+   "meaning_en": "Markets fear tighter Fed policy for longer: higher rates weigh on stocks and gold and support the dollar. The 25bp hike is already fully priced, so the Fed's tone matters most and volatility is likely to stay high.",
+   "horizon_h": 4,
+   "preds": [
+    {
+     "sym": "ES=F",
+     "dir": "↓",
+     "conf": "mid",
+     "p0": 7192.25,
+     "why_uk": "Більше підвищень ставки та 10Y близько 5% тиснуть на оцінки акцій.",
+     "why_en": "More hikes and a ~5% 10Y yield pressure equity valuations."
+    },
+    {
+     "sym": "NQ=F",
+     "dir": "↓",
+     "conf": "mid",
+     "p0": 26548.25,
+     "why_uk": "Технологічні акції чутливі до зростання дохідностей і дисконтних ставок.",
+     "why_en": "Tech is sensitive to higher yields and discount rates."
+    },
+    {
+     "sym": "DX-Y.NYB",
+     "dir": "↑",
+     "conf": "mid",
+     "p0": 105.104,
+     "why_uk": "Яструбина позиція Fed підтримує долар через вищі дохідності.",
+     "why_en": "A hawkish Fed supports the dollar via higher yields."
+    },
+    {
+     "sym": "GC=F",
+     "dir": "↓",
+     "conf": "low",
+     "p0": 3759.7,
+     "why_uk": "Сильніший долар і високі реальні ставки зазвичай тиснуть на золото.",
+     "why_en": "A stronger dollar and higher real rates typically weigh on gold."
+    },
+    {
+     "sym": "BTC-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 49817.92,
+     "why_uk": "Біткоїн вже виріс на 5% за день при крайньому страху; ризик-офф конфліктує з відскоком.",
+     "why_en": "BTC is already up 5% on the day amid extreme fear; risk-off clashes with the rebound."
+    }
+   ]
   }
  ],
  "seen": [
@@ -1132,6 +1186,10 @@
   "b2df740309127b7e",
   "a89b596ad9fef89c",
   "0413068714d6c41d",
-  "9063a4b57ccebed2"
+  "9063a4b57ccebed2",
+  "661d9db4127127af",
+  "929dd7eaad8c94cd",
+  "01e9f444b9c8d1a9",
+  "c416aa95e9e3dfaa"
  ]
 }
