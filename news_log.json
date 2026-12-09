@@ -707,7 +707,10 @@
      "conf": "low",
      "p0": 49666.02,
      "why_uk": "Підвищення враховане, страх уже екстремальний (5/100), а +5% за день вже відображає відскок; яструбиний тон дає ризик відкату.",
-     "why_en": "Hike priced in, fear already extreme (5/100), and the +5% day already reflects a bounce; hawkish tone adds pullback risk."
+     "why_en": "Hike priced in, fear already extreme (5/100), and the +5% day already reflects a bounce; hawkish tone adds pullback risk.",
+     "p1": 50416.17,
+     "chg": 1.51,
+     "hit": false
     },
     {
      "sym": "ETH-USD",
@@ -715,7 +718,10 @@
      "conf": "low",
      "p0": 1483.95,
      "why_uk": "Вища бета до ризику; після росту на 3,9% яструбиний прогноз може спричинити невелике відкочування.",
-     "why_en": "Higher risk beta; after a 3.9% gain the hawkish outlook could trigger a small pullback."
+     "why_en": "Higher risk beta; after a 3.9% gain the hawkish outlook could trigger a small pullback.",
+     "p1": 1509.62,
+     "chg": 1.73,
+     "hit": false
     },
     {
      "sym": "NQ=F",
@@ -723,7 +729,10 @@
      "conf": "low",
      "p0": 26687.0,
      "why_uk": "Висока дохідність 10Y (4,99%) і перспектива нових підвищень тиснуть на оцінки технологічних акцій.",
-     "why_en": "A 4.99% 10Y yield and prospects of more hikes weigh on tech valuations."
+     "why_en": "A 4.99% 10Y yield and prospects of more hikes weigh on tech valuations.",
+     "p1": 27027.25,
+     "chg": 1.27,
+     "hit": false
     },
     {
      "sym": "ES=F",
@@ -731,7 +740,10 @@
      "conf": "low",
      "p0": 7220.0,
      "why_uk": "Яструбиний прогноз і підвищений VIX (22,6) натякають на легкий тиск на індекс.",
-     "why_en": "Hawkish guidance and an elevated VIX (22.6) hint at mild pressure on the index."
+     "why_en": "Hawkish guidance and an elevated VIX (22.6) hint at mild pressure on the index.",
+     "p1": 7300.75,
+     "chg": 1.12,
+     "hit": false
     },
     {
      "sym": "DX-Y.NYB",
@@ -739,7 +751,10 @@
      "conf": "low",
      "p0": 104.91,
      "why_uk": "Перспектива вищих ставок довше підтримує долар, хоча більша частина вже враховане.",
-     "why_en": "Higher-for-longer rate path supports the dollar, though much is already priced."
+     "why_en": "Higher-for-longer rate path supports the dollar, though much is already priced.",
+     "p1": 104.583,
+     "chg": -0.31,
+     "hit": false
     },
     {
      "sym": "GC=F",
@@ -747,9 +762,13 @@
      "conf": "low",
      "p0": 3777.0,
      "why_uk": "Сильніший долар і вищі реальні ставки зазвичай тиснуть на золото.",
-     "why_en": "A firmer dollar and higher real yields typically weigh on gold."
+     "why_en": "A firmer dollar and higher real yields typically weigh on gold.",
+     "p1": 3865.5,
+     "chg": 2.34,
+     "hit": false
     }
-   ]
+   ],
+   "checked": 1796860579
   },
   {
    "id": "2df7c21e4a",
