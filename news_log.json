@@ -427,7 +427,10 @@
      "conf": "mid",
      "p0": 7246.75,
      "why_uk": "Ринок у режимі очікування, рішення вже враховане; рух залежатиме від тону Fed.",
-     "why_en": "Market is in wait mode with the decision priced in; the move depends on the Fed's tone."
+     "why_en": "Market is in wait mode with the decision priced in; the move depends on the Fed's tone.",
+     "p1": 7275.0,
+     "chg": 0.39,
+     "hit": false
     },
     {
      "sym": "NQ=F",
@@ -435,7 +438,10 @@
      "conf": "low",
      "p0": 26754.0,
      "why_uk": "Відскок чипів підтримує, але висока дохідність 10Y (4.97%) стримує технологічні акції.",
-     "why_en": "Chip bounce is supportive, but the 4.97% 10Y yield caps tech upside."
+     "why_en": "Chip bounce is supportive, but the 4.97% 10Y yield caps tech upside.",
+     "p1": 26928.0,
+     "chg": 0.65,
+     "hit": false
     },
     {
      "sym": "BTC-USD",
@@ -443,7 +449,10 @@
      "conf": "low",
      "p0": 50903.17,
      "why_uk": "Після росту на +7.6% можлива консолідація; рішення Fed може дати різкий рух в обидва боки.",
-     "why_en": "After a +7.6% jump, consolidation is likely; the Fed outcome can trigger sharp moves either way."
+     "why_en": "After a +7.6% jump, consolidation is likely; the Fed outcome can trigger sharp moves either way.",
+     "p1": 50160.08,
+     "chg": -1.46,
+     "hit": false
     },
     {
      "sym": "DX-Y.NYB",
@@ -451,7 +460,10 @@
      "conf": "mid",
      "p0": 104.721,
      "why_uk": "Підвищення ставки вже в ціні, долар майже не рухається.",
-     "why_en": "The hike is priced in and the dollar is flat."
+     "why_en": "The hike is priced in and the dollar is flat.",
+     "p1": 104.574,
+     "chg": -0.14,
+     "hit": true
     },
     {
      "sym": "GC=F",
@@ -459,9 +471,13 @@
      "conf": "low",
      "p0": 3810.3,
      "why_uk": "Золото чутливе до реальних ставок і коментарів Fed, але до рішення тримається у вузькому діапазоні.",
-     "why_en": "Gold is sensitive to real yields and Fed commentary but should stay range-bound until the decision."
+     "why_en": "Gold is sensitive to real yields and Fed commentary but should stay range-bound until the decision.",
+     "p1": 3858.8,
+     "chg": 1.27,
+     "hit": false
     }
-   ]
+   ],
+   "checked": 1796854274
   },
   {
    "id": "53c0aafde9",
@@ -1544,6 +1560,16 @@
   "2f22f01f49edf206",
   "327f11ee37d45600",
   "1c7076852f5d376f",
-  "a65afa545be6024a"
+  "a65afa545be6024a",
+  "12085cdd8cadc685",
+  "f98a6e41f0a20ad8",
+  "5f92affe5bdbdbdc",
+  "3bcb07157bd0a730",
+  "c6c31d657fb31c64",
+  "35ef312a59a3ae00",
+  "cadbdb62e6a65410",
+  "32692a80b9c7c788",
+  "ebb207c6d5ae34a9",
+  "54e714109f714fcf"
  ]
 }
