@@ -788,7 +788,10 @@
      "conf": "low",
      "p0": 7223.25,
      "why_uk": "Висока дохідність 10Y (~5%) і жорстка ФРС тиснуть на оцінки; індекс уже в мінусі, тож імпульс слабкий.",
-     "why_en": "A ~5% 10Y yield and a hawkish Fed weigh on valuations; the index is already down, so momentum is modest."
+     "why_en": "A ~5% 10Y yield and a hawkish Fed weigh on valuations; the index is already down, so momentum is modest.",
+     "p1": 7296.0,
+     "chg": 1.01,
+     "hit": false
     },
     {
      "sym": "NQ=F",
@@ -796,7 +799,10 @@
      "conf": "low",
      "p0": 26674.25,
      "why_uk": "Технологічні акції чутливіші до вищих ставок, але падіння сьогодні невелике.",
-     "why_en": "Tech is more rate-sensitive, but today's decline is small."
+     "why_en": "Tech is more rate-sensitive, but today's decline is small.",
+     "p1": 27019.25,
+     "chg": 1.29,
+     "hit": false
     },
     {
      "sym": "DX-Y.NYB",
@@ -804,7 +810,10 @@
      "conf": "low",
      "p0": 104.676,
      "why_uk": "Жорсткість ФРС підтримує долар, але підвищення вже враховане повністю.",
-     "why_en": "Hawkishness supports the dollar, but the hike is fully priced in."
+     "why_en": "Hawkishness supports the dollar, but the hike is fully priced in.",
+     "p1": 104.583,
+     "chg": -0.09,
+     "hit": true
     },
     {
      "sym": "GC=F",
@@ -812,7 +821,10 @@
      "conf": "low",
      "p0": 3820.4,
      "why_uk": "Вищі ставки стримують золото, але сьогодні воно росте через захисний попит; сигнали суперечливі.",
-     "why_en": "Higher rates cap gold, but it is up on defensive demand today; signals conflict."
+     "why_en": "Higher rates cap gold, but it is up on defensive demand today; signals conflict.",
+     "p1": 3846.1,
+     "chg": 0.67,
+     "hit": false
     },
     {
      "sym": "BTC-USD",
@@ -820,9 +832,13 @@
      "conf": "low",
      "p0": 49928.23,
      "why_uk": "Крипторинок у крайньому страху й уже відскочив; жорсткість ФРС тисне, але новини не нові.",
-     "why_en": "Crypto is in extreme fear and has already bounced; hawkishness weighs, but the news isn't new."
+     "why_en": "Crypto is in extreme fear and has already bounced; hawkishness weighs, but the news isn't new.",
+     "p1": 50169.75,
+     "chg": 0.48,
+     "hit": true
     }
-   ]
+   ],
+   "checked": 1796861799
   },
   {
    "id": "172524a13d",
@@ -1657,6 +1673,8 @@
   "b5525af8891d583c",
   "21cda5acc337afd9",
   "f3ac5d21397bcf2b",
-  "9a4726344ac2ff3b"
+  "9a4726344ac2ff3b",
+  "eef39a54b99b8d0f",
+  "abc894496e567c79"
  ]
 }
