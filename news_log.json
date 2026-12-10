@@ -858,7 +858,10 @@
      "conf": "low",
      "p0": 26751.75,
      "why_uk": "Ястребиний сигнал і дохідність 10Y близько 5% тиснуть на технологічні акції; але ринок уже частково врахував.",
-     "why_en": "Hawkish guidance and a ~5% 10Y yield weigh on tech valuations, though partly priced in."
+     "why_en": "Hawkish guidance and a ~5% 10Y yield weigh on tech valuations, though partly priced in.",
+     "p1": 26998.25,
+     "chg": 0.92,
+     "hit": false
     },
     {
      "sym": "ES=F",
@@ -866,7 +869,10 @@
      "conf": "low",
      "p0": 7237.75,
      "why_uk": "Більш жорстка траєкторія ставок обмежує оцінки акцій; вже в мінусі за день.",
-     "why_en": "A tighter rate path caps equity valuations; already slightly negative on the day."
+     "why_en": "A tighter rate path caps equity valuations; already slightly negative on the day.",
+     "p1": 7293.25,
+     "chg": 0.77,
+     "hit": false
     },
     {
      "sym": "DX-Y.NYB",
@@ -874,7 +880,10 @@
      "conf": "low",
      "p0": 104.708,
      "why_uk": "Сигнал про додаткові підвищення підтримує долар через вищі дохідності.",
-     "why_en": "Signal of further hikes supports the dollar via higher yields."
+     "why_en": "Signal of further hikes supports the dollar via higher yields.",
+     "p1": 104.583,
+     "chg": -0.12,
+     "hit": false
     },
     {
      "sym": "GC=F",
@@ -882,7 +891,10 @@
      "conf": "low",
      "p0": 3821.2,
      "why_uk": "Вищі ставки і сильніший долар зазвичай тиснуть на золото, хоча страх підтримує попит.",
-     "why_en": "Higher rates and a firmer dollar typically pressure gold, though fear offers some support."
+     "why_en": "Higher rates and a firmer dollar typically pressure gold, though fear offers some support.",
+     "p1": 3846.8,
+     "chg": 0.67,
+     "hit": false
     },
     {
      "sym": "BTC-USD",
@@ -890,9 +902,13 @@
      "conf": "low",
      "p0": 49727.23,
      "why_uk": "Жорсткіша ФРС зменшує апетит до ризику, але крайній страх (5/100) і ріст за день обмежують падіння.",
-     "why_en": "A hawkish Fed reduces risk appetite, but extreme fear (5/100) and today's gain limit the downside."
+     "why_en": "A hawkish Fed reduces risk appetite, but extreme fear (5/100) and today's gain limit the downside.",
+     "p1": 50136.88,
+     "chg": 0.82,
+     "hit": false
     }
-   ]
+   ],
+   "checked": 1796862106
   },
   {
    "id": "e670634308",
