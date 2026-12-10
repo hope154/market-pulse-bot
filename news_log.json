@@ -998,7 +998,10 @@
      "conf": "low",
      "p0": 7174.75,
      "why_uk": "Яструбиний сигнал і 10Y біля 5% тиснуть на оцінки, але частина вже враховано в падінні дня.",
-     "why_en": "Hawkish signal and 10Y near 5% weigh on valuations, but much is already in today's drop."
+     "why_en": "Hawkish signal and 10Y near 5% weigh on valuations, but much is already in today's drop.",
+     "p1": 7285.5,
+     "chg": 1.54,
+     "hit": false
     },
     {
      "sym": "NQ=F",
@@ -1006,7 +1009,10 @@
      "conf": "low",
      "p0": 26432.5,
      "why_uk": "Технологічні акції чутливі до дорожчих грошей і високих дохідностей.",
-     "why_en": "Tech is sensitive to higher-for-longer rates and elevated yields."
+     "why_en": "Tech is sensitive to higher-for-longer rates and elevated yields.",
+     "p1": 26959.0,
+     "chg": 1.99,
+     "hit": false
     },
     {
      "sym": "DX-Y.NYB",
@@ -1014,7 +1020,10 @@
      "conf": "low",
      "p0": 104.881,
      "why_uk": "Вищі ставки довше підтримують долар, але рух невеликий, бо рішення очікуване.",
-     "why_en": "Higher-for-longer rates support the dollar, but the move is small as the decision was expected."
+     "why_en": "Higher-for-longer rates support the dollar, but the move is small as the decision was expected.",
+     "p1": 104.583,
+     "chg": -0.28,
+     "hit": false
     },
     {
      "sym": "GC=F",
@@ -1022,7 +1031,10 @@
      "conf": "low",
      "p0": 3771.0,
      "why_uk": "Сильніший долар і дохідності тиснуть, але страх підтримує попит на захисні активи.",
-     "why_en": "Stronger dollar and yields weigh, while fear supports safe-haven demand."
+     "why_en": "Stronger dollar and yields weigh, while fear supports safe-haven demand.",
+     "p1": 3839.7,
+     "chg": 1.82,
+     "hit": false
     },
     {
      "sym": "BTC-USD",
@@ -1030,9 +1042,13 @@
      "conf": "low",
      "p0": 49764.75,
      "why_uk": "Біткоїн уже виріс на 5% попри яструбиний фон; екстремальний страх і суперечливі сигнали дають боковик.",
-     "why_en": "BTC is already up 5% despite the hawkish backdrop; extreme fear and mixed signals point to range-bound trading."
+     "why_en": "BTC is already up 5% despite the hawkish backdrop; extreme fear and mixed signals point to range-bound trading.",
+     "p1": 50012.62,
+     "chg": 0.5,
+     "hit": true
     }
-   ]
+   ],
+   "checked": 1796862958
   },
   {
    "id": "9b952dbb8a",
