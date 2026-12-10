@@ -928,7 +928,10 @@
      "conf": "low",
      "p0": 7229.0,
      "why_uk": "Підвищення очікуване; жорсткий прогноз врівноважений заспокійливими словами голови, а страх на ринку вже високий.",
-     "why_en": "Hike was expected; hawkish outlook offset by reassuring chair comments, and fear is already elevated."
+     "why_en": "Hike was expected; hawkish outlook offset by reassuring chair comments, and fear is already elevated.",
+     "p1": 7293.25,
+     "chg": 0.89,
+     "hit": false
     },
     {
      "sym": "NQ=F",
@@ -936,7 +939,10 @@
      "conf": "low",
      "p0": 26705.0,
      "why_uk": "Технологічні акції чутливі до дохідності 10Y біля 5% та сигналів про подальші підвищення.",
-     "why_en": "Tech is sensitive to a ~5% 10Y yield and signals of further hikes."
+     "why_en": "Tech is sensitive to a ~5% 10Y yield and signals of further hikes.",
+     "p1": 27002.5,
+     "chg": 1.11,
+     "hit": false
     },
     {
      "sym": "DX-Y.NYB",
@@ -944,7 +950,10 @@
      "conf": "low",
      "p0": 104.721,
      "why_uk": "Жорсткий сигнал підтримує долар, але все значною мірою враховано.",
-     "why_en": "Hawkish signal supports the dollar, but it is largely priced in."
+     "why_en": "Hawkish signal supports the dollar, but it is largely priced in.",
+     "p1": 104.583,
+     "chg": -0.13,
+     "hit": true
     },
     {
      "sym": "GC=F",
@@ -952,7 +961,10 @@
      "conf": "low",
      "p0": 3807.5,
      "why_uk": "Вищі ставки тиснуть на золото, а теза про стабільну інфляцію не дає чіткого імпульсу.",
-     "why_en": "Higher rates weigh on gold, while the stable-inflation message gives no clear impulse."
+     "why_en": "Higher rates weigh on gold, while the stable-inflation message gives no clear impulse.",
+     "p1": 3838.6,
+     "chg": 0.82,
+     "hit": false
     },
     {
      "sym": "BTC-USD",
@@ -960,9 +972,13 @@
      "conf": "low",
      "p0": 49396.26,
      "why_uk": "Крайній страх і вже зростання за день; жорстка ФРС стримує, але ринок частково очікував цього.",
-     "why_en": "Extreme fear and an existing daily gain; a hawkish Fed caps upside but was partly expected."
+     "why_en": "Extreme fear and an existing daily gain; a hawkish Fed caps upside but was partly expected.",
+     "p1": 50079.38,
+     "chg": 1.38,
+     "hit": false
     }
-   ]
+   ],
+   "checked": 1796862413
   },
   {
    "id": "2635e8fcac",
