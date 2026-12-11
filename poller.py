@@ -1192,6 +1192,14 @@ def ev_preview_text(g: dict) -> str:
                 sc.append(f"• <b>{word}</b>:\n   " + "\n   ".join(bits))
         if sc:
             parts.append("<b>Сценарії</b> (як ринок реагував раніше):\n" + "\n".join(sc))
+    if grp in ("CPI", "PPI", "PCE", "NFP", "FOMC"):
+        try:
+            import macro
+            fl = macro.fed_line()
+            if fl:
+                parts.append("<b>Що ринок закладає</b>: " + html.escape(fl))
+        except Exception as e:  # noqa: BLE001
+            design.log(f"[channel] kalshi: {str(e)[:100]}")
     if grp in ("CPI", "PPI", "PCE"):
         parts.append("Логіка: вища інфляція → ФРС довше тримає високі ставки → тиск на акції й крипту, долар міцнішає.")
     elif grp == "NFP":
@@ -1205,6 +1213,13 @@ def ev_actual(g: dict) -> dict:
     """Факт проти прогнозу — коротким пошуком (Haiku + 1-2 веб-пошуки). Порожньо, якщо не знайшли."""
     if g["group"] in ("FOMC", "MINUTES"):
         return {}
+    try:
+        import macro
+        b = macro.bls_release(g["group"], g["items"], g["ts"])
+        if b:
+            return b
+    except Exception as e:  # noqa: BLE001
+        design.log(f"[channel] BLS: {str(e)[:120]}")
     items = "; ".join(f"{e['title_en']} (forecast {e.get('forecast') or 'n/a'}, previous {e.get('previous') or 'n/a'})"
                       for e in g["items"])
     when = datetime.fromtimestamp(g["ts"], insights.NY)
@@ -1246,6 +1261,14 @@ def ev_release_text(g: dict, rec: dict) -> str:
         if word:
             line += f" → <b>{word}</b>"
         parts.append(line)
+        words = {"above": "вище прогнозу", "below": "нижче прогнозу", "inline": "як очікували"}
+        extra = [f"{html.escape(x['title_uk'])}: <b>{html.escape(x['actual'])}</b>"
+                 + (f" (прогноз {html.escape(x['forecast'])}, {words[x['verdict']]})" if x.get("verdict") else "")
+                 for x in (act.get("lines") or [])[1:]]
+        if extra:
+            parts.append("\n".join(extra))
+        if act.get("source") == "BLS":
+            parts.append("Джерело: офіційні дані BLS (Бюро статистики праці США).")
         if act.get("note_uk"):
             parts.append(html.escape(act["note_uk"]))
     sp = (site.get("surprise") or {}).get(grp) or {}
@@ -1360,6 +1383,14 @@ def analysis_text() -> str:
         pass
     if reg:
         parts.append("<b>Що зараз рухається разом</b> (кореляція 30 днів):\n" + "\n".join(html.escape(x) for x in reg))
+    mfacts = []
+    try:
+        import macro
+        mlines, mfacts = macro.block_uk()
+        if mlines:
+            parts.append("<b>Ставки, страх і потоки грошей</b>:\n" + "\n".join(mlines))
+    except Exception as e:  # noqa: BLE001
+        design.log(f"[channel] macro: {str(e)[:120]}")
     heads = [it["title"] for it in NEWS["items"] if float(it.get("ts", 0)) > time.time() - 18 * 3600][-6:]
     tmr = datetime.now(BERLIN).date() + timedelta(days=1)
     nxt = [g for g in _upcoming_groups() if datetime.fromtimestamp(g["ts"], BERLIN).date() == tmr]
@@ -1367,7 +1398,7 @@ def analysis_text() -> str:
         prompt = ("Ти ринковий аналітик каналу FGuide. Напиши 3-4 короткі речення українською простими словами: "
                   "що сьогодні відбувалось на ринку і чому, на що звернути увагу завтра. Без порад купити/продати, "
                   "без вигаданих фактів — лише з цих даних.\n"
-                  f"Зміни за добу: {', '.join(moves)}\nГоловні новини: {' | '.join(heads) or 'немає'}\n"
+                  f"Зміни за добу: {', '.join(moves)}\nМакро: {'; '.join(mfacts) or 'немає'}\nГоловні новини: {' | '.join(heads) or 'немає'}\n"
                   f"Завтра: {', '.join(insights.GROUP_NAME['uk'].get(g['group'], '') + ' о ' + format(datetime.fromtimestamp(g['ts'], BERLIN), '%H:%M') for g in nxt) or 'важливих подій США немає'}")
         txt = insights.claude(prompt, insights.FAST, 400).strip()
         if txt:
