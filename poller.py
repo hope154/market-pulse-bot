@@ -825,12 +825,26 @@ def news_targets():
     return out
 
 
+def is_repeat_story(title: str, hours: float = 6) -> bool:
+    """Та сама подія з оновленим заголовком (напр. CNBC тричі за 15 хв) — не робимо новий прогноз."""
+    import difflib
+    cutoff = time.time() - hours * 3600
+    t = title.lower()
+    for it in NEWS["items"]:
+        if float(it.get("ts", 0)) < cutoff:
+            continue
+        a = it.get("title", "").lower()
+        if difflib.SequenceMatcher(None, a[:60], t[:60]).ratio() > 0.6:
+            return True
+    return False
+
+
 def check_news():
     """Термінові новини -> прогноз по активах -> повідомлення; через 4 год — перевірка."""
     changed = []
     known = {it["id"] for it in NEWS["items"]}
     for c in newsflash.pick(newsflash.scan(NEWS)):
-        if newsflash.extras.h(c["title"])[:10] in known:
+        if newsflash.extras.h(c["title"])[:10] in known or is_repeat_story(c["title"]):
             continue
         item = newsflash.forecast(c)
         if not item:

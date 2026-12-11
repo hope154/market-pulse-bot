@@ -102,6 +102,25 @@ def is_transient(err: str) -> bool:
     return any(s in err for s in TRANSIENT)
 
 
+def warn_credit():
+    """Закінчився баланс Anthropic: одне зрозуміле повідомлення власнику на добу замість потоку «збоїв»."""
+    import time
+
+    st = extras.load_state()
+    if time.time() - st.get("credit_note", 0) < 24 * 3600:
+        return
+    text = ("⚠️ Закінчився баланс Anthropic API.\n"
+            "Ціни, графіки, деривативи й сайт працюють, але огляди, прогнози, аналіз новин і «Поясни простіше» "
+            "на паузі, доки не поповниш баланс: console.anthropic.com → Billing.\n"
+            "Після поповнення все запрацює саме з найближчого запуску.")
+    try:
+        bot.tg("sendMessage", chat_id=bot.resolve_chat_ids()[0], text=text, disable_web_page_preview=True)
+        st["credit_note"] = time.time()
+        extras.save_state(st)
+    except Exception as e:  # noqa: BLE001
+        print(f"[credit] {e}", file=sys.stderr)
+
+
 def notify_owner(failed: list[str]):
     """Якщо щось зламалось — коротке повідомлення власнику (не частіше ніж раз на 6 год для тієї ж помилки)."""
     import time
@@ -231,7 +250,16 @@ def main():
         failed.append(f"сайт: {e}")
 
     backup_state()
-    notify_owner(failed)
+    credit = [f for f in failed if extras.is_credit_error(f)]
+    if credit or extras.CREDIT_LOW:
+        warn_credit()
+        failed = [f for f in failed if not extras.is_credit_error(f)]
+        if failed:
+            notify_owner(failed)
+        else:
+            open(".notified", "w").close()
+    else:
+        notify_owner(failed)
     if failed and all(is_transient(f) for f in failed):
         print("Разовий мережевий збій (не критично):\n" + "\n".join(failed), file=sys.stderr)
         failed = []

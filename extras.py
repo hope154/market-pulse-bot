@@ -83,7 +83,16 @@ EARNINGS_MIN_MCAP = 200e9  # лише компанії дорожчі за $200 
 
 
 # ---------------------------------------------------------------- базове
+CREDIT_LOW: list[str] = []  # помилки «закінчився баланс Anthropic» за цей запуск
+
+
+def is_credit_error(msg) -> bool:
+    return "credit balance is too low" in str(msg)
+
+
 def log(msg: str):
+    if is_credit_error(msg):
+        CREDIT_LOW.append(msg)
     print(msg, file=sys.stderr)
 
 
