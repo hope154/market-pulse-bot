@@ -133,7 +133,7 @@ def yields() -> dict:
     """Дохідність 2 і 10 років, спред, інфляційні очікування на 10 років + зміна за день (б.п.)."""
     def f():
         r = requests.get("https://fred.stlouisfed.org/graph/fredgraph.csv",
-                         params={"id": "DGS2,DGS10,T10YIE"}, headers=UA, timeout=20)
+                         params={"id": "DGS2,DGS10,T10YIE"}, headers=UA, timeout=(8, 30))
         rows = list(csv.reader(io.StringIO(r.text)))
         head, body = rows[0], rows[1:]
         out = {}
@@ -145,7 +145,19 @@ def yields() -> dict:
     try:
         return cached("fred", 3 * 3600, f)
     except Exception as e:  # noqa: BLE001
-        log(f"[macro] FRED: {str(e)[:120]}")
+        log(f"[macro] FRED: {str(e)[:120]} — беру з Yahoo")
+    try:  # запасний варіант: Yahoo (^TNX — 10 років, 2YY=F — 2 роки), зміна від учорашнього закриття
+        import quotes
+
+        out = {}
+        for sym, col in (("^TNX", "DGS10"), ("2YY=F", "DGS2")):
+            p, c = quotes.quote(sym, ttl=600)
+            prev = p / (1 + c / 100) if c > -100 else p
+            out[col] = {"v": p, "d": round((p - prev) * 100), "date": datetime.now(timezone.utc).strftime("%Y-%m-%d")}
+        _cache["fred"] = (time.time() - 2 * 3600, out)  # наступна спроба FRED — за годину
+        return out
+    except Exception as e:  # noqa: BLE001
+        log(f"[macro] yields Yahoo: {str(e)[:120]}")
         return {}
 
 
