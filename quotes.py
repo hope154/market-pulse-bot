@@ -35,11 +35,31 @@ def label(sym: str, lang: str = "uk") -> str:
     return sym.replace("-USD", "")
 
 
+CG_IDS = {"BTC-USD": "bitcoin", "ETH-USD": "ethereum", "SOL-USD": "solana", "XRP-USD": "ripple", "BNB-USD": "binancecoin",
+          "DOGE-USD": "dogecoin", "ADA-USD": "cardano", "TON11419-USD": "the-open-network", "AVAX-USD": "avalanche-2",
+          "LINK-USD": "chainlink", "DOT-USD": "polkadot", "LTC-USD": "litecoin", "TRX-USD": "tron"}
+
+
 def quote(sym: str, ttl: int = 60):
-    """(ціна, зміна % від попереднього закриття). Кеш на ttl секунд."""
+    """(ціна, зміна %). Yahoo; для крипти запасне джерело — CoinGecko. Кеш на ttl секунд."""
     hit = _cache.get(sym)
     if hit and time.time() - hit[0] < ttl:
         return hit[1]
+    try:
+        return _quote_yahoo(sym)
+    except Exception as e:  # noqa: BLE001
+        cg = CG_IDS.get(sym)
+        if not cg:
+            raise
+        print(f"[quotes] Yahoo {sym}: {str(e)[:60]} — беру CoinGecko", file=sys.stderr)
+        j = requests.get("https://api.coingecko.com/api/v3/simple/price",
+                         params={"ids": cg, "vs_currencies": "usd", "include_24hr_change": "true"}, headers=UA, timeout=15).json()
+        val = (float(j[cg]["usd"]), float(j[cg].get("usd_24h_change") or 0.0))
+        _cache[sym] = (time.time(), val)
+        return val
+
+
+def _quote_yahoo(sym: str):
     r = requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}",
                      params={"range": "1d", "interval": "5m"}, headers=UA, timeout=15)
     meta = r.json()["chart"]["result"][0]["meta"]

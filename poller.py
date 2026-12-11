@@ -847,7 +847,7 @@ def check_news():
     for c in newsflash.pick(newsflash.scan(NEWS)):
         if newsflash.extras.h(c["title"])[:10] in known or is_repeat_story(c["title"]):
             continue
-        item = newsflash.forecast(c)
+        item = newsflash.forecast(c, NEWS)
         if not item:
             continue
         NEWS["items"].append(item)
@@ -1067,18 +1067,61 @@ def ch_footer() -> str:
     return f'\n\n<a href="{deep("src_channel")}">Особисті сповіщення — в боті FGuide</a> · Не фінпорада'
 
 
+CHANNEL_EN = os.environ.get("CHANNEL_EN_ID", "@fguide_en")  # англомовне дзеркало каналу (працює, якщо бот — адмін)
+_en_ok: list = []
+
+
+def en_enabled() -> bool:
+    if not CHANNEL_EN:
+        return False
+    if not _en_ok:
+        try:
+            m = tg("getChatMember", chat_id=CHANNEL_EN, user_id=int(os.environ["TELEGRAM_BOT_TOKEN"].split(":")[0]))
+            _en_ok.append(m.get("status") in ("administrator", "creator"))
+        except Exception as e:  # noqa: BLE001
+            design.log(f"[channel-en] недоступний: {str(e)[:100]}")
+            _en_ok.append(False)
+    return _en_ok[0]
+
+
+def translate_post(text: str) -> str:
+    prompt = ("Translate this Telegram channel post from Ukrainian to natural, concise English for an international "
+              "audience of traders and investors. Keep ALL HTML tags (<b>, <i>, <pre>, <a href>, <blockquote>) and "
+              "numbers exactly; keep emojis; translate hashtags to English (#forecast, #news, #event, #released, "
+              "#analysis, #accuracy, #earnings, #crypto, #insiders...). Keep '+1 Kyiv' time notes out: write times as "
+              "Berlin time (CET). Output ONLY the translated post.\n\n" + text)
+    return insights.claude(prompt, insights.FAST, 2000).strip()
+
+
+def _ch_send(chat, text, kb, reply_to):
+    p = {"chat_id": chat, "text": text[:4090], "parse_mode": "HTML", "disable_web_page_preview": True, "reply_markup": kb}
+    if reply_to:
+        p["reply_parameters"] = {"message_id": reply_to, "allow_sending_without_reply": True}
+    return tg("sendMessage", **p).get("message_id")
+
+
 def ch_post(text: str, kb=None, reply_to=None):
     if not CHANNEL:
         return None
-    p = {"chat_id": CHANNEL, "text": text[:4090], "parse_mode": "HTML", "disable_web_page_preview": True,
-         "reply_markup": kb or ch_kb()}
-    if reply_to:
-        p["reply_parameters"] = {"message_id": reply_to, "allow_sending_without_reply": True}
     try:
-        return tg("sendMessage", **p).get("message_id")
+        mid = _ch_send(CHANNEL, text, kb or ch_kb(), reply_to)
     except Exception as e:  # noqa: BLE001
         design.log(f"[channel] {str(e)[:150]}")
         return None
+    if mid and en_enabled():
+        try:
+            ch = ch_state()
+            emap = ch.setdefault("enm", {})
+            en = translate_post(text)
+            kb_en = {"inline_keyboard": [[{"text": "Open FGuide bot", "url": deep("src_channel_en")}]]}
+            emid = _ch_send(CHANNEL_EN, en, kb_en, emap.get(str(reply_to)) if reply_to else None)
+            if emid:
+                emap[str(mid)] = emid
+                ch["enm"] = dict(list(emap.items())[-60:])
+                store.touch()
+        except Exception as e:  # noqa: BLE001
+            design.log(f"[channel-en] {str(e)[:150]}")
+    return mid
 
 
 def body_only(text: str) -> str:
@@ -1086,7 +1129,25 @@ def body_only(text: str) -> str:
     return text.rsplit("\n\n", 1)[0]
 
 
+def ch_filter(item: dict) -> dict | None:
+    """У канал — лише прогнози, яким можна вірити: прибираємо рівні впевненості/активи з поганою історією (<40%, від 8 спроб)."""
+    c = newsflash.calibration(NEWS)
+    keep = []
+    for p in item["preds"]:
+        bad = False
+        for k, v in (("conf", p["conf"]), ("sym", p["sym"])):
+            h, n = c[k].get(v, [0, 0])
+            if n >= 8 and h / n < 0.4:
+                bad = True
+        if not bad:
+            keep.append(p)
+    return {**item, "preds": keep} if keep else None
+
+
 def ch_news(item: dict):
+    item = ch_filter(item)
+    if not item:
+        return
     now = datetime.now(BERLIN)
     if not CHANNEL or QUIET[0] <= now.hour < QUIET[1]:
         return
@@ -1429,6 +1490,179 @@ def check_analysis():
     ch_post(analysis_text() + ch_footer())
 
 
+# ---------------------------------------------------------------- канал: чесна статистика точності (неділя)
+ACC_AT = (18, 30)
+
+
+def accuracy_text() -> str:
+    now = time.time()
+    week = [it for it in NEWS["items"] if now - float(it["ts"]) < 7 * 86400]
+    ps = [p for it in week for p in it["preds"] if "hit" in p]
+    parts = [f"🎯 <b>ТОЧНІСТЬ ПРОГНОЗІВ · ТИЖДЕНЬ ДО {datetime.now(BERLIN):%d.%m}</b>"]
+    if ps:
+        h = sum(p["hit"] for p in ps)
+        # просте правило для порівняння: «нічого суттєвого не станеться» (↔)
+        base = sum(abs(p["chg"]) < newsflash.FLAT[insights.kind(p["sym"])] for p in ps if "chg" in p)
+        parts.append(f"<b>Прогнози на новини</b>: справдилось {h} з {len(ps)} ({h / len(ps):.0%}).\n"
+                     f"Для порівняння, правило «ціна майже не зміниться» вгадало б {base} з {len(ps)} ({base / len(ps):.0%}).")
+        by: dict = {}
+        for p in ps:
+            x = by.setdefault(p["sym"], [0, 0])
+            x[0] += p["hit"]
+            x[1] += 1
+        rows = sorted(((h2 / n, s, h2, n) for s, (h2, n) in by.items() if n >= 2), reverse=True)
+        if rows:
+            parts.append("По активах:\n" + "\n".join(f"{quotes.label(s, 'uk')}: {h2} з {n}" for _, s, h2, n in rows[:6]))
+        miss = sorted((p for p in ps if not p["hit"] and "chg" in p), key=lambda p: -abs(p["chg"]))[:1]
+        if miss:
+            m = miss[0]
+            it = next(i for i in week if m in i["preds"])
+            parts.append(f"<b>Найбільший промах</b>: «{html.escape(it['headline_uk'][:120])}» — чекали "
+                         f"{newsflash.ARROW_WORD['uk'][m['dir']].replace('ймовірніше ', '')} {quotes.label(m['sym'], 'uk')}, "
+                         f"а вийшло {m['chg']:+.1f}%.")
+        mv = [p for p in ps if p.get("move") and p["dir"] != "↔" and "chg" in p]
+        if mv:
+            err = sum(abs(abs(p["chg"]) - p["move"]) for p in mv) / len(mv)
+            parts.append(f"Розмір руху: у середньому помилялись на {err:.1f} п.п.")
+    else:
+        parts.append("Цього тижня перевірених прогнозів на новини не було.")
+    acc = (insights.site_data().get("accuracy") or {})
+    w, b = acc.get("week") or {}, (acc.get("base") or {})
+    if w.get("total"):
+        line = f"<b>Прогнози в оглядах</b> (за тиждень): справдилось {w['hits']} з {w['total']} ({w['hits'] / w['total']:.0%})"
+        bot, simple = b.get("bot") or {}, b.get("simple") or {}
+        if simple.get("total"):
+            line += (f".\nЗа місяць: бот {bot['hits']}/{bot['total']}, просте правило {simple['hits']}/{simple['total']}")
+        parts.append(line + ".")
+    parts.append("Ми публікуємо і влучання, і промахи — усі прогнози записані в публічний журнал на GitHub. "
+                 "Бот враховує свої помилки в наступних прогнозах.")
+    return "\n\n".join(parts) + "\n\n#точність"
+
+
+def check_accuracy():
+    now = datetime.now(BERLIN)
+    if not CHANNEL or now.weekday() != 6 or (now.hour, now.minute) < ACC_AT or now.hour >= 22:
+        return
+    ch, today = ch_state(), f"{now:%Y-%m-%d}"
+    if ch.get("acc") == today:
+        return
+    ch["acc"] = today
+    store.touch()
+    ch_post(accuracy_text() + ch_footer())
+
+
+
+# ---------------------------------------------------------------- канал: звіти великих компаній (будні, ~12:00)
+EARN_AT = (12, 0)
+
+
+def check_earnings():
+    now = datetime.now(BERLIN)
+    if not CHANNEL or now.weekday() >= 5 or not (EARN_AT <= (now.hour, now.minute) < (15, 0)):
+        return
+    ch, today = ch_state(), f"{now:%Y-%m-%d}"
+    if ch.get("er") == today:
+        return
+    ch["er"] = today
+    store.touch()
+    import earnings
+    done = set(ch.get("erd") or [])
+    items = [x for x in earnings.upcoming() if f"{x['sym']}:{x['day']}" not in done]
+    if not items:
+        return
+    ch_post(earnings.preview_text(items) + ch_footer())
+    ch["erd"] = (list(done) + [f"{x['sym']}:{x['day']}" for x in items])[-40:]
+    store.touch()
+
+
+# ---------------------------------------------------------------- канал: крипто-тривоги (перекіс плеча, різкі зміни ставок, потоки ETF)
+def _ddmm(day: str) -> str:
+    try:
+        return datetime.strptime(day, "%d %b %Y").strftime("%d.%m")
+    except ValueError:
+        return day
+
+
+def crypto_alerts() -> list[tuple[str, str]]:
+    """[(ключ, текст)] — лише справді незвичні ситуації."""
+    import derivs
+    import macro
+
+    out = []
+    for coin in ("BTC", "ETH", "SOL"):
+        d = derivs.fetch(coin)
+        if not d:
+            continue
+        f, oc = d["f"], d.get("oc")
+        kind = ("hot" if f >= 0.0005 else "neg" if f <= -0.0003 else
+                "oi_up" if oc is not None and oc >= 15 else "oi_down" if oc is not None and oc <= -15 else None)
+        if not kind:
+            continue
+        pc = derivs.price_chg(coin)
+        head = {"hot": f"🔥 <b>{coin}: ПЛЕЧЕ ПЕРЕГРІТЕ</b>", "neg": f"🧊 <b>{coin}: ПЕРЕКІС У ШОРТИ</b>",
+                "oi_up": f"⚡ <b>{coin}: РІЗКО ЗРОСЛИ СТАВКИ З ПЛЕЧЕМ</b>",
+                "oi_down": f"💥 <b>{coin}: МАСОВЕ ЗАКРИТТЯ ПОЗИЦІЙ</b>"}[kind]
+        body = derivs.describe(coin, d, pc, "uk")
+        price = f"Ціна за добу: {pc:+.1f}%." if pc is not None else ""
+        out.append((f"{coin}:{kind}", "\n\n".join([head, html.escape(price + " " + " ".join(body)).strip(),
+                                                   f"Дані: {d.get('src', '')}"])))
+    e = macro.etf_flows()
+    if e and abs(e["last"]) >= 500:
+        word = "ЗАЙШЛО" if e["last"] > 0 else "ВИЙШЛО"
+        out.append((f"ETF:{e['day']}", f"🏦 <b>З БІТКОЇН-ETF {word} {abs(e['last']):,.0f} МЛН $ ЗА ДЕНЬ</b>".replace(",", " ")
+                    + f"\n\nДані за {_ddmm(e['day'])}. За останні {e['n5']} торг. дн. сумарно {e['sum5']:+,.0f} млн $.".replace(",", " ")
+                    + ("\n\nВеликі припливи в ETF — це попит від інвесторів і фондів; великі відтоки часто тиснуть на ціну."
+                       )))
+    return out
+
+
+def check_crypto_alerts():
+    now = datetime.now(BERLIN)
+    if not CHANNEL or QUIET[0] <= now.hour < QUIET[1]:
+        return
+    ch = ch_state()
+    last = ch.setdefault("ca", {})
+    if time.time() - ch.get("ca_chk", 0) < 30 * 60:  # перевіряємо раз на 30 хв
+        return
+    ch["ca_chk"] = time.time()
+    store.touch()
+    for key, text in crypto_alerts():
+        base = key.split(":")[0] + ":" + key.split(":")[1] if not key.startswith("ETF") else key
+        if time.time() - last.get(base, 0) < 24 * 3600:
+            continue
+        if ch_post(text + "\n\n#крипта #плече" + ch_footer()):
+            last[base] = time.time()
+            store.touch()
+        break  # не більше одного такого поста за перевірку
+
+
+
+# ---------------------------------------------------------------- канал: інсайдерські купівлі (SEC Form 4)
+def check_insiders():
+    now = datetime.now(BERLIN)
+    if not CHANNEL or QUIET[0] <= now.hour < QUIET[1]:
+        return
+    ch = ch_state()
+    if time.time() - ch.get("ins_chk", 0) < 2 * 3600:
+        return
+    ch["ins_chk"] = time.time()
+    store.touch()
+    import insiders
+    first = "ins_seen" not in ch
+    seen = set(ch.get("ins_seen") or [])
+    try:
+        buys = insiders.new_buys(seen)
+    except Exception as e:  # noqa: BLE001
+        design.log(f"[channel] insiders: {str(e)[:120]}")
+        return
+    ch["ins_seen"] = list(seen)[-800:]
+    store.touch()
+    if first:
+        return  # перший запуск лише запам'ятовує вже подані звіти, щоб не публікувати старе
+    for b in sorted(buys, key=lambda x: -x["usd"])[:2]:
+        ch_post(insiders.post_text(b) + ch_footer())
+
+
 
 def do_testnews(cid, *_):
     """/testnews (лише власник): прогноз на найсвіжішу важливу новину — тільки в особисті, без запису в журнал."""
@@ -1447,7 +1681,7 @@ def do_testnews(cid, *_):
             send(cid, "Зараз у стрічках немає свіжих ринкових заголовків. Спробуй пізніше.")
             return
         picked = newsflash.pick(cands) or cands[:1]
-        item = newsflash.forecast(picked[0])
+        item = newsflash.forecast(picked[0], NEWS)
         if not item:
             send(cid, "Не вдалося зробити прогноз (перевір баланс Anthropic API).")
             return
@@ -1497,6 +1731,28 @@ def do_test(cid, *_):
         send(cid, analysis_text(), parse_html=True)
     except Exception as e:  # noqa: BLE001
         send(cid, f"Помилка в аналізі: {str(e)[:200]}")
+    try:
+        send(cid, "<i>4) Статистика точності — щонеділі о 18:30.</i>", parse_html=True)
+        send(cid, accuracy_text(), parse_html=True)
+    except Exception as e:  # noqa: BLE001
+        send(cid, f"Помилка в статистиці: {str(e)[:200]}")
+    try:
+        import earnings
+        items = earnings.upcoming()
+        send(cid, "<i>5) Звіти великих компаній — у будні о 12:00 (якщо є).</i>", parse_html=True)
+        send(cid, earnings.preview_text(items) if items else "Найближчим робочим днем великих звітів немає.", parse_html=True)
+    except Exception as e:  # noqa: BLE001
+        send(cid, f"Помилка у звітах: {str(e)[:200]}")
+    try:
+        al = crypto_alerts()
+        send(cid, "<i>6) Крипто-тривоги — лише коли плече/потоки незвичні. Зараз: "
+                  + (f"{len(al)} сигнал(и)</i>" if al else "нічого незвичного</i>"), parse_html=True)
+        for _, t in al[:2]:
+            send(cid, t, parse_html=True)
+    except Exception as e:  # noqa: BLE001
+        send(cid, f"Помилка в крипто-тривогах: {str(e)[:200]}")
+    send(cid, "Англомовний канал: " + ("працює ✅" if en_enabled() else
+              f"не підключений — створи канал {CHANNEL_EN} і додай бота адміністратором."))
 
 
 # ---------------------------------------------------------------- редактор постів для каналу (лише власник)
@@ -1771,7 +2027,7 @@ def main():
     while time.time() < deadline:
         if time.time() - last_check > ALERT_EVERY:
             last_check = time.time()
-            for fn in (check_alerts, check_moves, check_digest, check_weekly, check_news, check_events, check_analysis,
+            for fn in (check_alerts, check_moves, check_digest, check_weekly, check_news, check_events, check_analysis, check_accuracy, check_earnings, check_crypto_alerts, check_insiders,
                        check_feedback):
                 try:
                     fn()

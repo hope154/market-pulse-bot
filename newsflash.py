@@ -37,6 +37,58 @@ CONF_WORD = {"uk": {"high": "висока", "mid": "середня", "low": "н�
 
 log = insights.log
 
+# великі новини — їх аналізує сильніша модель (Sonnet), решту — швидка й дешева (Haiku)
+MAJOR = re.compile(r"\b(Fed|FOMC|Powell|Warsh|rate (hike|cut|decision)|CPI|inflation|payrolls|jobs report|PCE|GDP|"
+                   r"tariff|sanction|war|invasion|attack|missile|strike on|default|bankrupt|collapse|hack|exploit|"
+                   r"halt|emergency|ETF (approv|reject)|SEC (sues|charges|approves))", re.I)
+
+
+def market_open(sym: str, ts: float | None = None) -> bool:
+    """Чи торгується актив у цей момент (крипта — завжди; ф'ючерси — майже цілодобово в будні; акції — 9:30–16:00 NY)."""
+    if insights.is_crypto(sym):
+        return True
+    t = datetime.fromtimestamp(ts or time.time(), insights.NY)
+    wd, hm = t.weekday(), (t.hour, t.minute)
+    if insights.kind(sym) == "stock":
+        return wd < 5 and (9, 30) <= hm < (16, 0)
+    # ф'ючерси CME: неділя 18:00 — п'ятниця 17:00 NY, щоденна пауза 17:00–18:00
+    if wd == 5 or (wd == 6 and hm < (18, 0)) or (wd == 4 and hm >= (17, 0)):
+        return False
+    return not ((17, 0) <= hm < (18, 0))
+
+
+def calibration(d: dict, days: int = 60) -> dict:
+    """Влучність журналу за активами та впевненістю (лише перевірені прогнози)."""
+    since = time.time() - days * 86400
+    ps = [p for it in d.get("items", []) if it["ts"] >= since for p in it["preds"] if "hit" in p]
+    out = {"sym": {}, "conf": {}, "dir": {}}
+    for p in ps:
+        for k, v in (("sym", p["sym"]), ("conf", p["conf"]), ("dir", p["dir"])):
+            x = out[k].setdefault(v, [0, 0])
+            x[0] += bool(p["hit"])
+            x[1] += 1
+    return out
+
+
+def calibration_note(d: dict | None) -> str:
+    if not d:
+        return ""
+    c = calibration(d)
+    lines = []
+    for sym, (h, n) in sorted(c["sym"].items(), key=lambda x: -x[1][1]):
+        if n >= 4:
+            lines.append(f"{sym}: {h}/{n} correct ({h / n:.0%})")
+    for k, (h, n) in c["conf"].items():
+        if n >= 4:
+            lines.append(f"confidence {k}: {h}/{n} correct ({h / n:.0%})")
+    for k, (h, n) in c["dir"].items():
+        if n >= 4:
+            lines.append(f"direction {k}: {h}/{n} correct ({h / n:.0%})")
+    if not lines:
+        return ""
+    return ("Your own track record on past news forecasts (learn from it: be more cautious, prefer \"↔\" or lower "
+            "confidence where you have been wrong often):\n" + "\n".join(lines[:14]))
+
 
 # ---------------------------------------------------------------- журнал
 def load() -> dict:
@@ -120,7 +172,7 @@ def typical_move(sym: str, hours: int = HORIZON_H) -> float | None:
     return round(day * min(1.0, (hours / session) ** 0.5), 2)
 
 
-def forecast(c: dict) -> dict | None:
+def forecast(c: dict, d: dict | None = None) -> dict | None:
     prices = []
     for s in UNIVERSE:
         try:
@@ -132,6 +184,13 @@ def forecast(c: dict) -> dict | None:
             pass
     sd = insights.site_data()
     ind = "\n".join(sd.get("indicators_en") or sd.get("indicators") or [])
+    try:
+        import macro
+        ind += "\n" + "\n".join(macro.block_uk()[1])
+    except Exception as e:  # noqa: BLE001
+        log(f"[newsflash] macro: {str(e)[:80]}")
+    calib = calibration_note(d)
+    closed = [s for s in UNIVERSE if not market_open(s)]
     prompt = f"""You are a careful markets analyst. A market-moving headline just came out.
 
 HEADLINE [{c['source']}]: {c['title']}
@@ -139,8 +198,10 @@ DETAILS: {c['summary']}
 
 Current prices:
 {chr(10).join(prices)}
-Sentiment:
+Sentiment, rates, volatility, flows:
 {ind or '-'}
+{("Markets CLOSED right now (do not include them): " + ", ".join(closed)) if closed else ""}
+{calib}
 
 Task: estimate the most likely direction over the NEXT {HORIZON_H} HOURS for the assets this news actually affects
 (choose 2–6 from: {', '.join(UNIVERSE)}; you may add ONE directly affected US stock ticker, e.g. NVDA).
@@ -159,7 +220,8 @@ Reply ONLY with JSON:
   "assets": [{{"sym": "BTC-USD", "dir": "↓", "conf": "mid", "move": 1.2, "why_uk": "коротко чому", "why_en": "short why"}}]}}
 No advice to buy or sell."""
     try:
-        text = insights.claude(prompt, insights.SMART, 1500)
+        major = c.get("source") == "Federal Reserve" or bool(MAJOR.search(c["title"] + " " + c.get("summary", "")))
+        text = insights.claude(prompt, insights.SMART if major else insights.FAST, 1500)
         j = json.loads(re.search(r"\{[\s\S]*\}", text).group(0))
     except Exception as e:  # noqa: BLE001
         log(f"[newsflash] forecast: {str(e)[:120]}")
@@ -168,6 +230,8 @@ No advice to buy or sell."""
     for a in j.get("assets") or []:
         sym = str(a.get("sym", "")).upper().strip()
         if a.get("dir") not in ("↑", "↓", "↔") or a.get("conf") not in ("high", "mid", "low"):
+            continue
+        if not market_open(sym):
             continue
         try:
             p0, _ = quotes.quote(sym, ttl=60)
@@ -266,7 +330,8 @@ def result_message(item: dict, lang: str) -> str:
                    else f" ({'прогноз' if uk else 'expected'} ±{p['move']:.1f}%)")
         lines.append(f"{p['dir']} {html.escape(quotes.label(p['sym'], lang))}: {p['chg']:+.2f}%{exp} — "
                      f"{'справдилось' if uk else 'came true'}: {mark}")
-    lines += ["", (f"Влучних: {ok} з {len(item['preds'])}" if uk else f"Correct: {ok} of {len(item['preds'])}")]
+    n = sum(1 for p in item["preds"] if "hit" in p)
+    lines += ["", (f"Влучних: {ok} з {n}" if uk else f"Correct: {ok} of {n}")]
     return "\n".join(lines)
 
 
@@ -279,6 +344,8 @@ def evaluate(d: dict) -> list[dict]:
         if it.get("checked") or now - it["ts"] < it.get("horizon_h", HORIZON_H) * 3600:
             continue
         for p in it["preds"]:
+            if "hit" in p or not market_open(p["sym"]):
+                continue  # ринок закритий — перевіримо, коли відкриється (до 12 год)
             try:
                 p1, _ = quotes.quote(p["sym"], ttl=0)
             except Exception:  # noqa: BLE001

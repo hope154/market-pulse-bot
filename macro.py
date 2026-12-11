@@ -304,7 +304,7 @@ def block_uk() -> tuple[list[str], list[str]]:
         except ValueError:
             dd = e["day"]
         m = lambda x: f"{x:+,.0f}".replace(",", " ") + " млн $"  # noqa: E731
-        s = f"Біткоїн-ETF: {m(e['last'])} за {dd}, {m(e['sum5'])} за останні {e['n5']} торгові дні"
+        s = f"Біткоїн-ETF: {m(e['last'])} за {dd}, {m(e['sum5'])} за останні {e['n5']} торг. дн."
         s += " — гроші заходять" if e["sum5"] > 0 else " — гроші виходять"
         lines.append(html.escape(s))
         facts.append(f"BTC ETF flows: {e['last']:+.0f}m last day, {e['sum5']:+.0f}m over {e['n5']} days")
