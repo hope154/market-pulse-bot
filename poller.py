@@ -1430,6 +1430,33 @@ def check_analysis():
 
 
 
+def do_testnews(cid, *_):
+    """/testnews (лише власник): прогноз на найсвіжішу важливу новину — тільки в особисті, без запису в журнал."""
+    if str(cid) != owner_id():
+        do_help(cid)
+        return
+    send(cid, "🧪 Беру найсвіжіші заголовки і роблю прогноз. Це бачиш лише ти, у канал і журнал не йде…")
+    try:
+        keep = newsflash.FRESH_MIN
+        newsflash.FRESH_MIN = 12 * 60  # для тесту — заголовки за 12 год
+        try:
+            cands = sorted(newsflash.scan({"seen": [], "items": []}), key=lambda c: -c["pub"])[:25]
+        finally:
+            newsflash.FRESH_MIN = keep
+        if not cands:
+            send(cid, "Зараз у стрічках немає свіжих ринкових заголовків. Спробуй пізніше.")
+            return
+        picked = newsflash.pick(cands) or cands[:1]
+        item = newsflash.forecast(picked[0])
+        if not item:
+            send(cid, "Не вдалося зробити прогноз (перевір баланс Anthropic API).")
+            return
+        send(cid, newsflash.message(item, "uk", my_syms(cid), channel=True), parse_html=True)
+    except Exception as e:  # noqa: BLE001
+        msg = "Закінчився баланс Anthropic API — поповни на console.anthropic.com." if "credit balance" in str(e) else str(e)[:200]
+        send(cid, f"Не вдалося: {msg}")
+
+
 def do_test(cid, *_):
     """/test (лише власник): показати нові пости каналу на реальних даних — тільки в особисті, не в канал."""
     if str(cid) != owner_id():
@@ -1581,7 +1608,7 @@ COMMANDS = {
     "hold": do_hold, "portfolio": do_portfolio, "pf": do_portfolio, "site": do_site, "app": do_site,
     "lang": do_lang, "report": do_site, "forecast": do_site, "ai": do_site, "fear": do_site,
     "why": do_why, "events": do_events, "risk": do_risk, "regime": do_regime, "digest": do_digest, "moves": do_moves,
-    "admin": lambda cid, args: do_admin(cid, args), "weekly": lambda cid, args: do_weekly(cid, args), "test": lambda cid, args: do_test(cid, args),
+    "admin": lambda cid, args: do_admin(cid, args), "weekly": lambda cid, args: do_weekly(cid, args), "test": lambda cid, args: do_test(cid, args), "testnews": lambda cid, args: do_testnews(cid, args),
     "news": lambda cid, args: toggle(cid, args, "news", "news_on", "news_off"),
     "derivs": do_derivs, "menu": do_menu, "settings": do_settings, "feedback": do_feedback, "fb": lambda cid, args: do_feedback(cid),
     "post": do_post, "cancel": lambda cid, args: (store.user(cid).pop("postw", None), send(cid, "Скасовано.")),

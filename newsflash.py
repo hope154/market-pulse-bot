@@ -109,12 +109,25 @@ def pick(cands: list[dict]) -> list[dict]:
 
 
 # ---------------------------------------------------------------- прогноз на новину
+def typical_move(sym: str, hours: int = HORIZON_H) -> float | None:
+    """Звичайний розмах руху за `hours` годин, % (з денних змін за 60 днів, масштаб √часу)."""
+    try:
+        s = insights.daily(sym)[-61:]
+        day = sum(abs(s[i][1] / s[i - 1][1] - 1) for i in range(1, len(s))) / (len(s) - 1) * 100
+    except Exception:  # noqa: BLE001
+        return None
+    session = 24 if insights.is_crypto(sym) else 8
+    return round(day * min(1.0, (hours / session) ** 0.5), 2)
+
+
 def forecast(c: dict) -> dict | None:
     prices = []
     for s in UNIVERSE:
         try:
             p, ch = quotes.quote(s, ttl=60)
-            prices.append(f"{s} ({quotes.label(s, 'en')}): {quotes.money(s, p)}, {ch:+.2f}% today")
+            tm = typical_move(s)
+            prices.append(f"{s} ({quotes.label(s, 'en')}): {quotes.money(s, p)}, {ch:+.2f}% today"
+                          + (f", typical {HORIZON_H}h move ±{tm:.2f}%" if tm else ""))
         except Exception:  # noqa: BLE001
             pass
     sd = insights.site_data()
@@ -133,13 +146,17 @@ Task: estimate the most likely direction over the NEXT {HORIZON_H} HOURS for the
 (choose 2–6 from: {', '.join(UNIVERSE)}; you may add ONE directly affected US stock ticker, e.g. NVDA).
 Direction: "↑" up, "↓" down, "↔" little change. Confidence: "high" only if the effect is obvious and strong,
 "mid" usually, "low" if unclear. Be honest: markets often price news in quickly.
+Also give "move": the expected size of the move in % over {HORIZON_H}h (a positive number). Anchor it to the
+"typical {HORIZON_H}h move" above: ordinary news ≈ 0.5–1× typical, major surprise 1.5–3×. For "↔" give the
+maximum expected swing."""
+    prompt += f"""
 
 Reply ONLY with JSON:
 {{"headline_uk": "що сталося, 1 коротке речення українською",
   "headline_en": "what happened, 1 short sentence",
   "meaning_uk": "що це означає для ринку простими словами, 1–2 речення українською",
   "meaning_en": "what it means for markets in plain words, 1–2 sentences",
-  "assets": [{{"sym": "BTC-USD", "dir": "↓", "conf": "mid", "why_uk": "коротко чому", "why_en": "short why"}}]}}
+  "assets": [{{"sym": "BTC-USD", "dir": "↓", "conf": "mid", "move": 1.2, "why_uk": "коротко чому", "why_en": "short why"}}]}}
 No advice to buy or sell."""
     try:
         text = insights.claude(prompt, insights.SMART, 1500)
@@ -156,7 +173,11 @@ No advice to buy or sell."""
             p0, _ = quotes.quote(sym, ttl=60)
         except Exception:  # noqa: BLE001
             continue
-        preds.append({"sym": sym, "dir": a["dir"], "conf": a["conf"], "p0": p0,
+        try:
+            mv = round(min(15.0, max(0.05, abs(float(a.get("move"))))), 2)
+        except (TypeError, ValueError):
+            mv = None
+        preds.append({"sym": sym, "dir": a["dir"], "conf": a["conf"], "p0": p0, "move": mv,
                       "why_uk": str(a.get("why_uk", ""))[:200], "why_en": str(a.get("why_en", ""))[:200]})
     if not preds:
         return None
@@ -204,7 +225,15 @@ def message(item: dict, lang: str, user_syms: list[str], channel: bool = False) 
     for p in preds:
         mine = " *" if p["sym"] in user_syms else ""
         why = p["why_uk" if uk else "why_en"]
-        lines.append(f"{p['dir']} <b>{html.escape(quotes.label(p['sym'], lang))}</b>{mine} — {ARROW_WORD[lang][p['dir']]}, "
+        size = ""
+        if p.get("move"):
+            if p["dir"] == "↔":
+                size = f" (у межах ±{p['move']:.1f}%)" if uk else f" (within ±{p['move']:.1f}%)"
+            else:
+                sign = 1 if p["dir"] == "↑" else -1
+                tgt = p["p0"] * (1 + sign * p["move"] / 100)
+                size = (f" {'на' if uk else 'by'} ~{p['move']:.1f}% ({'до' if uk else 'to'} ~{quotes.money(p['sym'], tgt)})")
+        lines.append(f"{p['dir']} <b>{html.escape(quotes.label(p['sym'], lang))}</b>{mine} — {ARROW_WORD[lang][p['dir']]}{size}, "
                      f"{'впевненість' if uk else 'confidence'} {CONF_WORD[lang][p['conf']]}"
                      + (f"\n   {html.escape(why)}" if why else ""))
     hint = history_hint(item, user_syms, lang)
@@ -230,7 +259,12 @@ def result_message(item: dict, lang: str) -> str:
         mark = "так" if p["hit"] else "ні"
         if not uk:
             mark = "yes" if p["hit"] else "no"
-        lines.append(f"{p['dir']} {html.escape(quotes.label(p['sym'], lang))}: {p['chg']:+.2f}% — "
+        exp = ""
+        if p.get("move"):
+            e = p["move"] if p["dir"] == "↑" else -p["move"] if p["dir"] == "↓" else None
+            exp = (f" ({'прогноз' if uk else 'expected'} {e:+.1f}%)" if e is not None
+                   else f" ({'прогноз' if uk else 'expected'} ±{p['move']:.1f}%)")
+        lines.append(f"{p['dir']} {html.escape(quotes.label(p['sym'], lang))}: {p['chg']:+.2f}%{exp} — "
                      f"{'справдилось' if uk else 'came true'}: {mark}")
     lines += ["", (f"Влучних: {ok} з {len(item['preds'])}" if uk else f"Correct: {ok} of {len(item['preds'])}")]
     return "\n".join(lines)
