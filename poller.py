@@ -1157,7 +1157,8 @@ def ev_preview_text(g: dict) -> str:
     grp = g["group"]
     when = datetime.fromtimestamp(g["ts"], BERLIN)
     name = insights.GROUP_NAME["uk"].get(grp, g["title"])
-    parts = [f"⏳ <b>СЬОГОДНІ О {when:%H:%M} — {html.escape(name.upper())}</b> (час Берлін, Київ +1)"]
+    day = "СЬОГОДНІ" if when.date() == datetime.now(BERLIN).date() else f"{when:%d.%m}"
+    parts = [f"⏳ <b>{day} О {when:%H:%M} — {html.escape(name.upper())}</b> (час Берлін, Київ +1)"]
     rows = []
     for e in g["items"]:
         fc, pv = e.get("forecast") or "—", e.get("previous") or "—"
@@ -1428,6 +1429,49 @@ def check_analysis():
     ch_post(analysis_text() + ch_footer())
 
 
+
+def do_test(cid, *_):
+    """/test (лише власник): показати нові пости каналу на реальних даних — тільки в особисті, не в канал."""
+    if str(cid) != owner_id():
+        do_help(cid)
+        return
+    send(cid, "🧪 Тест нових постів каналу. Це бачиш лише ти — у канал нічого не йде. Збираю дані…")
+    gs = {}
+    for e in (insights.site_data().get("calendar") or {}).get("events", []):
+        grp = insights.EVENT_GROUP.get(e.get("title_en", ""))
+        if not grp:
+            continue
+        e = {**e, "group": grp, "title": e.get("title_uk")}
+        k = _ev_key(e)
+        gs.setdefault(k, {**e, "key": k, "items": []})["items"].append(e)
+    groups = sorted(gs.values(), key=lambda g: g["ts"])
+    future = [g for g in groups if g["ts"] > time.time()]
+    data_rel = [g for g in groups if g["group"] in ("CPI", "PPI", "NFP") and g["ts"] < time.time()]
+    g = future[0] if future else (data_rel[-1] if data_rel else (groups[-1] if groups else None))
+    try:
+        if g:
+            when = datetime.fromtimestamp(g["ts"], BERLIN)
+            send(cid, f"<i>1) Анонс події — приклад для «{html.escape(insights.GROUP_NAME['uk'].get(g['group'], ''))}» "
+                      f"{when:%d.%m %H:%M}. У канал приходить за ~3 год до виходу.</i>", parse_html=True)
+            send(cid, ev_preview_text(g), parse_html=True)
+            past = [x for x in groups if x["ts"] < time.time() and x["group"] in ("CPI", "PPI", "NFP")]
+            r = past[-1] if past else g
+            when = datetime.fromtimestamp(r["ts"], BERLIN)
+            send(cid, f"<i>2) «Вийшло» — приклад для «{html.escape(insights.GROUP_NAME['uk'].get(r['group'], ''))}» "
+                      f"{when:%d.%m %H:%M}, факт з офіційних даних. Приходить через 12 хв після виходу, "
+                      f"з першою реакцією ринку.</i>", parse_html=True)
+            send(cid, ev_release_text(r, {}), parse_html=True)
+        else:
+            send(cid, "Цього тижня в календарі немає важливих подій США — приклад анонсу пропускаю.")
+    except Exception as e:  # noqa: BLE001
+        send(cid, f"Помилка в пості події: {str(e)[:200]}")
+    try:
+        send(cid, "<i>3) Вечірній аналіз ринку — у будні о 22:20.</i>", parse_html=True)
+        send(cid, analysis_text(), parse_html=True)
+    except Exception as e:  # noqa: BLE001
+        send(cid, f"Помилка в аналізі: {str(e)[:200]}")
+
+
 # ---------------------------------------------------------------- редактор постів для каналу (лише власник)
 def do_post(cid, *_):
     if str(cid) != owner_id():
@@ -1537,7 +1581,7 @@ COMMANDS = {
     "hold": do_hold, "portfolio": do_portfolio, "pf": do_portfolio, "site": do_site, "app": do_site,
     "lang": do_lang, "report": do_site, "forecast": do_site, "ai": do_site, "fear": do_site,
     "why": do_why, "events": do_events, "risk": do_risk, "regime": do_regime, "digest": do_digest, "moves": do_moves,
-    "admin": lambda cid, args: do_admin(cid, args), "weekly": lambda cid, args: do_weekly(cid, args),
+    "admin": lambda cid, args: do_admin(cid, args), "weekly": lambda cid, args: do_weekly(cid, args), "test": lambda cid, args: do_test(cid, args),
     "news": lambda cid, args: toggle(cid, args, "news", "news_on", "news_off"),
     "derivs": do_derivs, "menu": do_menu, "settings": do_settings, "feedback": do_feedback, "fb": lambda cid, args: do_feedback(cid),
     "post": do_post, "cancel": lambda cid, args: (store.user(cid).pop("postw", None), send(cid, "Скасовано.")),
