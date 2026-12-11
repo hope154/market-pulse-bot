@@ -7,6 +7,7 @@
 """
 
 import html
+import json
 import os
 import re
 import time
@@ -1108,6 +1109,294 @@ def ch_result(item: dict):
         ch_post(newsflash.result_message(item, "uk") + "\n\n#перевірка" + ch_footer(), reply_to=mid)
 
 
+# ---------------------------------------------------------------- канал: анонс події → «вийшло» → аналіз ринку
+EV_PREVIEW_H = 3          # анонс за стільки годин до події (але не раніше 07:30 Берлін)
+EV_RELEASE_MIN = 12       # пост «вийшло» через стільки хвилин після події
+EV_ASSETS = ["NQ=F", "ES=F", "BTC-USD", "GC=F", "DX-Y.NYB"]
+ANALYSIS_AT = (22, 20)    # вечірній аналіз ринку (Берлін), будні
+
+
+def _scen(sym: str, x: dict) -> str:
+    """«Nasdaq-100: частіше падав (5 з 7), середній рух дня −0.4%»."""
+    down = x["n"] - x["up"]
+    if x["up"] == down:
+        how = f"то ріс, то падав ({x['up']} з {x['n']} вгору)"
+    else:
+        how = f"частіше {'ріс' if x['up'] > down else 'падав'} ({max(x['up'], down)} з {x['n']})"
+    return f"{quotes.label(sym, 'uk')}: {how}, середній рух дня {x['avg']:+.1f}%"
+
+
+def _ev_key(e: dict) -> str:
+    return f"{e['ts']}:{e.get('group') or e.get('title_en', '')[:20]}"
+
+
+def _pct(sym: str, p0: float | None) -> float | None:
+    if not p0:
+        return None
+    try:
+        return (quotes.quote(sym, ttl=30)[0] / p0 - 1) * 100
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _upcoming_groups() -> list[dict]:
+    """Майбутні важливі події США, згруповані за часом+групою (CPI m/m, y/y, core — один пост)."""
+    out: dict = {}
+    for e in insights.week_events("uk"):
+        if not e.get("group"):
+            continue
+        k = _ev_key(e)
+        if k not in out:
+            out[k] = {**e, "key": k, "items": []}
+        out[k]["items"].append(e)
+    return sorted(out.values(), key=lambda x: x["ts"])
+
+
+def ev_preview_text(g: dict) -> str:
+    site = insights.site_data()
+    grp = g["group"]
+    when = datetime.fromtimestamp(g["ts"], BERLIN)
+    name = insights.GROUP_NAME["uk"].get(grp, g["title"])
+    parts = [f"⏳ <b>СЬОГОДНІ О {when:%H:%M} — {html.escape(name.upper())}</b> (час Берлін, Київ +1)"]
+    rows = []
+    for e in g["items"]:
+        fc, pv = e.get("forecast") or "—", e.get("previous") or "—"
+        rows.append(f"{html.escape(e['title'] or '')}: прогноз {html.escape(fc)}, минулого разу {html.escape(pv)}")
+    parts.append("\n".join(rows))
+    why = g["items"][0].get("why_uk")
+    if why:
+        parts.append(html.escape(why))
+    rs = (site.get("reactions") or {}).get(grp) or {}
+    if rs:
+        lines = []
+        for s in EV_ASSETS:
+            r = rs.get(s)
+            if not r:
+                continue
+            ratio = r["avg_abs"] / r["normal"] if r.get("normal") else 1
+            lines.append(f"{quotes.label(s, 'uk')}: ±{r['avg_abs']:.1f}% "
+                         f"(звичайний день ±{r['normal']:.1f}%{', сильніше в ' + format(ratio, '.1f') + '×' if ratio >= 1.3 else ''})")
+        if lines:
+            n = max(r["n"] for r in rs.values())
+            parts.append(f"<b>Очікуваний рух за день</b> (середнє за {n} останніх випусків):\n" + "\n".join(lines))
+    sp = (site.get("surprise") or {}).get(grp) or {}
+    if sp:
+        sc = []
+        for side, word in (("above", "Вийде ВИЩЕ прогнозу"), ("below", "Вийде НИЖЧЕ прогнозу")):
+            bits = []
+            for s in ("NQ=F", "BTC-USD", "GC=F"):
+                x = (sp.get(s) or {}).get(side)
+                if x:
+                    bits.append(_scen(s, x))
+            if bits:
+                sc.append(f"• <b>{word}</b>:\n   " + "\n   ".join(bits))
+        if sc:
+            parts.append("<b>Сценарії</b> (як ринок реагував раніше):\n" + "\n".join(sc))
+    if grp in ("CPI", "PPI", "PCE"):
+        parts.append("Логіка: вища інфляція → ФРС довше тримає високі ставки → тиск на акції й крипту, долар міцнішає.")
+    elif grp == "NFP":
+        parts.append("Логіка: дуже сильний ринок праці → менше шансів на зниження ставок; дуже слабкий → страх рецесії.")
+    elif grp in ("FOMC", "MINUTES"):
+        parts.append("Логіка: важливе не саме рішення (його зазвичай чекають), а тон і прогноз ставок на наступні місяці.")
+    return "\n\n".join(parts) + "\n\n#подія #календар"
+
+
+def ev_actual(g: dict) -> dict:
+    """Факт проти прогнозу — коротким пошуком (Haiku + 1-2 веб-пошуки). Порожньо, якщо не знайшли."""
+    if g["group"] in ("FOMC", "MINUTES"):
+        return {}
+    items = "; ".join(f"{e['title_en']} (forecast {e.get('forecast') or 'n/a'}, previous {e.get('previous') or 'n/a'})"
+                      for e in g["items"])
+    when = datetime.fromtimestamp(g["ts"], insights.NY)
+    prompt = (f"US data released today {when:%Y-%m-%d} at {when:%H:%M} New York time: {items}. "
+              "Find the ACTUAL released figures. Answer ONLY JSON: "
+              '{"actual": "<main headline figure as published, e.g. 0.4%>", "forecast": "<consensus>", '
+              '"verdict": "above"|"below"|"inline", "note_uk": "<одне речення українською: що вийшло і чому це важливо>"}. '
+              'If not yet published or unsure, answer {}.')
+    try:
+        st = ch_state()
+        day = f"{datetime.now(BERLIN):%Y-%m-%d}"
+        used = st.get("evws") or ["", 0]
+        if used[0] == day and used[1] >= 4:  # не більше 4 пошуків на добу
+            return {}
+        st["evws"] = [day, (used[1] if used[0] == day else 0) + 1]
+        store.touch()
+        text = insights.claude(prompt, insights.FAST, 600,
+                               tools=[{"type": "web_search_20250305", "name": "web_search", "max_uses": 2}])
+        m = re.search(r"\{[\s\S]*\}", text or "")
+        d = json.loads(m.group(0)) if m else {}
+        return d if d.get("actual") else {}
+    except Exception as e:  # noqa: BLE001
+        design.log(f"[channel] actual: {str(e)[:120]}")
+        return {}
+
+
+def ev_release_text(g: dict, rec: dict) -> str:
+    site = insights.site_data()
+    grp = g["group"]
+    name = insights.GROUP_NAME["uk"].get(grp, g["title"])
+    parts = [f"🔔 <b>ВИЙШЛО: {html.escape(name.upper())}</b>"]
+    act = ev_actual(g)
+    verdict = act.get("verdict")
+    if act:
+        word = {"above": "вище прогнозу", "below": "нижче прогнозу", "inline": "на рівні прогнозу"}.get(verdict, "")
+        line = f"Факт: <b>{html.escape(str(act['actual']))}</b>"
+        if act.get("forecast"):
+            line += f" (прогноз {html.escape(str(act['forecast']))})"
+        if word:
+            line += f" → <b>{word}</b>"
+        parts.append(line)
+        if act.get("note_uk"):
+            parts.append(html.escape(act["note_uk"]))
+    sp = (site.get("surprise") or {}).get(grp) or {}
+    if verdict in ("above", "below") and sp:
+        bits = []
+        for s in ("NQ=F", "BTC-USD", "GC=F"):
+            x = (sp.get(s) or {}).get(verdict)
+            if x:
+                bits.append(_scen(s, x))
+        if bits:
+            parts.append("<b>Що зазвичай буває далі</b>:\n" + "\n".join(bits))
+    first = []
+    for s, p0 in (rec.get("p0") or {}).items():
+        c = _pct(s, p0)
+        if c is not None:
+            first.append(f"{quotes.label(s, 'uk')} {c:+.2f}%")
+    if first:
+        parts.append(f"<b>Перша реакція</b> (за {EV_RELEASE_MIN} хв): " + " · ".join(first))
+    rs = (site.get("reactions") or {}).get(grp) or {}
+    if rs.get("NQ=F"):
+        parts.append(f"Звичайний розмах дня після такої події: Nasdaq ±{rs['NQ=F']['avg_abs']:.1f}%"
+                     + (f", BTC ±{rs['BTC-USD']['avg_abs']:.1f}%" if rs.get("BTC-USD") else "") + ".")
+    return "\n\n".join(parts) + "\n\n#вийшло"
+
+
+def check_events():
+    if not CHANNEL:
+        return
+    now = time.time()
+    hm = datetime.now(BERLIN)
+    ch = ch_state()
+    evs = ch.setdefault("ev", {})
+    for g in _upcoming_groups():
+        k, ts = g["key"], g["ts"]
+        rec = evs.get(k)
+        # 1) анонс
+        if not rec and 15 * 60 < ts - now <= EV_PREVIEW_H * 3600 and (hm.hour, hm.minute) >= (7, 30):
+            mid = ch_post(ev_preview_text(g) + ch_footer())
+            evs[k] = {"mid": mid, "t": now}
+            store.touch()
+            continue
+        if not rec:
+            continue
+        # 2) ціни за кілька хвилин до виходу — точка відліку для «першої реакції»
+        if not rec.get("p0") and 0 < ts - now <= 12 * 60:
+            p0 = {}
+            for s in ("NQ=F", "BTC-USD", "GC=F", "DX-Y.NYB"):
+                try:
+                    p0[s] = quotes.quote(s, ttl=0)[0]
+                except Exception:  # noqa: BLE001
+                    pass
+            rec["p0"] = p0
+            store.touch()
+    # 3) «вийшло» — події, що вже відбулися (їх вже немає в майбутніх, тож беремо зі стану)
+    groups = {x["key"]: x for x in _all_groups_recent()}
+    for k, rec in list(evs.items()):
+        ts = int(k.split(":")[0])
+        if rec.get("done") or now < ts + EV_RELEASE_MIN * 60:
+            continue
+        if now > ts + 3 * 3600:
+            rec["done"] = True
+            store.touch()
+            continue
+        g = groups.get(k)
+        rec["done"] = True
+        store.touch()
+        if g:
+            ch_post(ev_release_text(g, rec) + ch_footer(), reply_to=rec.get("mid"))
+    # прибирання старих записів
+    for k in [k for k in evs if int(k.split(":")[0]) < now - 3 * 86400]:
+        evs.pop(k, None)
+
+
+def _all_groups_recent() -> list[dict]:
+    """Як _upcoming_groups, але й події за останні 3 год (для поста «вийшло»)."""
+    now = time.time()
+    out: dict = {}
+    for e in (insights.site_data().get("calendar") or {}).get("events", []):
+        if not (now - 3 * 3600 <= e.get("ts", 0) <= now + 86400):
+            continue
+        grp = insights.EVENT_GROUP.get(e.get("title_en", ""))
+        if not grp:
+            continue
+        e = {**e, "group": grp, "title": e.get("title_uk")}
+        k = _ev_key(e)
+        out.setdefault(k, {**e, "key": k, "items": []})["items"].append(e)
+    return list(out.values())
+
+
+def analysis_text() -> str:
+    """Вечірній аналіз ринку: цифри + коротке пояснення (Haiku), без порад."""
+    rows, moves = [], []
+    for s in ["ES=F", "NQ=F", "BTC-USD", "ETH-USD", "GC=F", "CL=F", "DX-Y.NYB"]:
+        try:
+            p, c = quotes.quote(s)
+        except Exception:  # noqa: BLE001
+            continue
+        rows.append(html.escape(f"{quotes.label(s, 'uk'):<10} {quotes.money(s, p):>11} {c:+6.2f}%"))
+        moves.append(f"{quotes.label(s, 'en')} {c:+.2f}%")
+    parts = [f"📊 <b>АНАЛІЗ РИНКУ · {datetime.now(BERLIN):%d.%m}</b>", "<pre>" + "\n".join(rows) + "</pre>"]
+    try:
+        import derivs
+        dl = derivs.short_line("uk")
+        if dl:
+            parts.append(dl)
+    except Exception:  # noqa: BLE001
+        pass
+    reg = []
+    try:
+        reg = [r["uk"] for r in insights.regime() if abs(r["c30"]) >= 0.5][:3]
+    except Exception:  # noqa: BLE001
+        pass
+    if reg:
+        parts.append("<b>Що зараз рухається разом</b> (кореляція 30 днів):\n" + "\n".join(html.escape(x) for x in reg))
+    heads = [it["title"] for it in NEWS["items"] if float(it.get("ts", 0)) > time.time() - 18 * 3600][-6:]
+    tmr = datetime.now(BERLIN).date() + timedelta(days=1)
+    nxt = [g for g in _upcoming_groups() if datetime.fromtimestamp(g["ts"], BERLIN).date() == tmr]
+    try:
+        prompt = ("Ти ринковий аналітик каналу FGuide. Напиши 3-4 короткі речення українською простими словами: "
+                  "що сьогодні відбувалось на ринку і чому, на що звернути увагу завтра. Без порад купити/продати, "
+                  "без вигаданих фактів — лише з цих даних.\n"
+                  f"Зміни за добу: {', '.join(moves)}\nГоловні новини: {' | '.join(heads) or 'немає'}\n"
+                  f"Завтра: {', '.join(insights.GROUP_NAME['uk'].get(g['group'], '') + ' о ' + format(datetime.fromtimestamp(g['ts'], BERLIN), '%H:%M') for g in nxt) or 'важливих подій США немає'}")
+        txt = insights.claude(prompt, insights.FAST, 400).strip()
+        if txt:
+            parts.append(html.escape(txt))
+    except Exception as e:  # noqa: BLE001
+        design.log(f"[channel] analysis ai: {str(e)[:100]}")
+    if nxt:
+        site = insights.site_data()
+        lines = []
+        for g in nxt:
+            rs = (site.get("reactions") or {}).get(g["group"]) or {}
+            exp = f" — очікуваний рух Nasdaq ±{rs['NQ=F']['avg_abs']:.1f}%" if rs.get("NQ=F") else ""
+            lines.append(f"{datetime.fromtimestamp(g['ts'], BERLIN):%H:%M} {html.escape(insights.GROUP_NAME['uk'].get(g['group'], g['title'] or ''))}{exp}")
+        parts.append("<b>Завтра</b>:\n" + "\n".join(lines))
+    return "\n\n".join(parts) + "\n\n#аналіз"
+
+
+def check_analysis():
+    now = datetime.now(BERLIN)
+    if not CHANNEL or now.weekday() >= 5 or (now.hour, now.minute) < ANALYSIS_AT or now.hour >= 23:
+        return
+    ch, today = ch_state(), f"{now:%Y-%m-%d}"
+    if ch.get("an") == today:
+        return
+    ch["an"] = today
+    store.touch()
+    ch_post(analysis_text() + ch_footer())
+
+
 # ---------------------------------------------------------------- редактор постів для каналу (лише власник)
 def do_post(cid, *_):
     if str(cid) != owner_id():
@@ -1380,7 +1669,8 @@ def main():
     while time.time() < deadline:
         if time.time() - last_check > ALERT_EVERY:
             last_check = time.time()
-            for fn in (check_alerts, check_moves, check_digest, check_weekly, check_news, check_feedback):
+            for fn in (check_alerts, check_moves, check_digest, check_weekly, check_news, check_events, check_analysis,
+                       check_feedback):
                 try:
                     fn()
                 except Exception as e:  # noqa: BLE001
