@@ -117,7 +117,14 @@ def _chrome(mask, outline: int = 5):
     return gray, np.clip(dil, 0, 1)
 
 
+ASSET_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
+
+
 def chrome_word(text: str, size: int) -> Image.Image:
+    # готовий 3D-рендер (Blender) — чистіший за процедурний хром
+    p = os.path.join(ASSET_DIR, f"chrome_{text.lower()}.png")
+    if os.path.exists(p):
+        return Image.open(p).convert("RGBA")
     gray, alpha = _chrome(_text_mask(text, size))
     rgba = np.dstack([gray * 255] * 3 + [alpha * 255]).astype(np.uint8)
     im = Image.fromarray(rgba, "RGBA")
