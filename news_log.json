@@ -1139,7 +1139,10 @@
      "p0": 105.759,
      "move": 0.2,
      "why_uk": "Яструбині коментарі підтримують долар, але вони вже значною мірою враховані в цінах.",
-     "why_en": "Hawkish comments support the dollar, but they are largely priced in already."
+     "why_en": "Hawkish comments support the dollar, but they are largely priced in already.",
+     "p1": 105.91,
+     "chg": 0.14,
+     "hit": true
     },
     {
      "sym": "NQ=F",
@@ -1148,7 +1151,10 @@
      "p0": 26393.0,
      "move": 0.8,
      "why_uk": "Тех-акції чутливі до ставок, але новина очікувана; попередні прогнози по NQ були невдалими.",
-     "why_en": "Tech is rate-sensitive, but the news is expected, and my past NQ calls were poor."
+     "why_en": "Tech is rate-sensitive, but the news is expected, and my past NQ calls were poor.",
+     "p1": 26396.0,
+     "chg": 0.01,
+     "hit": true
     },
     {
      "sym": "ES=F",
@@ -1157,7 +1163,10 @@
      "p0": 7156.0,
      "move": 0.5,
      "why_uk": "Підвищення в січні вже закладене в ціни, тож суттєвого руху не очікується.",
-     "why_en": "The January hike is already priced in, so no significant move is expected."
+     "why_en": "The January hike is already priced in, so no significant move is expected.",
+     "p1": 7076.75,
+     "chg": -1.11,
+     "hit": false
     },
     {
      "sym": "GC=F",
@@ -1166,7 +1175,10 @@
      "p0": 3731.9,
      "move": 0.7,
      "why_uk": "Сильніший долар і високі ставки дають легкий тиск, але реакція, ймовірно, слабка.",
-     "why_en": "A stronger dollar and higher rates add slight pressure, but the reaction is likely weak."
+     "why_en": "A stronger dollar and higher rates add slight pressure, but the reaction is likely weak.",
+     "p1": 3683.1,
+     "chg": -1.31,
+     "hit": false
     },
     {
      "sym": "BTC-USD",
@@ -1175,18 +1187,16 @@
      "p0": 46864.51,
      "move": 0.9,
      "why_uk": "Ринок у стані екстремального страху, а новина не є сюрпризом; напрямок неясний.",
-     "why_en": "The market is in extreme fear and the news is no surprise, so direction is unclear."
+     "why_en": "The market is in extreme fear and the news is no surprise, so direction is unclear.",
+     "p1": 46468.87,
+     "chg": -0.84,
+     "hit": false
     }
-   ]
+   ],
+   "checked": 1797271893
   }
  ],
  "seen": [
-  "f01b71a622afc14b",
-  "99400a8d1e170fe9",
-  "936aa174db2eaa6c",
-  "19dd34953f57cb84",
-  "18f57a612e45e090",
-  "2b4024c20376f184",
   "7668ae17f7b29015",
   "a9503d736b6c35cb",
   "121b402b8f9594e6",
@@ -1980,6 +1990,12 @@
   "d248f8bd87ef21b3",
   "e0cc51168be4699b",
   "aadece401654af0a",
-  "df2b5fda7eb7f00a"
+  "df2b5fda7eb7f00a",
+  "86f303b0fc6803d5",
+  "ebf3039c1f53250b",
+  "6b61c8b83b30ac8c",
+  "070dc7b53a6e02b5",
+  "b53caac7eaec3116",
+  "594ff71a32fe5150"
  ]
 }
