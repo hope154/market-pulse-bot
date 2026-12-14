@@ -1119,16 +1119,68 @@
     }
    ],
    "checked": 1796865078
+  },
+  {
+   "id": "38800ec2ea",
+   "ts": 1797257235,
+   "source": "CNBC",
+   "title": "St. Louis Fed President Musalem sees 'a few more' rate hikes to control inflation",
+   "link": "https://www.cnbc.com/2026/12/14/fed-alberto-musalem-interest-rate-hikes-inflation.html",
+   "headline_uk": "Президент ФРС Сент-Луїса Мусалем очікує «ще кілька» підвищень ставки для боротьби з інфляцією.",
+   "headline_en": "St. Louis Fed's Musalem expects 'a few more' rate hikes to control inflation.",
+   "meaning_uk": "Яструбина риторика лише підтверджує те, що ринок уже закладає: підвищення в січні оцінюється на ~77%. Несподіванки мало, тому реакція, ймовірно, буде слабкою; трохи підтримки долару.",
+   "meaning_en": "The hawkish talk mostly confirms what markets already price in, with a January hike at ~77% odds. Little surprise, so the reaction is likely muted, with slight support for the dollar.",
+   "horizon_h": 4,
+   "preds": [
+    {
+     "sym": "DX-Y.NYB",
+     "dir": "↑",
+     "conf": "low",
+     "p0": 105.759,
+     "move": 0.2,
+     "why_uk": "Яструбині коментарі підтримують долар, але вони вже значною мірою враховані в цінах.",
+     "why_en": "Hawkish comments support the dollar, but they are largely priced in already."
+    },
+    {
+     "sym": "NQ=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 26393.0,
+     "move": 0.8,
+     "why_uk": "Тех-акції чутливі до ставок, але новина очікувана; попередні прогнози по NQ були невдалими.",
+     "why_en": "Tech is rate-sensitive, but the news is expected, and my past NQ calls were poor."
+    },
+    {
+     "sym": "ES=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 7156.0,
+     "move": 0.5,
+     "why_uk": "Підвищення в січні вже закладене в ціни, тож суттєвого руху не очікується.",
+     "why_en": "The January hike is already priced in, so no significant move is expected."
+    },
+    {
+     "sym": "GC=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 3731.9,
+     "move": 0.7,
+     "why_uk": "Сильніший долар і високі ставки дають легкий тиск, але реакція, ймовірно, слабка.",
+     "why_en": "A stronger dollar and higher rates add slight pressure, but the reaction is likely weak."
+    },
+    {
+     "sym": "BTC-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 46864.51,
+     "move": 0.9,
+     "why_uk": "Ринок у стані екстремального страху, а новина не є сюрпризом; напрямок неясний.",
+     "why_en": "The market is in extreme fear and the news is no surprise, so direction is unclear."
+    }
+   ]
   }
  ],
  "seen": [
-  "b19296753371d661",
-  "c850ee46fc83bb80",
-  "3a0afded516ed522",
-  "dd5a0d274116afe2",
-  "43204a0e383ec046",
-  "9288031f576bcfb6",
-  "3af239dbbc8ce443",
   "f01e3de6735f6f30",
   "635af77497d2dec5",
   "66245ff9ecf410fc",
@@ -1921,6 +1973,13 @@
   "3b6970dc2efe30dc",
   "ddf95b1c65bd3c26",
   "a0b0f8c81a55f555",
-  "9a7da34cf1964ac0"
+  "9a7da34cf1964ac0",
+  "0eb86928d69b09e8",
+  "3b55ed1f698aae2c",
+  "e08d958fb673e7d0",
+  "1d42f8b0bae8f4b6",
+  "9ee8543a0d834206",
+  "d85e2b3e95b070b7",
+  "38800ec2ea72e6bc"
  ]
 }
