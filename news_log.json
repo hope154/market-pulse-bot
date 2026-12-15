@@ -1194,10 +1194,50 @@
     }
    ],
    "checked": 1797271893
+  },
+  {
+   "id": "287f1242dd",
+   "ts": 1797312695,
+   "source": "CNBC",
+   "title": "Nvidia halts China shipments of AI chips that comply with U.S. export rules, sources say",
+   "link": "https://www.cnbc.com/2026/12/15/nvidia-halts-china-shipments-of-ai-chips-that-comply-with-us-export-rules-sources-say.html",
+   "headline_uk": "Nvidia призупиняє поставки у Китай кількох ШІ-чипів, що відповідають експортним правилам США, повідомляють джерела.",
+   "headline_en": "Nvidia is suspending China shipments of several export-compliant AI chips, sources say.",
+   "meaning_uk": "Nvidia втрачає частину китайської виручки, а це тиск на акції чипмейкерів і технологічний сектор. Для ширшого ринку ефект обмежений, бо ринок уже частково врахував ризики щодо Китаю, а макрофони (ставки, страх) переважають.",
+   "meaning_en": "Nvidia loses some China revenue, which weighs on chipmakers and tech. The broad-market effect is limited because China risk is partly priced in and macro factors (rates, fear) dominate.",
+   "horizon_h": 4,
+   "preds": [
+    {
+     "sym": "NQ=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 26449.0,
+     "move": 0.7,
+     "why_uk": "Nvidia має велику вагу в індексі, але новина вужча за макрофактори; мій досвід прогнозів по NQ слабкий.",
+     "why_en": "Nvidia has a heavy index weight, but the news is narrower than macro drivers; my NQ track record is weak."
+    },
+    {
+     "sym": "ES=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 7113.5,
+     "move": 0.5,
+     "why_uk": "Широкий індекс менш чутливий до одного чипмейкера.",
+     "why_en": "The broad index is less sensitive to a single chipmaker."
+    },
+    {
+     "sym": "BTC-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 44478.36,
+     "move": 0.9,
+     "why_uk": "Крипторинок вже в крайньому страху; пряного зв'язку з новиною мало.",
+     "why_en": "Crypto is already in extreme fear; there is little direct link to the news."
+    }
+   ]
   }
  ],
  "seen": [
-  "455167d6d79665ea",
   "3cc4802f2d457a2f",
   "ac7d3baae6f565c1",
   "a02cfb7c577a3a42",
@@ -1996,6 +2036,7 @@
   "5c48a7acfebe2be8",
   "c524e00ed238d3da",
   "233e3026d76fc52c",
-  "6d4f937e61f2e77b"
+  "6d4f937e61f2e77b",
+  "287f1242ddcc6945"
  ]
 }
