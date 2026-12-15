@@ -1292,7 +1292,10 @@
      "p0": 45601.85,
      "move": 0.8,
      "why_uk": "Крайній страх і очікуване підвищення; чіткого імпульсу немає.",
-     "why_en": "Extreme fear and an expected hike leave no clear impulse."
+     "why_en": "Extreme fear and an expected hike leave no clear impulse.",
+     "p1": 45257.17,
+     "chg": -0.76,
+     "hit": true
     },
     {
      "sym": "GC=F",
@@ -1307,15 +1310,6 @@
   }
  ],
  "seen": [
-  "829eee1314101800",
-  "7c82cbd095e579f3",
-  "a6018546ba600539",
-  "c5f888efce5ecf3e",
-  "856b29f869ecdd2b",
-  "23dce99f6e7e8f61",
-  "7381eb1692752962",
-  "3d89d2b4f96a3d46",
-  "17acae369d2a2ccd",
   "96be58d7cbabddca",
   "235cbecb98c9a2a5",
   "f0b082ebb9f48c7f",
@@ -2106,6 +2100,15 @@
   "9201f94c885c4ac7",
   "65c6d314e167b08a",
   "6671386132f5bce7",
-  "d2ac2c862f23cf86"
+  "d2ac2c862f23cf86",
+  "24c1979b6cfd8dc7",
+  "d88791fe9f745eb6",
+  "4295b26a85b05a6b",
+  "a29e4a93cd30c735",
+  "9e9a780c40f26a32",
+  "33d8cb33c3c79bb0",
+  "7e13db6b65a5c212",
+  "a9dfdaf88810c389",
+  "d700911d8e9c750e"
  ]
 }
