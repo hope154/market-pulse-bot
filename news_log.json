@@ -1265,7 +1265,10 @@
      "p0": 105.678,
      "move": 0.2,
      "why_uk": "Яструбина риторика вже враховано в цінах; можливий легкий підйом долара.",
-     "why_en": "The hawkish message is already priced in; a slight dollar lift is possible."
+     "why_en": "The hawkish message is already priced in; a slight dollar lift is possible.",
+     "p1": 105.796,
+     "chg": 0.11,
+     "hit": true
     },
     {
      "sym": "ES=F",
@@ -1274,7 +1277,10 @@
      "p0": 7019.25,
      "move": 0.5,
      "why_uk": "Підвищення очікуване, ринок у стані страху; вплив обмежений.",
-     "why_en": "The hike is expected and sentiment is already fearful, so the impact is limited."
+     "why_en": "The hike is expected and sentiment is already fearful, so the impact is limited.",
+     "p1": 6963.75,
+     "chg": -0.79,
+     "hit": false
     },
     {
      "sym": "NQ=F",
@@ -1283,7 +1289,10 @@
      "p0": 26339.75,
      "move": 0.8,
      "why_uk": "Технологічні акції чутливі до ставок, але новина вже враховується в ціні.",
-     "why_en": "Tech is rate-sensitive, but the news is largely priced in."
+     "why_en": "Tech is rate-sensitive, but the news is largely priced in.",
+     "p1": 26055.25,
+     "chg": -1.08,
+     "hit": false
     },
     {
      "sym": "BTC-USD",
@@ -1304,13 +1313,16 @@
      "p0": 3744.2,
      "move": 0.8,
      "why_uk": "Яструбина новина може трохи тиснути на золото, але воно вже зросло за день.",
-     "why_en": "A hawkish message could weigh slightly on gold, but it is already up on the day."
+     "why_en": "A hawkish message could weigh slightly on gold, but it is already up on the day.",
+     "p1": 3724.9,
+     "chg": -0.52,
+     "hit": false
     }
-   ]
+   ],
+   "checked": 1797375671
   }
  ],
  "seen": [
-  "96be58d7cbabddca",
   "235cbecb98c9a2a5",
   "f0b082ebb9f48c7f",
   "1dccd832694b5809",
@@ -2109,6 +2121,7 @@
   "33d8cb33c3c79bb0",
   "7e13db6b65a5c212",
   "a9dfdaf88810c389",
-  "d700911d8e9c750e"
+  "d700911d8e9c750e",
+  "3e31a57be1d7b1e6"
  ]
 }
