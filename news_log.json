@@ -1214,7 +1214,10 @@
      "p0": 26449.0,
      "move": 0.7,
      "why_uk": "Nvidia має велику вагу в індексі, але новина вужча за макрофактори; мій досвід прогнозів по NQ слабкий.",
-     "why_en": "Nvidia has a heavy index weight, but the news is narrower than macro drivers; my NQ track record is weak."
+     "why_en": "Nvidia has a heavy index weight, but the news is narrower than macro drivers; my NQ track record is weak.",
+     "p1": 26410.25,
+     "chg": -0.15,
+     "hit": true
     },
     {
      "sym": "ES=F",
@@ -1223,7 +1226,10 @@
      "p0": 7113.5,
      "move": 0.5,
      "why_uk": "Широкий індекс менш чутливий до одного чипмейкера.",
-     "why_en": "The broad index is less sensitive to a single chipmaker."
+     "why_en": "The broad index is less sensitive to a single chipmaker.",
+     "p1": 7095.25,
+     "chg": -0.26,
+     "hit": true
     },
     {
      "sym": "BTC-USD",
@@ -1232,9 +1238,13 @@
      "p0": 44478.36,
      "move": 0.9,
      "why_uk": "Крипторинок вже в крайньому страху; пряного зв'язку з новиною мало.",
-     "why_en": "Crypto is already in extreme fear; there is little direct link to the news."
+     "why_en": "Crypto is already in extreme fear; there is little direct link to the news.",
+     "p1": 44669.05,
+     "chg": 0.43,
+     "hit": true
     }
-   ]
+   ],
+   "checked": 1797327351
   }
  ],
  "seen": [
