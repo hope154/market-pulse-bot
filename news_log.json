@@ -1340,7 +1340,10 @@
      "p0": 106.149,
      "move": 0.2,
      "why_uk": "Підвищення ЄЦБ злегка підтримує євро і тисне на долар, але це очікувано; долар уже впав на 0,44%.",
-     "why_en": "An ECB hike slightly supports the euro and weighs on the dollar, but it was expected and DXY is already down 0.44%."
+     "why_en": "An ECB hike slightly supports the euro and weighs on the dollar, but it was expected and DXY is already down 0.44%.",
+     "p1": 106.137,
+     "chg": -0.01,
+     "hit": true
     },
     {
      "sym": "ES=F",
@@ -1349,7 +1352,10 @@
      "p0": 7127.5,
      "move": 0.5,
      "why_uk": "Підвищення було очікуваним, акції вже зросли на 1,35%; додаткового імпульсу мало.",
-     "why_en": "The hike was expected and stocks are already up 1.35%, so there is little added impulse."
+     "why_en": "The hike was expected and stocks are already up 1.35%, so there is little added impulse.",
+     "p1": 7232.0,
+     "chg": 1.47,
+     "hit": false
     },
     {
      "sym": "NQ=F",
@@ -1358,7 +1364,10 @@
      "p0": 27039.25,
      "move": 0.8,
      "why_uk": "Технологічні акції чутливі до дохідностей, але новина вже в ціні; ризики двосторонні.",
-     "why_en": "Tech is sensitive to yields, but the news is priced in and risks are two-sided."
+     "why_en": "Tech is sensitive to yields, but the news is priced in and risks are two-sided.",
+     "p1": 27527.25,
+     "chg": 1.8,
+     "hit": false
     },
     {
      "sym": "GC=F",
@@ -1367,7 +1376,10 @@
      "p0": 3714.8,
      "move": 0.7,
      "why_uk": "Слабший долар підтримує золото, а високі дохідності обмежують; ефект взаємно гаситься.",
-     "why_en": "A softer dollar supports gold while high yields cap it, so the effects offset."
+     "why_en": "A softer dollar supports gold while high yields cap it, so the effects offset.",
+     "p1": 3705.7,
+     "chg": -0.24,
+     "hit": true
     },
     {
      "sym": "BTC-USD",
@@ -1376,21 +1388,16 @@
      "p0": 45504.15,
      "move": 0.8,
      "why_uk": "Крипторинок у крайньому страху, відтік з ETF; чіткого напрямку від новини немає.",
-     "why_en": "Crypto sentiment is in extreme fear with ETF outflows; the news gives no clear direction."
+     "why_en": "Crypto sentiment is in extreme fear with ETF outflows; the news gives no clear direction.",
+     "p1": 46129.83,
+     "chg": 1.37,
+     "hit": false
     }
-   ]
+   ],
+   "checked": 1797528091
   }
  ],
  "seen": [
-  "4544cf9dd2382a6b",
-  "7b637fd950768765",
-  "80ed9a856d9eaeec",
-  "5912bb0a4627de92",
-  "d965f2fa4022a902",
-  "bb8cf042579e3036",
-  "501dcce7c0f3e647",
-  "942583825a6af04c",
-  "606051205f3a4c22",
   "c001e8b76e169333",
   "1e4cb46e3549e961",
   "e2885086252dc1d0",
@@ -2181,6 +2188,15 @@
   "4b5adb912ea18a13",
   "e443e98cc46fae4a",
   "56e7f706209e16bd",
-  "68f2f9be6068613b"
+  "68f2f9be6068613b",
+  "2959b1fb2136800b",
+  "8cf4bf9cf21ca7c0",
+  "ffeae9a08807c00a",
+  "ba46ebf0b7a9b965",
+  "9429569e3d636665",
+  "c807e30b0b3f7805",
+  "2ca4d40a7a37a517",
+  "3a2ad8f8f1293d7a",
+  "48c546394d9bb76e"
  ]
 }
