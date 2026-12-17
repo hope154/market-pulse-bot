@@ -1415,7 +1415,10 @@
      "p0": 80.75,
      "move": 1.3,
      "why_uk": "Атаки на танкери в Ормузі загрожують постачанню; частина ризику вже в ціні, можлива консолідація.",
-     "why_en": "Tanker attacks near Hormuz threaten supply; part is already priced in, so consolidation is possible."
+     "why_en": "Tanker attacks near Hormuz threaten supply; part is already priced in, so consolidation is possible.",
+     "p1": 80.38,
+     "chg": -0.46,
+     "hit": false
     },
     {
      "sym": "GC=F",
@@ -1424,7 +1427,10 @@
      "p0": 3729.3,
      "move": 0.8,
      "why_uk": "Геополітика підтримує золото, але зростання інфляційних ставок і сильна дохідність стримують; уже +2.5% за день.",
-     "why_en": "Geopolitics supports gold, but high yields and rate-hike odds restrain it; already +2.5% today."
+     "why_en": "Geopolitics supports gold, but high yields and rate-hike odds restrain it; already +2.5% today.",
+     "p1": 3710.0,
+     "chg": -0.52,
+     "hit": false
     },
     {
      "sym": "ES=F",
@@ -1433,7 +1439,10 @@
      "p0": 7241.25,
      "move": 0.6,
      "why_uk": "Дорожча нафта й ризик ставки — мінус, але індекс уже сильно виріс, а минулі прогнози за ним були слабкими.",
-     "why_en": "Pricier oil and hike risk are negatives, but the index is already up strongly and my past calls here were weak."
+     "why_en": "Pricier oil and hike risk are negatives, but the index is already up strongly and my past calls here were weak.",
+     "p1": 7234.75,
+     "chg": -0.09,
+     "hit": true
     },
     {
      "sym": "DX-Y.NYB",
@@ -1442,13 +1451,16 @@
      "p0": 106.111,
      "move": 0.2,
      "why_uk": "Тяга до безпечних активів та високі ставки підтримують долар, але на день він слабший; суттєвої зміни не очікується.",
-     "why_en": "Safe-haven demand and high rates support the dollar, but it is weaker today; no big change expected."
+     "why_en": "Safe-haven demand and high rates support the dollar, but it is weaker today; no big change expected.",
+     "p1": 106.031,
+     "chg": -0.08,
+     "hit": true
     }
-   ]
+   ],
+   "checked": 1797550250
   }
  ],
  "seen": [
-  "0a17a8a8b001fdb4",
   "da1fdb3e07bae997",
   "cbdfdb1606ded5bc",
   "2b9ed208db8e459f",
@@ -2247,6 +2259,7 @@
   "93a3dedae8052805",
   "3849589ecbca63d2",
   "0303ae21612a016b",
-  "3d575a588fbe91d8"
+  "3d575a588fbe91d8",
+  "57993c9a7ad8c2f2"
  ]
 }
