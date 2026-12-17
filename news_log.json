@@ -1320,17 +1320,68 @@
     }
    ],
    "checked": 1797375671
+  },
+  {
+   "id": "7d8a526546",
+   "ts": 1797513419,
+   "source": "CNBC",
+   "title": "European Central Bank follows Fed with interest rate hike",
+   "link": "https://www.cnbc.com/2026/12/17/boe-ecb-fed-interest-rates.html",
+   "headline_uk": "ЄЦБ підвищив відсоткову ставку услід за ФРС.",
+   "headline_en": "The ECB raised interest rates, following the Fed.",
+   "meaning_uk": "Синхронне посилення політики великими центробанками здебільшого вже враховане в цінах: дохідності високі, а ринки вже зросли за день. Реакція на 4 години, найімовірніше, буде слабкою та неоднозначною.",
+   "meaning_en": "Coordinated tightening by major central banks is largely priced in: yields are high and markets have already rallied today. The 4-hour reaction is likely muted and mixed.",
+   "horizon_h": 4,
+   "preds": [
+    {
+     "sym": "DX-Y.NYB",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 106.149,
+     "move": 0.2,
+     "why_uk": "Підвищення ЄЦБ злегка підтримує євро і тисне на долар, але це очікувано; долар уже впав на 0,44%.",
+     "why_en": "An ECB hike slightly supports the euro and weighs on the dollar, but it was expected and DXY is already down 0.44%."
+    },
+    {
+     "sym": "ES=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 7127.5,
+     "move": 0.5,
+     "why_uk": "Підвищення було очікуваним, акції вже зросли на 1,35%; додаткового імпульсу мало.",
+     "why_en": "The hike was expected and stocks are already up 1.35%, so there is little added impulse."
+    },
+    {
+     "sym": "NQ=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 27039.25,
+     "move": 0.8,
+     "why_uk": "Технологічні акції чутливі до дохідностей, але новина вже в ціні; ризики двосторонні.",
+     "why_en": "Tech is sensitive to yields, but the news is priced in and risks are two-sided."
+    },
+    {
+     "sym": "GC=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 3714.8,
+     "move": 0.7,
+     "why_uk": "Слабший долар підтримує золото, а високі дохідності обмежують; ефект взаємно гаситься.",
+     "why_en": "A softer dollar supports gold while high yields cap it, so the effects offset."
+    },
+    {
+     "sym": "BTC-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 45504.15,
+     "move": 0.8,
+     "why_uk": "Крипторинок у крайньому страху, відтік з ETF; чіткого напрямку від новини немає.",
+     "why_en": "Crypto sentiment is in extreme fear with ETF outflows; the news gives no clear direction."
+    }
+   ]
   }
  ],
  "seen": [
-  "b6ab46c7bead050b",
-  "205dddc7890c618a",
-  "87ad4366a4a927e2",
-  "b9022b0c17a8b94a",
-  "be2fac2f21088c9e",
-  "28a9d982dc182c9c",
-  "22c474f88c41b325",
-  "3dda9675b8fd4e15",
   "012512cd98cb9f7c",
   "76a3205f3f778307",
   "6072adc216f6e1cf",
@@ -2122,6 +2173,14 @@
   "c3343ca900ce4989",
   "25831ab50fd1089d",
   "aea8028f04098cb2",
-  "9d1eeb08b61e8989"
+  "9d1eeb08b61e8989",
+  "1eaeb09fa4ee56a0",
+  "2127773d7a7f3f6e",
+  "7a4e17b1648470f5",
+  "7353d1ca2b841b45",
+  "896207dbc93c1c2f",
+  "11a232ca49448fbf",
+  "736d871f3d17a797",
+  "7d8a526546f8af3b"
  ]
 }
