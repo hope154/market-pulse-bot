@@ -1420,61 +1420,157 @@ def _all_groups_recent() -> list[dict]:
     return list(out.values())
 
 
+def _fmt_bn(x: float) -> str:
+    return f"${abs(x) / 1e9:.{2 if abs(x) < 10e9 else 1}f} млрд" if abs(x) >= 1e9 else f"${abs(x) / 1e6:.0f} млн"
+
+
+def indicator_lines(moves: dict) -> tuple[list[str], list[str]]:
+    """Індикатори з поясненням простими словами: (рядки HTML, факти для ШІ)."""
+    import macro
+
+    out, facts = [], []
+    stocks = moves.get("NQ=F", 0)
+    v = macro.vol()
+    if v.get("VIX"):
+        p, c = v["VIX"]
+        trend = "різко спав" if c <= -8 else "спадає" if c < -2 else "різко зріс" if c >= 8 else "росте" if c > 2 else "без змін"
+        norm = ("нижче норми — на ринку спокійно" if p < 15 else "біля норми" if p < 20 else
+                "вище норми (~15) — інвестори ще нервують" if p < 30 else "дуже високо — паніка")
+        out.append(f"😨 <b>Страх (VIX {p:.1f}, {c:+.1f}%)</b> — страх за день {trend}; рівень {norm}.")
+        facts.append(f"VIX {p:.1f} ({c:+.1f}% today)")
+    y = macro.yields()
+    if y.get("DGS10"):
+        t10 = y["DGS10"]
+        bp = t10["d"]
+        if bp >= 3:
+            why = "позичати дорожчає — це зазвичай тисне на акції й крипту"
+            if stocks > 1:
+                why += ", але сьогодні ринок це проігнорував"
+        elif bp <= -3:
+            why = "позичати дешевшає — це підтримує акції й крипту"
+        else:
+            why = "майже без змін"
+        out.append(f"🏦 <b>Ставки</b> — 10-річні облігації США {t10['v']:.2f}% ({bp:+d} б.п.): {why}.")
+        facts.append(f"US10Y {t10['v']:.2f}% ({bp:+d}bp)")
+    k = macro.kalshi_fed()
+    if k.get("probs"):
+        name, p = k["probs"][0]
+        d = datetime.fromisoformat(k["date"])
+        what = macro.FED_UK.get(name, name)
+        risk = (" — для акцій і крипти це головний ризик" if "підвищення" in what else
+                " — це підтримка для ринку" if "зниження" in what else "")
+        out.append(f"🏛 <b>ФРС {d:%d.%m}</b> — ринок на {p}% чекає: <b>{html.escape(what)}</b>{risk} (ймовірності Kalshi).")
+        facts.append(f"Fed {d:%d %b}: market prices {p}% '{name}' (Kalshi)")
+    e = macro.etf_flows()
+    if e:
+        day, wk = e["last"] * 1e6, e["sum5"] * 1e6
+        if wk < 0:
+            tail = "великі інвестори поки забирають гроші — тиск на ціну BTC"
+        else:
+            tail = "великі інвестори докуповують — підтримка для BTC"
+        out.append(f"₿ <b>Біткоїн-ETF</b> — за {_ddmm(e['day'])} {'приплив' if day >= 0 else 'відтік'} {_fmt_bn(day)}, "
+                   f"за {e['n5']} торг. дн. {'+' if wk >= 0 else '−'}{_fmt_bn(wk)}: {tail}.")
+        facts.append(f"BTC ETF flows {e['last']:+.0f}m last day, {e['sum5']:+.0f}m over {e['n5']} days")
+    st = macro.stables()
+    if st.get("w") is not None:
+        w = st["w"]
+        tail = ("нові гроші заходять у крипту" if w > 0.5e9 else "свіжі гроші в крипту поки не заходять" if w < -0.2e9
+                else "приплив грошей у крипту на паузі")
+        out.append(f"💵 <b>Стейблкоїни</b> — {_fmt_bn(st['total'])}, за тиждень {'+' if w >= 0 else '−'}{_fmt_bn(w)}: {tail}.")
+        facts.append(f"stablecoins 7d {w / 1e9:+.1f}bn")
+    try:
+        import derivs
+        d = derivs.fetch("BTC")
+        if d:
+            f = d["f"] * 100
+            word = ("перегріте — багато ставок на ріст у борг, можливий різкий відкат" if f >= 0.03 else
+                    "багато ставок на падіння — можливий різкий виніс шортів угору" if f <= -0.01 else
+                    "без перекосу")
+            out.append(f"⚖️ <b>Плече на BTC</b> — фандинг {f:+.3f}%: {word}.")
+            facts.append(f"BTC funding {f:+.3f}%/8h")
+    except Exception:  # noqa: BLE001
+        pass
+    return out, facts
+
+
+def _day_verdict(moves: dict) -> str:
+    st = [moves[s] for s in ("ES=F", "NQ=F") if s in moves]
+    cr = [moves[s] for s in ("BTC-USD", "ETH-USD") if s in moves]
+    a = sum(st) / len(st) if st else 0
+    b = sum(cr) / len(cr) if cr else 0
+    def w(x, big, mid):
+        return "сильний ріст" if x >= big else "ріст" if x >= mid else "сильне падіння" if x <= -big else "падіння" if x <= -mid else "майже без змін"
+    return f"Акції: {w(a, 1.5, 0.3)} ({a:+.1f}%), крипта: {w(b, 4, 1)} ({b:+.1f}%)."
+
+
 def analysis_text() -> str:
-    """Вечірній аналіз ринку: цифри + коротке пояснення (Haiku), без порад."""
-    rows, moves = [], []
+    """Вечірній аналіз ринку: висновок дня, що сталося і чому, індикатори з поясненням, завтра, на що дивитися."""
+    rows, moves, mv_en = [], {}, []
     for s in ["ES=F", "NQ=F", "BTC-USD", "ETH-USD", "GC=F", "CL=F", "DX-Y.NYB"]:
         try:
             p, c = quotes.quote(s)
         except Exception:  # noqa: BLE001
             continue
+        moves[s] = c
         rows.append(html.escape(f"{quotes.label(s, 'uk'):<10} {quotes.money(s, p):>11} {c:+6.2f}%"))
-        moves.append(f"{quotes.label(s, 'en')} {c:+.2f}%")
-    parts = [f"📊 <b>АНАЛІЗ РИНКУ · {datetime.now(BERLIN):%d.%m}</b>", "<pre>" + "\n".join(rows) + "</pre>"]
+        mv_en.append(f"{quotes.label(s, 'en')} {c:+.2f}%")
     try:
-        import derivs
-        dl = derivs.short_line("uk")
-        if dl:
-            parts.append(dl)
-    except Exception:  # noqa: BLE001
-        pass
-    reg = []
-    try:
-        reg = [r["uk"] for r in insights.regime() if abs(r["c30"]) >= 0.5][:3]
-    except Exception:  # noqa: BLE001
-        pass
-    if reg:
-        parts.append("<b>Що зараз рухається разом</b> (кореляція 30 днів):\n" + "\n".join(html.escape(x) for x in reg))
-    mfacts = []
-    try:
-        import macro
-        mlines, mfacts = macro.block_uk()
-        if mlines:
-            parts.append("<b>Ставки, страх і потоки грошей</b>:\n" + "\n".join(mlines))
+        ind, facts = indicator_lines(moves)
     except Exception as e:  # noqa: BLE001
-        design.log(f"[channel] macro: {str(e)[:120]}")
-    heads = [it["title"] for it in NEWS["items"] if float(it.get("ts", 0)) > time.time() - 18 * 3600][-6:]
+        design.log(f"[channel] indicators: {str(e)[:120]}")
+        ind, facts = [], []
+    heads = [it["title"] for it in NEWS["items"] if float(it.get("ts", 0)) > time.time() - 20 * 3600][-8:]
+    try:
+        heads += [h["title"] for h in insights.news("NQ=F")[:5]]
+    except Exception:  # noqa: BLE001
+        pass
     tmr = datetime.now(BERLIN).date() + timedelta(days=1)
+    while tmr.weekday() >= 5:
+        tmr += timedelta(days=1)
     nxt = [g for g in _upcoming_groups() if datetime.fromtimestamp(g["ts"], BERLIN).date() == tmr]
-    try:
-        prompt = ("Ти ринковий аналітик каналу FGuide. Напиши 3-4 короткі речення українською простими словами: "
-                  "що сьогодні відбувалось на ринку і чому, на що звернути увагу завтра. Без порад купити/продати, "
-                  "без вигаданих фактів — лише з цих даних.\n"
-                  f"Зміни за добу: {', '.join(moves)}\nМакро: {'; '.join(mfacts) or 'немає'}\nГоловні новини: {' | '.join(heads) or 'немає'}\n"
-                  f"Завтра: {', '.join(insights.GROUP_NAME['uk'].get(g['group'], '') + ' о ' + format(datetime.fromtimestamp(g['ts'], BERLIN), '%H:%M') for g in nxt) or 'важливих подій США немає'}")
-        txt = insights.claude(prompt, insights.FAST, 400).strip()
-        if txt:
-            parts.append(html.escape(txt))
-    except Exception as e:  # noqa: BLE001
-        design.log(f"[channel] analysis ai: {str(e)[:100]}")
+    nxt_txt = ", ".join(insights.GROUP_NAME["uk"].get(g["group"], "") + " о " +
+                        format(datetime.fromtimestamp(g["ts"], BERLIN), "%H:%M") for g in nxt) or "важливих даних США немає"
+    ai = {}
+    prompt = ("Ти аналітик Telegram-каналу FGuide для звичайних людей, не професіоналів. Поясни день на ринку "
+              "українською, просто і конкретно, без жаргону і без порад купувати/продавати. Спирайся ЛИШЕ на ці дані, "
+              "нічого не вигадуй; якщо причину руху не видно з новин — так і скажи.\n\n"
+              f"Зміни за день: {', '.join(mv_en)}\nІндикатори: {'; '.join(facts) or '-'}\n"
+              f"Заголовки новин: {' | '.join(dict.fromkeys(heads)) or '-'}\nНаступний робочий день: {nxt_txt}\n\n"
+              'Відповідай ЛИШЕ JSON: {"verdict": "<одне речення-висновок дня, до 120 символів>", '
+              '"story": "<3-4 речення: що сталося і головна причина, як це пов\'язано між ринками>", '
+              '"watch": ["<на що дивитися завтра, коротко>", "<ще один пункт>"]}')
+    for model in (insights.SMART, insights.FAST):
+        try:
+            raw = insights.claude(prompt, model, 900)
+            m = re.search(r"\{[\s\S]*\}", raw or "")
+            d = json.loads(m.group(0)) if m else {}
+            if insights.looks_complete(d.get("story", ""), 80) and d.get("verdict"):
+                ai = d
+                break
+            design.log(f"[channel] analysis ai: неповна відповідь ({(raw or '')[:60]!r})")
+        except Exception as e:  # noqa: BLE001
+            design.log(f"[channel] analysis ai: {str(e)[:100]}")
+    parts = [f"📊 <b>АНАЛІЗ РИНКУ · {datetime.now(BERLIN):%d.%m}</b>",
+             f"<b>Коротко:</b> {html.escape(ai.get('verdict') or _day_verdict(moves), quote=False)}"]
+    if ai.get("story"):
+        parts.append(f"📰 <b>Що сталося</b>\n{html.escape(ai['story'], quote=False)}")
+    parts.append("<pre>" + "\n".join(rows) + "</pre>")
+    if ind:
+        parts.append("🔎 <b>Що кажуть індикатори</b>\n" + "\n\n".join(ind))
+    site = insights.site_data()
     if nxt:
-        site = insights.site_data()
         lines = []
         for g in nxt:
             rs = (site.get("reactions") or {}).get(g["group"]) or {}
-            exp = f" — очікуваний рух Nasdaq ±{rs['NQ=F']['avg_abs']:.1f}%" if rs.get("NQ=F") else ""
+            exp = (f" — зазвичай Nasdaq ±{rs['NQ=F']['avg_abs']:.1f}%, BTC ±{rs['BTC-USD']['avg_abs']:.1f}%"
+                   if rs.get("NQ=F") and rs.get("BTC-USD") else "")
             lines.append(f"{datetime.fromtimestamp(g['ts'], BERLIN):%H:%M} {html.escape(insights.GROUP_NAME['uk'].get(g['group'], g['title'] or ''))}{exp}")
-        parts.append("<b>Завтра</b>:\n" + "\n".join(lines))
+        parts.append(f"🗓 <b>{'Завтра' if tmr == datetime.now(BERLIN).date() + timedelta(days=1) else f'{tmr:%d.%m}'}</b> (час Берлін)\n" + "\n".join(lines))
+    else:
+        parts.append("🗓 <b>Далі</b>: важливих даних США немає — ринок рухатимуть новини й настрій.")
+    watch = [w for w in (ai.get("watch") or []) if isinstance(w, str) and w.strip()][:3]
+    if watch:
+        parts.append("👀 <b>На що дивитися</b>\n" + "\n".join(f"• {html.escape(w.strip(), quote=False)}" for w in watch))
     return "\n\n".join(parts) + "\n\n#аналіз"
 
 
