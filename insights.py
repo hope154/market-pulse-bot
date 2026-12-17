@@ -61,6 +61,12 @@ def claude(prompt: str, model: str = FAST, max_tokens: int = 1200, tools=None) -
     return "".join(b.text for b in msg.content if getattr(b, "type", "") == "text").strip()
 
 
+def looks_complete(text: str, min_len: int = 40) -> bool:
+    """Чи відповідь ШІ схожа на завершений текст (не обірвана на півслові)."""
+    t = (text or "").strip()
+    return len(t) >= min_len and t[-1] in ".!?…»\")"
+
+
 def is_crypto(sym: str) -> bool:
     return sym.endswith("-USD")
 
@@ -153,7 +159,12 @@ def explain_move(sym: str, chg: float, lang: str = "uk") -> str:
 Поясни {language} за 2–3 короткі речення: яка найімовірніша причина руху (спирайся лише на заголовки),
 і чи це схоже на разову новину чи на ширший тренд/настрій ринку. Якщо в заголовках причини не видно — так і скажи
 і назви, що зазвичай рухає цей актив. Без порад купувати чи продавати, без емодзі, без markdown."""
-        return claude(prompt, FAST, 500)
+        for attempt in range(2):
+            text = claude(prompt, FAST, 600)
+            if looks_complete(text):
+                return text
+            log(f"[insights] why {sym}: обірвана відповідь ({text[:40]!r}), спроба {attempt + 1}")
+        raise RuntimeError("модель двічі дала обірвану відповідь")
     try:
         return cached(f"why:{sym}:{lang}:{round(chg)}", 3600, f)
     except Exception as e:  # noqa: BLE001
