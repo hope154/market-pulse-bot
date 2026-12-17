@@ -555,50 +555,108 @@ def ask(question: str, syms: list[str], lang: str = "uk", holdings: dict | None 
 
 
 # ---------------------------------------------------------------- ранкове зведення
+def _morning_ai(lang: str, mv: list[str], facts: list[str], heads: list[str], today_txt: str) -> dict:
+    uk = lang == "uk"
+    prompt = (("Ти аналітик Telegram-бота FGuide для звичайних людей. Напиши ранкове зведення українською — просто, "
+               "конкретно, без жаргону і без порад купувати/продавати. Спирайся ЛИШЕ на ці дані, нічого не вигадуй; "
+               "якщо причину руху не видно з новин — так і скажи.\n\n") if uk else
+              ("You write the morning brief of the FGuide Telegram bot for ordinary people. Plain English, concrete, "
+               "no jargon, no buy/sell advice. Use ONLY this data, invent nothing; if the reason for a move is not "
+               "in the headlines, say so.\n\n"))
+    prompt += (f"Changes over 24h: {', '.join(mv)}\nIndicators: {'; '.join(facts) or '-'}\n"
+                f"Headlines: {' | '.join(dict.fromkeys(heads)) or '-'}\nToday's US events/earnings: {today_txt}\n\n")
+    prompt += ('Answer ONLY JSON: {"verdict": "<one sentence: the mood this morning, max 120 chars>", '
+               '"story": "<2-3 sentences: what happened since yesterday and the main reason>", '
+               '"watch": ["<what to watch today, short>", "<one more>"]}' +
+               (" — усі значення українською." if uk else ""))
+    for model in (SMART, FAST):
+        try:
+            raw = claude(prompt, model, 800)
+            m = re.search(r"\{[\s\S]*\}", raw or "")
+            d = json.loads(m.group(0)) if m else {}
+            if looks_complete(d.get("story", ""), 60) and d.get("verdict"):
+                return d
+            log(f"[digest] ai: неповна відповідь ({(raw or '')[:60]!r})")
+        except Exception as e:  # noqa: BLE001
+            log(f"[digest] ai: {str(e)[:100]}")
+    return {}
+
+
 def digest(syms: list[str], lang: str = "uk", holdings: dict | None = None) -> str:
     uk = lang == "uk"
-    rows, movers = [], []
+    rows, moves, mv = [], {}, []
     for s in syms:
         try:
             p, c = quotes.quote(s)
         except Exception:  # noqa: BLE001
             continue
+        moves[s] = c
         rows.append(html.escape(f"{quotes.label(s, lang):<10} {quotes.money(s, p):>11} {c:+6.2f}%"))
-        if abs(c) >= MOVE_THR[kind(s)] * 0.5:
-            movers.append((abs(c), s, c))
-    head = f"{'ДОБРОГО РАНКУ' if uk else 'GOOD MORNING'} · {datetime.now(BERLIN):%d.%m}"
-    parts = [head, "<pre>" + "\n".join(rows) + "</pre>"]
-    for _, s, c in sorted(movers, reverse=True)[:2]:
-        why = explain_move(s, c, lang)
-        if why:
-            parts.append(f"<b>{html.escape(quotes.label(s, lang))} {c:+.1f}%</b> — {html.escape(why)}")
+        mv.append(f"{quotes.label(s, 'en')} {c:+.2f}%")
+    # події та звіти сьогодні
     evs = week_events(lang)
     today = datetime.now(BERLIN).date()
     todays = [e for e in evs if datetime.fromtimestamp(e["ts"], BERLIN).date() == today]
-    if todays:
-        lines = []
-        for e in todays[:5]:
-            line = f"{datetime.fromtimestamp(e['ts'], BERLIN):%H:%M} {html.escape(e['title'] or '')}"
-            g = e.get("group")
-            rs = (site_data().get("reactions") or {}).get(g) if g else None
-            if rs:
-                pick = [s for s in syms if s in rs] or list(rs)[:2]
-                line += "\n   " + ("зазвичай: " if uk else "usually: ") + "; ".join(
-                    f"{quotes.label(s, lang)} ±{rs[s]['avg_abs']:.1f}%" for s in pick[:3])
-            lines.append(line)
-        parts.append(("<b>СЬОГОДНІ</b>\n" if uk else "<b>TODAY</b>\n") + "\n".join(lines))
+    ev_lines, ev_txt = [], []
+    seen_t = set()
+    for e in todays:
+        g = e.get("group")
+        key = (e["ts"], g or e.get("title"))
+        if key in seen_t:
+            continue
+        seen_t.add(key)
+        name = (GROUP_NAME[lang].get(g) if g else None) or e.get("title") or ""
+        line = f"{datetime.fromtimestamp(e['ts'], BERLIN):%H:%M} <b>{html.escape(name)}</b>"
+        if e.get("forecast"):
+            line += f" — {'прогноз' if uk else 'forecast'} {html.escape(e['forecast'])}"
+        rs = (site_data().get("reactions") or {}).get(g) if g else None
+        if rs:
+            pick = [s for s in syms if s in rs] or [s for s in ("NQ=F", "BTC-USD") if s in rs]
+            line += ("\n   " + ("зазвичай рух за день: " if uk else "usual daily move: ") +
+                     ", ".join(f"{quotes.label(s, lang)} ±{rs[s]['avg_abs']:.1f}%" for s in pick[:3]))
+        ev_lines.append(line)
+        ev_txt.append(f"{name} at {datetime.fromtimestamp(e['ts'], BERLIN):%H:%M} Berlin")
+        if len(ev_lines) >= 5:
+            break
     soon = earnings_soon(syms, 1)
     if soon:
-        parts.append(("Звіти: " if uk else "Earnings: ") + ", ".join(f"{s} {d}" for s, (d, _) in soon.items()))
-    if any(is_crypto(s) for s in syms):
+        ev_lines.append(("Звіти компаній: " if uk else "Earnings: ") + ", ".join(f"{s} ({d})" for s, (d, _) in soon.items()))
+        ev_txt.append("earnings: " + ", ".join(soon))
+    # індикатори з поясненням (лише українською)
+    ind, facts = [], []
+    if uk:
         try:
-            import derivs
-
-            dl = derivs.short_line(lang)
-            if dl:
-                parts.append(dl)
+            import macro
+            only = ("vix", "fed", "rates") + (("etf", "lev") if any(is_crypto(s) for s in syms) else ())
+            ind, facts = macro.explained_lines(moves, only)
         except Exception as e:  # noqa: BLE001
-            log(f"[digest] derivs: {str(e)[:100]}")
+            log(f"[digest] indicators: {str(e)[:100]}")
+    heads = []
+    for s in (["NQ=F"] + [s for s in ("BTC-USD",) if any(is_crypto(x) for x in syms)]):
+        try:
+            heads += [h["title"] for h in news(s)[:5]]
+        except Exception:  # noqa: BLE001
+            pass
+    ai = cached(f"morning:{lang}:{','.join(sorted(syms))}:{datetime.now(BERLIN):%Y%m%d%H}", 3600,
+                lambda: _morning_ai(lang, mv, facts, heads, "; ".join(ev_txt) or "none"))
+    head = f"☀️ <b>{'ДОБРОГО РАНКУ' if uk else 'GOOD MORNING'} · {datetime.now(BERLIN):%d.%m}</b>"
+    parts = [head]
+    if ai.get("verdict"):
+        parts.append(f"<b>{'Коротко' if uk else 'In short'}:</b> {html.escape(ai['verdict'], quote=False)}")
+    if ai.get("story"):
+        parts.append(f"📰 <b>{'Що сталося' if uk else 'What happened'}</b>\n{html.escape(ai['story'], quote=False)}")
+    parts.append("<pre>" + "\n".join(rows) + "</pre>")
+    if ev_lines:
+        parts.append(f"🗓 <b>{'Сьогодні' if uk else 'Today'}</b> ({'час Берлін' if uk else 'Berlin time'})\n" + "\n".join(ev_lines))
+    else:
+        parts.append("🗓 " + ("Сьогодні важливих даних США немає — ринок рухатимуть новини й настрій." if uk
+                              else "No major US data today — news and mood will drive the market."))
+    if ind:
+        parts.append("🔎 <b>Що кажуть індикатори</b>\n" + "\n\n".join(ind))
+    watch = [w for w in (ai.get("watch") or []) if isinstance(w, str) and w.strip()][:3]
+    if watch:
+        parts.append(f"👀 <b>{'На що дивитися' if uk else 'What to watch'}</b>\n" +
+                     "\n".join(f"• {html.escape(w.strip(), quote=False)}" for w in watch))
     parts.append("Не фінпорада · /digest off — вимкнути" if uk else "Not financial advice · /digest off — turn off")
     return "\n\n".join(parts)
 

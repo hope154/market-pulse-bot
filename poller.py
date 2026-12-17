@@ -1420,79 +1420,6 @@ def _all_groups_recent() -> list[dict]:
     return list(out.values())
 
 
-def _fmt_bn(x: float) -> str:
-    return f"${abs(x) / 1e9:.{2 if abs(x) < 10e9 else 1}f} млрд" if abs(x) >= 1e9 else f"${abs(x) / 1e6:.0f} млн"
-
-
-def indicator_lines(moves: dict) -> tuple[list[str], list[str]]:
-    """Індикатори з поясненням простими словами: (рядки HTML, факти для ШІ)."""
-    import macro
-
-    out, facts = [], []
-    stocks = moves.get("NQ=F", 0)
-    v = macro.vol()
-    if v.get("VIX"):
-        p, c = v["VIX"]
-        trend = "різко спав" if c <= -8 else "спадає" if c < -2 else "різко зріс" if c >= 8 else "росте" if c > 2 else "без змін"
-        norm = ("нижче норми — на ринку спокійно" if p < 15 else "біля норми" if p < 20 else
-                "вище норми (~15) — інвестори ще нервують" if p < 30 else "дуже високо — паніка")
-        out.append(f"😨 <b>Страх (VIX {p:.1f}, {c:+.1f}%)</b> — страх за день {trend}; рівень {norm}.")
-        facts.append(f"VIX {p:.1f} ({c:+.1f}% today)")
-    y = macro.yields()
-    if y.get("DGS10"):
-        t10 = y["DGS10"]
-        bp = t10["d"]
-        if bp >= 3:
-            why = "позичати дорожчає — це зазвичай тисне на акції й крипту"
-            if stocks > 1:
-                why += ", але сьогодні ринок це проігнорував"
-        elif bp <= -3:
-            why = "позичати дешевшає — це підтримує акції й крипту"
-        else:
-            why = "майже без змін"
-        out.append(f"🏦 <b>Ставки</b> — 10-річні облігації США {t10['v']:.2f}% ({bp:+d} б.п.): {why}.")
-        facts.append(f"US10Y {t10['v']:.2f}% ({bp:+d}bp)")
-    k = macro.kalshi_fed()
-    if k.get("probs"):
-        name, p = k["probs"][0]
-        d = datetime.fromisoformat(k["date"])
-        what = macro.FED_UK.get(name, name)
-        risk = (" — для акцій і крипти це головний ризик" if "підвищення" in what else
-                " — це підтримка для ринку" if "зниження" in what else "")
-        out.append(f"🏛 <b>ФРС {d:%d.%m}</b> — ринок на {p}% чекає: <b>{html.escape(what)}</b>{risk} (ймовірності Kalshi).")
-        facts.append(f"Fed {d:%d %b}: market prices {p}% '{name}' (Kalshi)")
-    e = macro.etf_flows()
-    if e:
-        day, wk = e["last"] * 1e6, e["sum5"] * 1e6
-        if wk < 0:
-            tail = "великі інвестори поки забирають гроші — тиск на ціну BTC"
-        else:
-            tail = "великі інвестори докуповують — підтримка для BTC"
-        out.append(f"₿ <b>Біткоїн-ETF</b> — за {_ddmm(e['day'])} {'приплив' if day >= 0 else 'відтік'} {_fmt_bn(day)}, "
-                   f"за {e['n5']} торг. дн. {'+' if wk >= 0 else '−'}{_fmt_bn(wk)}: {tail}.")
-        facts.append(f"BTC ETF flows {e['last']:+.0f}m last day, {e['sum5']:+.0f}m over {e['n5']} days")
-    st = macro.stables()
-    if st.get("w") is not None:
-        w = st["w"]
-        tail = ("нові гроші заходять у крипту" if w > 0.5e9 else "свіжі гроші в крипту поки не заходять" if w < -0.2e9
-                else "приплив грошей у крипту на паузі")
-        out.append(f"💵 <b>Стейблкоїни</b> — {_fmt_bn(st['total'])}, за тиждень {'+' if w >= 0 else '−'}{_fmt_bn(w)}: {tail}.")
-        facts.append(f"stablecoins 7d {w / 1e9:+.1f}bn")
-    try:
-        import derivs
-        d = derivs.fetch("BTC")
-        if d:
-            f = d["f"] * 100
-            word = ("перегріте — багато ставок на ріст у борг, можливий різкий відкат" if f >= 0.03 else
-                    "багато ставок на падіння — можливий різкий виніс шортів угору" if f <= -0.01 else
-                    "без перекосу")
-            out.append(f"⚖️ <b>Плече на BTC</b> — фандинг {f:+.3f}%: {word}.")
-            facts.append(f"BTC funding {f:+.3f}%/8h")
-    except Exception:  # noqa: BLE001
-        pass
-    return out, facts
-
-
 def _day_verdict(moves: dict) -> str:
     st = [moves[s] for s in ("ES=F", "NQ=F") if s in moves]
     cr = [moves[s] for s in ("BTC-USD", "ETH-USD") if s in moves]
@@ -1515,7 +1442,8 @@ def analysis_text() -> str:
         rows.append(html.escape(f"{quotes.label(s, 'uk'):<10} {quotes.money(s, p):>11} {c:+6.2f}%"))
         mv_en.append(f"{quotes.label(s, 'en')} {c:+.2f}%")
     try:
-        ind, facts = indicator_lines(moves)
+        import macro
+        ind, facts = macro.explained_lines(moves)
     except Exception as e:  # noqa: BLE001
         design.log(f"[channel] indicators: {str(e)[:120]}")
         ind, facts = [], []
