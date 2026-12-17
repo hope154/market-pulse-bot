@@ -2,6 +2,7 @@
 Дані — безплатні API Nasdaq (календар звітів, ланцюжок опціонів, історія звітів) і Yahoo (ціни)."""
 
 import html
+import json
 import re
 import sys
 import time
@@ -111,40 +112,124 @@ def past_reactions(sym: str) -> list[float]:
     return out
 
 
-def preview_text(items: list[dict]) -> str:
-    parts = ["📣 <b>ЗВІТИ ВЕЛИКИХ КОМПАНІЙ</b>"]
+_notes: dict = {}
+
+
+def company_note(sym: str, name: str) -> dict:
+    """Одне речення «що за компанія» і «на кого ще вплине звіт» (Haiku, кеш на запуск)."""
+    if sym in _notes:
+        return _notes[sym]
+    prompt = (f"Company: {name} ({sym}). Answer ONLY JSON in Ukrainian, plain words for ordinary people: "
+              '{"about": "<що робить компанія, одне коротке речення>", '
+              '"impact": "<на які ще акції чи сектори зазвичай впливає її звіт і чому, одне речення>"}')
+    d = {}
+    try:
+        raw = insights.claude(prompt, insights.FAST, 300)
+        m = re.search(r"\{[\s\S]*\}", raw or "")
+        d = json.loads(m.group(0)) if m else {}
+        d = {k: v for k, v in d.items() if isinstance(v, str) and insights.looks_complete(v, 20)}
+    except Exception as e:  # noqa: BLE001
+        log(f"[earnings] note {sym}: {str(e)[:80]}")
+    _notes[sym] = d
+    return d
+
+
+def short_name(name: str) -> str:
+    return re.split(r",| Inc| Corporation| Corp| Ltd| Holdings| Company| Co\.", name)[0].strip()
+
+
+def reaction_day(it: dict) -> date:
+    """День, коли біржа реагує на звіт: до відкриття — той самий; після закриття / невідомо — наступний робочий."""
+    d = it["day"]
+    if it.get("time") == "time-pre-market":
+        return d
+    d = d + timedelta(days=1)
+    while d.weekday() >= 5:
+        d += timedelta(days=1)
+    return d
+
+
+def preview(items: list[dict]) -> tuple[str, dict]:
+    """(текст поста, {sym: інформація для поста-результату})."""
+    blocks, info = [], {}
     for it in items:
-        sym = it["sym"]
-        name = html.escape(it["name"].split(" Inc")[0].split(" Corporation")[0].split(",")[0])
-        when = WHEN_UK.get(it["time"], "час не вказано")
-        head = f"<b>{html.escape(sym)}</b> · {name} — {it['day']:%d.%m}, {when}"
-        lines = [head]
+        sym, name = it["sym"], short_name(it["name"])
+        when = {"time-pre-market": "до відкриття біржі (≈ до 15:30 Берлін)",
+                "time-after-hours": "після закриття біржі (≈ після 22:00 Берлін)"}.get(it["time"], "час не вказано")
+        lines = [f"🏢 <b>{html.escape(sym)} · {html.escape(name)}</b>", f"🕐 {it['day']:%d.%m}, {when}"]
+        note = company_note(sym, it["name"])
+        if note.get("about"):
+            lines.append(f"Що за компанія: {html.escape(note['about'], quote=False)}")
         try:
             im = implied_move(sym, it["day"])
         except Exception as e:  # noqa: BLE001
             log(f"[earnings] {sym} options: {str(e)[:80]}")
             im = None
-        if im:
-            lines.append(f"Опціони закладають рух ±{im['move']:.1f}% (≈ ±${im['price'] * im['move'] / 100:,.0f} від ${im['price']:,.2f})")
         try:
             pr = past_reactions(sym)
         except Exception as e:  # noqa: BLE001
             log(f"[earnings] {sym} history: {str(e)[:80]}")
             pr = []
+        avg = sum(abs(x) for x in pr) / len(pr) if pr else None
+        if im:
+            dlr = f"{im['price'] * im['move'] / 100:,.0f}".replace(",", " ")
+            px = f"{im['price']:,.2f}".replace(",", " ")
+            lines.append(f"📏 <b>Очікуваний рух: ±{im['move']:.1f}%</b> (≈ ±${dlr} від ${px}) — стільки закладено "
+                         f"в ціни опціонів, у будь-який бік.")
         if pr:
-            avg = sum(abs(x) for x in pr) / len(pr)
-            lines.append("Минулі звіти: " + ", ".join(f"{x:+.1f}%" for x in pr) + f" (у середньому ±{avg:.1f}%)")
-            if im:
-                if im["move"] > avg * 1.25:
-                    lines.append("Цього разу ринок чекає більшого руху, ніж зазвичай.")
-                elif im["move"] < avg * 0.8:
-                    lines.append("Ринок закладає менший рух, ніж бував раніше — сюрприз може рухнути сильніше.")
+            lines.append("📊 Після 4 минулих звітів: " + ", ".join(f"{x:+.1f}%" for x in pr) + f" — у середньому ±{avg:.1f}%.")
+        if im and avg:
+            if im["move"] > avg * 1.25:
+                lines.append("💡 Ринок чекає більшого руху, ніж зазвичай, — інвестори нервують перед цим звітом.")
+            elif im["move"] < avg * 0.8:
+                lines.append("💡 Ринок чекає меншого руху, ніж бувало, — якщо звіт здивує, реакція може бути сильнішою.")
+            else:
+                lines.append("💡 Ринок чекає звичайного для цієї акції розмаху.")
+        if note.get("impact"):
+            lines.append(f"🔗 {html.escape(note['impact'], quote=False)}")
         if it.get("eps_fc"):
-            lines.append(f"Прогноз прибутку на акцію: {html.escape(it['eps_fc'])}")
-        parts.append("\n".join(lines))
-    parts.append("<i>«Закладений рух» — ціна опціонів-стредлу: ринок платить за рух приблизно такого розміру "
-                 "в будь-який бік. Це не прогноз напрямку.</i>")
-    return "\n\n".join(parts) + "\n\n#звіти"
+            lines.append(f"Прогноз аналітиків: прибуток {html.escape(it['eps_fc'])} на акцію.")
+        blocks.append("\n".join(lines))
+        info[sym] = {"day": f"{reaction_day(it):%Y-%m-%d}", "move": im["move"] if im else None, "avg": avg,
+                     "name": name}
+    head = "📣 <b>ЗВІТ ВЕЛИКОЇ КОМПАНІЇ</b>" if len(items) == 1 else "📣 <b>ЗВІТИ ВЕЛИКИХ КОМПАНІЙ</b>"
+    text = "\n\n".join([head] + blocks) + "\n\nНаступного дня покажемо, як акція зреагувала насправді.\n\n#звіти"
+    return text, info
+
+
+def preview_text(items: list[dict]) -> str:
+    return preview(items)[0]
+
+
+def result_text(sym: str, inf: dict) -> str | None:
+    """Пост-результат: як акція зреагувала на звіт проти очікувань."""
+    try:
+        p, chg = quotes.quote(sym, ttl=0)
+    except Exception as e:  # noqa: BLE001
+        log(f"[earnings] result {sym}: {str(e)[:80]}")
+        return None
+    mv = inf.get("move")
+    lines = [f"📣 <b>РЕЗУЛЬТАТ ЗВІТУ: {html.escape(sym)} {chg:+.1f}%</b>",
+             f"{html.escape(inf.get('name') or sym)}: зараз ${p:,.2f}".replace(",", " ") + f" ({chg:+.1f}% від учорашнього закриття)."]
+    if mv:
+        cmp_ = ("більше, ніж чекали опціони" if abs(chg) > mv * 1.15 else
+                "менше, ніж чекали опціони" if abs(chg) < mv * 0.85 else "приблизно як чекали опціони")
+        lines.append(f"📏 Опціони закладали ±{mv:.1f}% — рух {cmp_}.")
+    try:
+        heads = [h["title"] for h in insights.news(sym)[:6]]
+    except Exception:  # noqa: BLE001
+        heads = []
+    if heads:
+        try:
+            txt = insights.claude(
+                f"{sym} stock moved {chg:+.1f}% after its earnings report. Headlines: {' | '.join(heads)}\n"
+                "Поясни українською за 2 короткі речення простими словами, чому акція так зреагувала (лише з заголовків; "
+                "якщо причини не видно — так і скажи). Без порад, без markdown.", insights.FAST, 300)
+            if insights.looks_complete(txt):
+                lines.append("📰 " + html.escape(txt.strip(), quote=False))
+        except Exception as e:  # noqa: BLE001
+            log(f"[earnings] result ai {sym}: {str(e)[:80]}")
+    return "\n\n".join(lines) + "\n\n#звіти"
 
 
 def upcoming(now: datetime | None = None) -> list[dict]:

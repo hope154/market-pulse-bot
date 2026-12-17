@@ -1594,9 +1594,32 @@ def check_earnings():
     items = [x for x in earnings.upcoming() if f"{x['sym']}:{x['day']}" not in done]
     if not items:
         return
-    ch_post(earnings.preview_text(items) + ch_footer())
+    text, info = earnings.preview(items)
+    ch_post(text + ch_footer())
     ch["erd"] = (list(done) + [f"{x['sym']}:{x['day']}" for x in items])[-40:]
+    pend = ch.setdefault("erres", {})
+    pend.update(info)
     store.touch()
+
+
+def check_earnings_results():
+    """Наступного дня після звіту (≈ 16:15 Берлін, після відкриття США) — як акція зреагувала насправді."""
+    now = datetime.now(BERLIN)
+    if not CHANNEL or now.weekday() >= 5 or not ((16, 15) <= (now.hour, now.minute) < (19, 0)):
+        return
+    ch = ch_state()
+    pend = ch.get("erres") or {}
+    today = f"{now:%Y-%m-%d}"
+    import earnings
+    for sym, inf in list(pend.items()):
+        if inf.get("day", "") > today:
+            continue
+        pend.pop(sym, None)
+        store.touch()
+        if inf.get("day") == today:
+            t = earnings.result_text(sym, inf)
+            if t:
+                ch_post(t + ch_footer())
 
 
 # ---------------------------------------------------------------- канал: крипто-тривоги (перекіс плеча, різкі зміни ставок, потоки ETF)
@@ -1608,7 +1631,7 @@ def _ddmm(day: str) -> str:
 
 
 def crypto_alerts() -> list[tuple[str, str]]:
-    """[(ключ, текст)] — лише справді незвичні ситуації."""
+    """[(ключ, текст)] — лише справді незвичні ситуації, з поясненням простими словами."""
     import derivs
     import macro
 
@@ -1622,21 +1645,59 @@ def crypto_alerts() -> list[tuple[str, str]]:
                 "oi_up" if oc is not None and oc >= 15 else "oi_down" if oc is not None and oc <= -15 else None)
         if not kind:
             continue
-        pc = derivs.price_chg(coin)
-        head = {"hot": f"🔥 <b>{coin}: ПЛЕЧЕ ПЕРЕГРІТЕ</b>", "neg": f"🧊 <b>{coin}: ПЕРЕКІС У ШОРТИ</b>",
-                "oi_up": f"⚡ <b>{coin}: РІЗКО ЗРОСЛИ СТАВКИ З ПЛЕЧЕМ</b>",
-                "oi_down": f"💥 <b>{coin}: МАСОВЕ ЗАКРИТТЯ ПОЗИЦІЙ</b>"}[kind]
-        body = derivs.describe(coin, d, pc, "uk")
-        price = f"Ціна за добу: {pc:+.1f}%." if pc is not None else ""
-        out.append((f"{coin}:{kind}", "\n\n".join([head, html.escape(price + " " + " ".join(body)).strip(),
-                                                   f"Дані: {d.get('src', '')}"])))
+        pc = derivs.price_chg(coin) or 0.0
+        fp = f * 100
+        up = pc >= 0
+        oi = f"{oc:+.1f}%" if oc is not None else "—"
+        fund_word = ("звичайний, перегріву немає" if -0.01 < fp < 0.03 else
+                     "високий: ставок на ріст у борг забагато" if fp >= 0.03 else "від'ємний: переважають ставки на падіння")
+        if kind == "hot":
+            head = f"🔥 <b>{coin}: ПЛЕЧЕ ПЕРЕГРІТЕ</b>"
+            what = (f"Трейдери масово ставлять на ріст {coin} у борг: фандинг {fp:+.3f}% за 8 год — це в кілька разів вище "
+                    f"норми (~0.01%). Ціна за добу {pc:+.1f}%.")
+            mean = "Тим, хто ставить на ріст, доводиться доплачувати — ринок «перегрітий» оптимізмом."
+            risk = ("Коли таких позицій забагато, навіть невелике падіння може запустити ланцюг примусових закриттів "
+                    "(ліквідацій) і різкий відкат униз.")
+        elif kind == "neg":
+            head = f"🧊 <b>{coin}: ПЕРЕКІС У ШОРТИ</b>"
+            what = f"Більшість ставить на падіння {coin}: фандинг {fp:+.3f}% за 8 год (від'ємний). Ціна за добу {pc:+.1f}%."
+            mean = "Песимізму забагато — ті, хто ставить на падіння, доплачують тим, хто ставить на ріст."
+            risk = ("Якщо ціна піде вгору, шорти почнуть примусово закриватися — це може дати різкий стрибок угору "
+                    "(«шорт-сквіз»).")
+        elif kind == "oi_up":
+            head = f"⚡ <b>{coin}: РІЗКО ЗРОСЛИ СТАВКИ З ПЛЕЧЕМ</b>"
+            what = (f"Ціна {coin} за добу {pc:+.1f}%, а кількість відкритих позицій з плечем (відкритий інтерес) {oi}. "
+                    f"Фандинг {fp:+.3f}% — {fund_word}.")
+            mean = (f"{'Ріст' if up else 'Падіння'} підживлюють нові ставки в борг, а не лише звичайні "
+                    f"{'покупки' if up else 'продажі'}.")
+            risk = (f"Такий рух нестійкий: якщо ціна {'розвернеться вниз' if up else 'відскочить угору'}, позиції з плечем "
+                    "почнуть примусово закриватися, і рух у протилежний бік може бути різким.")
+        else:
+            head = f"💥 <b>{coin}: МАСОВЕ ЗАКРИТТЯ ПОЗИЦІЙ</b>"
+            what = f"Відкритий інтерес {coin} за добу {oi}: трейдери масово закрили позиції з плечем. Ціна за добу {pc:+.1f}%."
+            mean = ("Схоже на хвилю ліквідацій або фіксацію: «зайве» плече вимито з ринку.")
+            risk = "Після такого очищення ринок часто стає спокійнішим — менше палива для різких рухів."
+        hc = derivs.history_check(coin, d)
+        hist = ""
+        if hc:
+            hist = (f"\n\n📊 <b>Як бувало раніше</b>\nЗа 30 днів у схожих умовах ціна наступної доби падала "
+                    f"{hc['down']} з {hc['n']} разів.")
+        out.append((f"{coin}:{kind}", f"{head}\n\n📍 <b>Що сталося</b>\n{html.escape(what, quote=False)}\n\n"
+                                      f"💡 <b>Що це означає</b>\n{html.escape(mean, quote=False)}\n\n"
+                                      f"⚠️ <b>Ризик</b>\n{html.escape(risk, quote=False)}{hist}\n\n"
+                                      f"<i>Дані: {html.escape(d.get('src', ''))}. Плече — торгівля в борг; фандинг — "
+                                      f"плата між тими, хто ставить на ріст і на падіння.</i>"))
     e = macro.etf_flows()
     if e and abs(e["last"]) >= 500:
-        word = "ЗАЙШЛО" if e["last"] > 0 else "ВИЙШЛО"
-        out.append((f"ETF:{e['day']}", f"🏦 <b>З БІТКОЇН-ETF {word} {abs(e['last']):,.0f} МЛН $ ЗА ДЕНЬ</b>".replace(",", " ")
-                    + f"\n\nДані за {_ddmm(e['day'])}. За останні {e['n5']} торг. дн. сумарно {e['sum5']:+,.0f} млн $.".replace(",", " ")
-                    + ("\n\nВеликі припливи в ETF — це попит від інвесторів і фондів; великі відтоки часто тиснуть на ціну."
-                       )))
+        inflow = e["last"] > 0
+        head = f"🏦 <b>{'У БІТКОЇН-ETF ЗАЙШЛО' if inflow else 'З БІТКОЇН-ETF ВИЙШЛО'} ${abs(e['last']):,.0f} МЛН ЗА ДЕНЬ</b>".replace(",", " ")
+        what = (f"Дані за {_ddmm(e['day'])}. За останні {e['n5']} торгові дні сумарно "
+                f"{'+' if e['sum5'] >= 0 else '−'}${abs(e['sum5']):,.0f} млн.").replace(",", " ")
+        mean = ("Великі інвестори й фонди купують біткоїн через біржові фонди — це прямий попит на BTC." if inflow else
+                "Великі інвестори й фонди забирають гроші з біткоїн-фондів — фондам доводиться продавати BTC.")
+        trend = ("Потік у той самий бік кілька днів поспіль — сильніший сигнал, ніж один день."
+                 if (e["sum5"] > 0) == inflow else "Але за тиждень загальний потік протилежний — це може бути разовий день.")
+        out.append((f"ETF:{e['day']}", f"{head}\n\n📍 <b>Що сталося</b>\n{what}\n\n💡 <b>Що це означає</b>\n{mean}\n{trend}"))
     return out
 
 
@@ -2051,7 +2112,7 @@ def main():
     while time.time() < deadline:
         if time.time() - last_check > ALERT_EVERY:
             last_check = time.time()
-            for fn in (check_alerts, check_moves, check_digest, check_weekly, check_news, check_events, check_analysis, check_accuracy, check_earnings, check_crypto_alerts, check_insiders,
+            for fn in (check_alerts, check_moves, check_digest, check_weekly, check_news, check_events, check_analysis, check_accuracy, check_earnings, check_earnings_results, check_crypto_alerts, check_insiders,
                        check_feedback):
                 try:
                     fn()
