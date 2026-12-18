@@ -1478,7 +1478,10 @@
      "p0": 106.298,
      "move": 0.2,
      "why_uk": "Яструбна риторика підтримує долар, хоча ставки вже в ціні.",
-     "why_en": "Hawkish rhetoric supports the dollar, though a hike is mostly priced in."
+     "why_en": "Hawkish rhetoric supports the dollar, though a hike is mostly priced in.",
+     "p1": 106.269,
+     "chg": -0.03,
+     "hit": false
     },
     {
      "sym": "NQ=F",
@@ -1487,7 +1490,10 @@
      "p0": 27589.0,
      "move": 0.8,
      "why_uk": "Вищі ставки тиснуть на технології, але ефект уже врахований; історія прогнозів слабка.",
-     "why_en": "Higher rates weigh on tech, but it is largely priced in; my track record here is weak."
+     "why_en": "Higher rates weigh on tech, but it is largely priced in; my track record here is weak.",
+     "p1": 28045.0,
+     "chg": 1.65,
+     "hit": false
     },
     {
      "sym": "ES=F",
@@ -1496,7 +1502,10 @@
      "p0": 7263.25,
      "move": 0.5,
      "why_uk": "Новина очікувана, суттєвого руху не варто чекати.",
-     "why_en": "The message is expected, so no major move is likely."
+     "why_en": "The message is expected, so no major move is likely.",
+     "p1": 7361.0,
+     "chg": 1.35,
+     "hit": false
     },
     {
      "sym": "BTC-USD",
@@ -1505,7 +1514,10 @@
      "p0": 44449.38,
      "move": 1.0,
      "why_uk": "Крипторинок у крайньому страху, а яструбний сигнал уже відомий; різкий рух малоймовірний.",
-     "why_en": "Crypto is already in extreme fear and the hawkish signal is known; a sharp move is unlikely."
+     "why_en": "Crypto is already in extreme fear and the hawkish signal is known; a sharp move is unlikely.",
+     "p1": 45860.64,
+     "chg": 3.17,
+     "hit": false
     },
     {
      "sym": "GC=F",
@@ -1514,15 +1526,16 @@
      "p0": 3658.8,
      "move": 0.8,
      "why_uk": "Сильний долар і вищі ставки тиснуть на золото, але воно вже впало на 2% за день.",
-     "why_en": "A stronger dollar and higher rates weigh on gold, but it has already dropped 2% today."
+     "why_en": "A stronger dollar and higher rates weigh on gold, but it has already dropped 2% today.",
+     "p1": 3674.2,
+     "chg": 0.42,
+     "hit": false
     }
-   ]
+   ],
+   "checked": 1797619575
   }
  ],
  "seen": [
-  "ef2fca20fd3030e8",
-  "9e8401cce435e646",
-  "297aa0e72d98784d",
   "61e7992970765ebd",
   "566be7f59858cb7a",
   "9b8485e137cb9c6c",
@@ -2319,6 +2332,9 @@
   "cd79184662e21b9a",
   "4b0d2c6496d5fa79",
   "94b646fe11913e97",
-  "240948c4a502e6b2"
+  "240948c4a502e6b2",
+  "51c02d2f5089a232",
+  "a2dbbeaa86031d97",
+  "34d680d81220bc05"
  ]
 }
