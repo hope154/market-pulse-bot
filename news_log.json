@@ -1458,22 +1458,68 @@
     }
    ],
    "checked": 1797550250
+  },
+  {
+   "id": "7b4e432405",
+   "ts": 1797604921,
+   "source": "CNBC",
+   "title": "New York Fed President Williams says AI-driven inflation likely will require higher interest rates",
+   "link": "https://www.cnbc.com/2026/12/18/fed-williams-ai-inflation-interest-rates.html",
+   "headline_uk": "Голова ФРС Нью-Йорка Вільямс заявив, що інфляція, спричинена ШІ, імовірно вимагатиме вищих ставок.",
+   "headline_en": "NY Fed's Williams says AI-driven inflation will likely require higher interest rates.",
+   "meaning_uk": "Яструбний сигнал, але ринок уже закладає підвищення ставки в січні з імовірністю ~82%, тому новина значною мірою врахована. Можливий легкий тиск на ризикові активи та підтримка долара.",
+   "meaning_en": "A hawkish signal, but markets already price a January hike at about 82%, so it is largely priced in. Slight pressure on risk assets and mild support for the dollar is possible.",
+   "horizon_h": 4,
+   "preds": [
+    {
+     "sym": "DX-Y.NYB",
+     "dir": "↑",
+     "conf": "low",
+     "p0": 106.298,
+     "move": 0.2,
+     "why_uk": "Яструбна риторика підтримує долар, хоча ставки вже в ціні.",
+     "why_en": "Hawkish rhetoric supports the dollar, though a hike is mostly priced in."
+    },
+    {
+     "sym": "NQ=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 27589.0,
+     "move": 0.8,
+     "why_uk": "Вищі ставки тиснуть на технології, але ефект уже врахований; історія прогнозів слабка.",
+     "why_en": "Higher rates weigh on tech, but it is largely priced in; my track record here is weak."
+    },
+    {
+     "sym": "ES=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 7263.25,
+     "move": 0.5,
+     "why_uk": "Новина очікувана, суттєвого руху не варто чекати.",
+     "why_en": "The message is expected, so no major move is likely."
+    },
+    {
+     "sym": "BTC-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 44449.38,
+     "move": 1.0,
+     "why_uk": "Крипторинок у крайньому страху, а яструбний сигнал уже відомий; різкий рух малоймовірний.",
+     "why_en": "Crypto is already in extreme fear and the hawkish signal is known; a sharp move is unlikely."
+    },
+    {
+     "sym": "GC=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 3658.8,
+     "move": 0.8,
+     "why_uk": "Сильний долар і вищі ставки тиснуть на золото, але воно вже впало на 2% за день.",
+     "why_en": "A stronger dollar and higher rates weigh on gold, but it has already dropped 2% today."
+    }
+   ]
   }
  ],
  "seen": [
-  "d64cfaa75e1226ed",
-  "3ba8009f9106b961",
-  "58af15b4c02ba46f",
-  "f997daf6f09a7900",
-  "aa1ffb9a3d169da6",
-  "7d39d5cf65a88ed2",
-  "dcff5f38436eed63",
-  "54a1ef920abd5156",
-  "ae6e8a61b7f72c9e",
-  "e77ca431b0b9caa4",
-  "8d127607eca1cb78",
-  "c2767536aff6bba5",
-  "be470634c09cebc9",
   "0e72068e30d33255",
   "47ee6f3b683e0f20",
   "5c2c3a3feaafbaa1",
@@ -2260,6 +2306,19 @@
   "3dc97d5a25e3a942",
   "2227d0b609de2193",
   "575cb380b51c770e",
-  "e5f7ec4afac76c9a"
+  "e5f7ec4afac76c9a",
+  "2d0b39bd00684dbb",
+  "4330b614a57ad253",
+  "c07689b8481b6631",
+  "4fce8463a03a4843",
+  "04ccede345ef70ce",
+  "00eae84db1d76b07",
+  "7ea93b2104def582",
+  "5049d7758c81f33c",
+  "bba9232d4bce6942",
+  "8e0070730bbd8fbe",
+  "7b4e4324056b7b00",
+  "a8dbd1aec6407456",
+  "f0c61f0d570d234f"
  ]
 }
