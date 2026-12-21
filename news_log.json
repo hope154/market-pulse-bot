@@ -1533,10 +1533,68 @@
     }
    ],
    "checked": 1797619575
+  },
+  {
+   "id": "dc33d59144",
+   "ts": 1797829636,
+   "source": "CNBC",
+   "title": "Rubio confirms U.S. is not close to resolving Iran war as attacks in Hormuz continue",
+   "link": "https://www.cnbc.com/2026/12/21/us-iran-war-trump-hormuz-rubio.html",
+   "headline_uk": "Рубіо заявив, що США не наблизилися до врегулювання війни з Іраном, атаки в Ормузі тривають.",
+   "headline_en": "Rubio says the U.S. is no closer to resolving the Iran war as attacks in Hormuz continue.",
+   "meaning_uk": "Це підтверджує, що конфлікт затягується, тож ризик для нафтових поставок залишається. Новина здебільшого вже відома ринку, тому різкої реакції не очікується.",
+   "meaning_en": "It confirms the conflict is dragging on, so the risk to oil supply through Hormuz persists. This is largely already known, so a sharp reaction is unlikely.",
+   "horizon_h": 4,
+   "preds": [
+    {
+     "sym": "CL=F",
+     "dir": "↑",
+     "conf": "low",
+     "p0": 81.34,
+     "move": 0.9,
+     "why_uk": "Без прогресу до миру зберігається ризик для поставок через Ормуз.",
+     "why_en": "No progress toward peace keeps the Hormuz supply risk premium in place."
+    },
+    {
+     "sym": "GC=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 3686.0,
+     "move": 0.6,
+     "why_uk": "Попит на захисні активи є, але високі ставки та сильний долар стримують золото.",
+     "why_en": "Safe-haven demand is present, but high yields and a strong dollar cap gold."
+    },
+    {
+     "sym": "ES=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 7384.75,
+     "move": 0.5,
+     "why_uk": "Новина очікувана, VIX спокійний, індекс росте.",
+     "why_en": "The news is expected, VIX is calm and the index is holding up."
+    },
+    {
+     "sym": "BTC-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 45605.05,
+     "move": 0.9,
+     "why_uk": "Крайній страх уже в ціні, нового імпульсу новина не дає.",
+     "why_en": "Extreme fear is already priced in and the headline adds no new impulse."
+    },
+    {
+     "sym": "DX-Y.NYB",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 106.328,
+     "move": 0.15,
+     "why_uk": "Незначна підтримка від безпечного попиту, але зміна мінімальна.",
+     "why_en": "Slight safe-haven support, but the change should be minimal."
+    }
+   ]
   }
  ],
  "seen": [
-  "2c2b77e144db5b2c",
   "e18b0be4b8f36599",
   "e4479a5fd3ec969f",
   "a43ac22bcde696db",
@@ -2335,6 +2393,7 @@
   "56674c7040dc2c20",
   "03465b2cb2cbe51f",
   "a4517bd842d9ef18",
-  "82245704e4281f55"
+  "82245704e4281f55",
+  "dc33d5914473ff1f"
  ]
 }
