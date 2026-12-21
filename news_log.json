@@ -1553,7 +1553,10 @@
      "p0": 81.34,
      "move": 0.9,
      "why_uk": "Без прогресу до миру зберігається ризик для поставок через Ормуз.",
-     "why_en": "No progress toward peace keeps the Hormuz supply risk premium in place."
+     "why_en": "No progress toward peace keeps the Hormuz supply risk premium in place.",
+     "p1": 80.3,
+     "chg": -1.28,
+     "hit": false
     },
     {
      "sym": "GC=F",
@@ -1562,7 +1565,10 @@
      "p0": 3686.0,
      "move": 0.6,
      "why_uk": "Попит на захисні активи є, але високі ставки та сильний долар стримують золото.",
-     "why_en": "Safe-haven demand is present, but high yields and a strong dollar cap gold."
+     "why_en": "Safe-haven demand is present, but high yields and a strong dollar cap gold.",
+     "p1": 3665.5,
+     "chg": -0.56,
+     "hit": false
     },
     {
      "sym": "ES=F",
@@ -1571,7 +1577,10 @@
      "p0": 7384.75,
      "move": 0.5,
      "why_uk": "Новина очікувана, VIX спокійний, індекс росте.",
-     "why_en": "The news is expected, VIX is calm and the index is holding up."
+     "why_en": "The news is expected, VIX is calm and the index is holding up.",
+     "p1": 7399.25,
+     "chg": 0.2,
+     "hit": true
     },
     {
      "sym": "BTC-USD",
@@ -1580,7 +1589,10 @@
      "p0": 45605.05,
      "move": 0.9,
      "why_uk": "Крайній страх уже в ціні, нового імпульсу новина не дає.",
-     "why_en": "Extreme fear is already priced in and the headline adds no new impulse."
+     "why_en": "Extreme fear is already priced in and the headline adds no new impulse.",
+     "p1": 45406.73,
+     "chg": -0.43,
+     "hit": true
     },
     {
      "sym": "DX-Y.NYB",
@@ -1589,14 +1601,16 @@
      "p0": 106.328,
      "move": 0.15,
      "why_uk": "Незначна підтримка від безпечного попиту, але зміна мінімальна.",
-     "why_en": "Slight safe-haven support, but the change should be minimal."
+     "why_en": "Slight safe-haven support, but the change should be minimal.",
+     "p1": 106.263,
+     "chg": -0.06,
+     "hit": true
     }
-   ]
+   ],
+   "checked": 1797844310
   }
  ],
  "seen": [
-  "a6ee6b37ad3b6f17",
-  "937a96b2727b5068",
   "fab3f648734284fb",
   "3ac1959efb85ab91",
   "a643358e810dfc98",
@@ -2394,6 +2408,8 @@
   "8915e13cfb158f20",
   "233ae6cb425ab6ee",
   "ebdcbe46a1889010",
-  "d8aa37dfa8266140"
+  "d8aa37dfa8266140",
+  "12a93b2df106038e",
+  "687bb26b380ef1a7"
  ]
 }
