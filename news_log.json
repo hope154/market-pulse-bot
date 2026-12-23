@@ -1691,7 +1691,10 @@
      "p0": 106.34,
      "move": 0.2,
      "why_uk": "Вищі ставки ФРС підтримують долар, але значна частина вже в ціні.",
-     "why_en": "Higher-for-longer Fed supports the dollar, but much is already priced in."
+     "why_en": "Higher-for-longer Fed supports the dollar, but much is already priced in.",
+     "p1": 106.31,
+     "chg": -0.03,
+     "hit": false
     },
     {
      "sym": "BTC-USD",
@@ -1700,7 +1703,10 @@
      "p0": 46825.26,
      "move": 1.0,
      "why_uk": "Крипторинок уже в екстремальному страху; новина очікувана, чіткого імпульсу немає.",
-     "why_en": "Crypto is already in extreme fear; the news is largely expected, so no clear impulse."
+     "why_en": "Crypto is already in extreme fear; the news is largely expected, so no clear impulse.",
+     "p1": 46785.09,
+     "chg": -0.09,
+     "hit": true
     },
     {
      "sym": "NQ=F",
@@ -1709,7 +1715,10 @@
      "p0": 27785.25,
      "move": 0.8,
      "why_uk": "Ставки вже високі, підвищення закладене; технологічний сектор може трохи просісти, але сигнал слабкий.",
-     "why_en": "Hike is priced in with yields already high; tech may dip slightly but the signal is weak."
+     "why_en": "Hike is priced in with yields already high; tech may dip slightly but the signal is weak.",
+     "p1": 28009.5,
+     "chg": 0.81,
+     "hit": false
     },
     {
      "sym": "GC=F",
@@ -1718,9 +1727,13 @@
      "p0": 3605.0,
      "move": 0.8,
      "why_uk": "Сильніший долар і дохідності стримують золото, але інфляційний хедж підтримує його.",
-     "why_en": "A firmer dollar and yields weigh on gold, while the inflation hedge angle offsets it."
+     "why_en": "A firmer dollar and yields weigh on gold, while the inflation hedge angle offsets it.",
+     "p1": 3624.9,
+     "chg": 0.55,
+     "hit": false
     }
-   ]
+   ],
+   "checked": 1798048589
   },
   {
    "id": "1082b3b24b",
@@ -1783,7 +1796,6 @@
   }
  ],
  "seen": [
-  "7cfecf4c97f725ce",
   "22a7fb59b7522a7b",
   "f113eb413647a0ab",
   "b19d020840d56dbf",
@@ -2582,6 +2594,7 @@
   "fbe9717e40122446",
   "b4b46fdef356c006",
   "bf8376a7b7011a32",
-  "48f4acf606f5fd40"
+  "48f4acf606f5fd40",
+  "ec313420ead564f6"
  ]
 }
