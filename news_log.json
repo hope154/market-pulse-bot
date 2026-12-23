@@ -1628,7 +1628,10 @@
      "p0": 106.341,
      "move": 0.15,
      "why_uk": "Жорсткіша ФРС і дохідності близько 5% підтримують долар, але ефект переважно вже в ціні.",
-     "why_en": "A hawkish Fed and ~5% yields support the dollar, but it is mostly priced in."
+     "why_en": "A hawkish Fed and ~5% yields support the dollar, but it is mostly priced in.",
+     "p1": 106.332,
+     "chg": -0.01,
+     "hit": false
     },
     {
      "sym": "BTC-USD",
@@ -1637,7 +1640,10 @@
      "p0": 46940.49,
      "move": 1.0,
      "why_uk": "Крайній страх і відтік з ETF, але невеликий сюрприз не дає чіткого імпульсу.",
-     "why_en": "Extreme fear and ETF outflows, but a small surprise gives no clear impulse."
+     "why_en": "Extreme fear and ETF outflows, but a small surprise gives no clear impulse.",
+     "p1": 46962.15,
+     "chg": 0.05,
+     "hit": true
     },
     {
      "sym": "NQ=F",
@@ -1646,7 +1652,10 @@
      "p0": 27855.25,
      "move": 0.8,
      "why_uk": "Висока дохідність тисне на технології, проте розбіжність з прогнозом мінімальна.",
-     "why_en": "High yields weigh on tech, but the miss versus forecast is minimal."
+     "why_en": "High yields weigh on tech, but the miss versus forecast is minimal.",
+     "p1": 27958.5,
+     "chg": 0.37,
+     "hit": false
     },
     {
      "sym": "GC=F",
@@ -1655,9 +1664,13 @@
      "p0": 3621.3,
      "move": 0.7,
      "why_uk": "Сильніший долар і вищі ставки проти захисного попиту — взаємно врівноважуються.",
-     "why_en": "A firmer dollar and higher rates offset safe-haven demand."
+     "why_en": "A firmer dollar and higher rates offset safe-haven demand.",
+     "p1": 3617.9,
+     "chg": -0.09,
+     "hit": true
     }
-   ]
+   ],
+   "checked": 1798047979
   },
   {
    "id": "8d798a289c",
@@ -1770,11 +1783,6 @@
   }
  ],
  "seen": [
-  "1d2212bd1ce86e10",
-  "4aead333458926b8",
-  "440391a2ada22728",
-  "b7c465e4f6925e7e",
-  "87d7a433c187eb57",
   "7cfecf4c97f725ce",
   "22a7fb59b7522a7b",
   "f113eb413647a0ab",
@@ -2569,6 +2577,11 @@
   "d4a7edf702105902",
   "1082b3b24b77ccdc",
   "cf048e01eebfa621",
-  "9e56149b58a941ba"
+  "9e56149b58a941ba",
+  "9425fb43d909f48c",
+  "fbe9717e40122446",
+  "b4b46fdef356c006",
+  "bf8376a7b7011a32",
+  "48f4acf606f5fd40"
  ]
 }
