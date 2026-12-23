@@ -1754,7 +1754,10 @@
      "p0": 27923.25,
      "move": 0.8,
      "why_uk": "Ризик для чипових компаній, але реакція ф'ючерсів поки слабка, а прогнози по NQ були невдалими.",
-     "why_en": "Chip-sector risk, but futures reaction is muted so far, and my NQ calls have been poor."
+     "why_en": "Chip-sector risk, but futures reaction is muted so far, and my NQ calls have been poor.",
+     "p1": 28164.5,
+     "chg": 0.86,
+     "hit": false
     },
     {
      "sym": "ES=F",
@@ -1763,7 +1766,10 @@
      "p0": 7396.5,
      "move": 0.6,
      "why_uk": "Широкий ринок спокійний, VIX знижується, новина лише про загрозу.",
-     "why_en": "Broad market calm, VIX falling, and the news is only a threat."
+     "why_en": "Broad market calm, VIX falling, and the news is only a threat.",
+     "p1": 7445.25,
+     "chg": 0.66,
+     "hit": false
     },
     {
      "sym": "DX-Y.NYB",
@@ -1772,7 +1778,10 @@
      "p0": 106.392,
      "move": 0.25,
      "why_uk": "Можливий невеликий попит на долар як безпечну валюту, але він уже зріс і ставки високі.",
-     "why_en": "Possible mild safe-haven dollar demand, but the dollar is already firm and yields are high."
+     "why_en": "Possible mild safe-haven dollar demand, but the dollar is already firm and yields are high.",
+     "p1": 106.331,
+     "chg": -0.06,
+     "hit": true
     },
     {
      "sym": "GC=F",
@@ -1781,7 +1790,10 @@
      "p0": 3605.7,
      "move": 0.7,
      "why_uk": "Золото може отримати підтримку від ризиків, але сильний долар і високі ставки стримують.",
-     "why_en": "Gold could get some haven support, but a strong dollar and high yields cap it."
+     "why_en": "Gold could get some haven support, but a strong dollar and high yields cap it.",
+     "p1": 3640.1,
+     "chg": 0.95,
+     "hit": false
     },
     {
      "sym": "BTC-USD",
@@ -1790,16 +1802,16 @@
      "p0": 46785.05,
      "move": 1.0,
      "why_uk": "Крипто вже в екстремальному страху та під тиском; нова новина навряд додасть різкого руху.",
-     "why_en": "Crypto is already in extreme fear and under pressure; this news is unlikely to add a sharp move."
+     "why_en": "Crypto is already in extreme fear and under pressure; this news is unlikely to add a sharp move.",
+     "p1": 46839.93,
+     "chg": 0.12,
+     "hit": true
     }
-   ]
+   ],
+   "checked": 1798060310
   }
  ],
  "seen": [
-  "9559b6e12ce499b5",
-  "a5722b781589c132",
-  "7b50aebe88f375fb",
-  "916773fdfefb3160",
   "2f5b65e5942f3978",
   "08509f7cb70157d2",
   "9a93da2446b99ddc",
@@ -2595,6 +2607,10 @@
   "1a0b9fd577f60a2f",
   "54cb0209363e0bfd",
   "6681de01956e93c2",
-  "eff5f630f7669331"
+  "eff5f630f7669331",
+  "65a0924abad5773a",
+  "615806b9d5e5a1ee",
+  "019b90d0eec9a2db",
+  "4f6a5dcb8615d8c9"
  ]
 }
