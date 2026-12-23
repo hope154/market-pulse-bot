@@ -1608,13 +1608,59 @@
     }
    ],
    "checked": 1797844310
+  },
+  {
+   "id": "5235014050",
+   "ts": 1798033312,
+   "source": "CNBC",
+   "title": "Fed's preferred inflation gauge was 3.8% in November, higher than expected, adding to pressure on Fed",
+   "link": "https://www.cnbc.com/2026/12/23/pce-inflation-november.html",
+   "headline_uk": "Інфляція PCE у листопаді склала 3,8% р/р, трохи вище очікуваних 3,7%, що посилює тиск на ФРС.",
+   "headline_en": "November PCE inflation came in at 3.8% y/y, slightly above the 3.7% forecast, adding pressure on the Fed.",
+   "meaning_uk": "Невеликий перевищений показник інфляції підтверджує ставку на підвищення ФРС у січні (86% ймовірність), тож ринок значною мірою вже це врахував. Реакція, найімовірніше, буде слабкою, з легким ухилом до сильнішого долара.",
+   "meaning_en": "A small upside miss in inflation reinforces the already heavily priced January Fed hike (86% odds), so the market has largely absorbed it. The reaction is likely muted, with a slight tilt toward a firmer dollar.",
+   "horizon_h": 4,
+   "preds": [
+    {
+     "sym": "DX-Y.NYB",
+     "dir": "↑",
+     "conf": "low",
+     "p0": 106.341,
+     "move": 0.15,
+     "why_uk": "Жорсткіша ФРС і дохідності близько 5% підтримують долар, але ефект переважно вже в ціні.",
+     "why_en": "A hawkish Fed and ~5% yields support the dollar, but it is mostly priced in."
+    },
+    {
+     "sym": "BTC-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 46940.49,
+     "move": 1.0,
+     "why_uk": "Крайній страх і відтік з ETF, але невеликий сюрприз не дає чіткого імпульсу.",
+     "why_en": "Extreme fear and ETF outflows, but a small surprise gives no clear impulse."
+    },
+    {
+     "sym": "NQ=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 27855.25,
+     "move": 0.8,
+     "why_uk": "Висока дохідність тисне на технології, проте розбіжність з прогнозом мінімальна.",
+     "why_en": "High yields weigh on tech, but the miss versus forecast is minimal."
+    },
+    {
+     "sym": "GC=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 3621.3,
+     "move": 0.7,
+     "why_uk": "Сильніший долар і вищі ставки проти захисного попиту — взаємно врівноважуються.",
+     "why_en": "A firmer dollar and higher rates offset safe-haven demand."
+    }
+   ]
   }
  ],
  "seen": [
-  "7e13db6b65a5c212",
-  "a9dfdaf88810c389",
-  "d700911d8e9c750e",
-  "3e31a57be1d7b1e6",
   "d0655f51b488c79d",
   "b62a505a60ce3a5b",
   "13d029d5c7c546a1",
@@ -2410,6 +2456,10 @@
   "85fb81cf35782671",
   "fe04c0953423b5f9",
   "8bf13774d2ba13ce",
-  "74afc47bdb7058f5"
+  "74afc47bdb7058f5",
+  "0f16977013875b79",
+  "5235014050ec26a7",
+  "d16f5f21febde05b",
+  "2cd29d679a96b9df"
  ]
 }
