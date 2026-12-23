@@ -1708,15 +1708,68 @@
      "why_en": "A firmer dollar and yields weigh on gold, while the inflation hedge angle offsets it."
     }
    ]
+  },
+  {
+   "id": "1082b3b24b",
+   "ts": 1798045659,
+   "source": "MarketWatch",
+   "title": "Rare-earth stocks surge as China weighs banning critical-mineral exports, threatening new U.S. trade war",
+   "link": "https://www.marketwatch.com/story/rare-earth-stocks-surge-as-china-weighs-banning-critical-mineral-exports-threatening-new-u-s-trade-war-fe6a5c3f?mod=mw_rss_topstories",
+   "headline_uk": "Китай, за повідомленнями, розглядає заборону експорту критичних мінералів у відповідь на обмеження США щодо чипів.",
+   "headline_en": "China reportedly weighs banning critical-mineral exports after US chip export curbs, raising trade-war fears.",
+   "meaning_uk": "Нова ескалація торгової війни може створити тиск на технологічні акції та ризикові активи, але ринок уже спокійний (VIX нормальний), а це лише повідомлення про можливі кроки. Вплив, імовірно, помірний і швидко врахований.",
+   "meaning_en": "A possible new trade-war escalation could weigh on tech and risk assets, but markets are calm (VIX normal) and this is only a report of possible action. The impact is likely modest and priced in quickly.",
+   "horizon_h": 4,
+   "preds": [
+    {
+     "sym": "NQ=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 27923.25,
+     "move": 0.8,
+     "why_uk": "Ризик для чипових компаній, але реакція ф'ючерсів поки слабка, а прогнози по NQ були невдалими.",
+     "why_en": "Chip-sector risk, but futures reaction is muted so far, and my NQ calls have been poor."
+    },
+    {
+     "sym": "ES=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 7396.5,
+     "move": 0.6,
+     "why_uk": "Широкий ринок спокійний, VIX знижується, новина лише про загрозу.",
+     "why_en": "Broad market calm, VIX falling, and the news is only a threat."
+    },
+    {
+     "sym": "DX-Y.NYB",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 106.392,
+     "move": 0.25,
+     "why_uk": "Можливий невеликий попит на долар як безпечну валюту, але він уже зріс і ставки високі.",
+     "why_en": "Possible mild safe-haven dollar demand, but the dollar is already firm and yields are high."
+    },
+    {
+     "sym": "GC=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 3605.7,
+     "move": 0.7,
+     "why_uk": "Золото може отримати підтримку від ризиків, але сильний долар і високі ставки стримують.",
+     "why_en": "Gold could get some haven support, but a strong dollar and high yields cap it."
+    },
+    {
+     "sym": "BTC-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 46785.05,
+     "move": 1.0,
+     "why_uk": "Крипто вже в екстремальному страху та під тиском; нова новина навряд додасть різкого руху.",
+     "why_en": "Crypto is already in extreme fear and under pressure; this news is unlikely to add a sharp move."
+    }
+   ]
   }
  ],
  "seen": [
-  "9878ed4c40e315d9",
-  "e9e5bbf92ea55e92",
-  "77b1187dd141c1e4",
-  "f821f801091e5185",
-  "08f026fd093c9ae2",
-  "2a3930ebd93d7556",
   "05e225093aaa4d2e",
   "db313a6e26d28bd3",
   "1d2212bd1ce86e10",
@@ -2510,6 +2563,12 @@
   "656f781897cc7687",
   "778407ea5a2dfa7a",
   "6bd49d899bae4c77",
-  "e22a7581d5f81e43"
+  "e22a7581d5f81e43",
+  "605eba38bd4d09a6",
+  "d879b7875aa5c5f5",
+  "e1facece99579c66",
+  "834a18e1c6b0be60",
+  "d4a7edf702105902",
+  "1082b3b24b77ccdc"
  ]
 }
