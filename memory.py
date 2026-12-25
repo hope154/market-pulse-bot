@@ -298,7 +298,19 @@ def fomc_dates() -> list[str]:
 
 
 def bls_dates(series: str) -> list[str]:
-    """Дати випусків CPI/NFP з архіву BLS (сторінка news-release зі списком усіх випусків)."""
+    """Дати випусків CPI/NFP: збережений архів BLS (data/event_dates.json; BLS блокує сервери GitHub),
+    доповнений спробою завантажити свіжий список."""
+    saved = []
+    try:
+        with open(os.path.join("data", "event_dates.json"), encoding="utf-8") as f:
+            saved = json.load(f).get(series, [])
+    except Exception:  # noqa: BLE001
+        pass
+    fresh = _bls_fetch(series)
+    return sorted(set(saved) | set(fresh))
+
+
+def _bls_fetch(series: str) -> list[str]:
     url = {"CPI": "https://www.bls.gov/bls/news-release/cpi.htm", "NFP": "https://www.bls.gov/bls/news-release/empsit.htm"}[series]
     try:
         t = ""
