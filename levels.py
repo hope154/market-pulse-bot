@@ -282,44 +282,71 @@ def targets(r: dict) -> tuple[list, list]:
 
 # ---------------------------------------------------------------- графік
 def chart(r: dict, up: list, dn: list) -> bytes:
-    from card import INK, PAPER, font
+    """Графік у стилі TradingView: темна тема, 1-годинні свічки (7 днів), зони напівпрозорими смугами,
+    ціни рівнів дрібними мітками на шкалі справа."""
+    from card import font
 
+    BG, GRID, TXT, AX = (19, 23, 34), (32, 36, 47), (178, 181, 190), (42, 46, 57)
+    UPC, DNC, ZONE = (38, 166, 154), (239, 83, 80), (41, 98, 255)
     S = 2
-    W, H = 1280 * S, 820 * S
-    L, R, T, B = 40 * S, 230 * S, 110 * S, 60 * S
-    im = Image.new("RGB", (W, H), PAPER)
-    d = ImageDraw.Draw(im)
-    h4 = r["h4"]
-    n = min(len(h4["c"]), 120)
-    o, hi, lo, c = (h4[k][-n:] for k in ("o", "h", "l", "c"))
+    W, H = 1280 * S, 760 * S
+    L, R, T, B = 14 * S, 96 * S, 70 * S, 40 * S
+    im = Image.new("RGB", (W, H), BG)
+    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d, do = ImageDraw.Draw(im), ImageDraw.Draw(ov)
+    h1 = r["h1"]
+    n = min(len(h1["c"]), 168)
+    t, o, hi, lo, c = (h1[k][-n:] for k in ("t", "o", "h", "l", "c"))
     levels = [lv for lv, _ in up + dn] + [r["price"]]
-    ymin = min(lo.min(), min(levels)) - r["atr_d"] * 0.2
-    ymax = max(hi.max(), max(levels)) + r["atr_d"] * 0.2
+    ymin = min(lo.min(), min(levels))
+    ymax = max(hi.max(), max(levels))
+    pad = (ymax - ymin) * 0.05
+    ymin, ymax = ymin - pad, ymax + pad
 
     def y(p):
         return T + (ymax - p) / (ymax - ymin) * (H - T - B)
-    cw = (W - L - R) / n
-    # зони накопичення
+    cw = (W - L - R) / (n + 4)
+    fs = font(11 * S)
+    fb = font(11 * S, True)
+    # сітка + шкала цін
+    step = 10 ** math.floor(math.log10((ymax - ymin) / 6))
+    for m in (1, 2, 2.5, 5, 10):
+        if (ymax - ymin) / (step * m) <= 8:
+            step *= m
+            break
+    g = math.ceil(ymin / step) * step
+    while g < ymax:
+        d.line([L, y(g), W - R, y(g)], fill=GRID, width=1)
+        if all(abs(y(g) - y(lv)) > 16 * S for lv in levels):
+            d.text((W - R + 8 * S, y(g) - 7 * S), fmt(r["sym"], g), font=fs, fill=TXT)
+        g += step
+    for i in range(0, n, 24):
+        x = L + i * cw + cw / 2
+        d.line([x, T, x, H - B], fill=GRID, width=1)
+        d.text((x - 14 * S, H - B + 10 * S), datetime.fromtimestamp(int(t[i]), BERLIN).strftime("%d.%m"), font=fs, fill=TXT)
+    d.line([W - R, T, W - R, H - B], fill=AX, width=S)
+    d.line([L, H - B, W - R, H - B], fill=AX, width=S)
+    # зони накопичення: напівпрозорі смуги
     for z in r["vp"]["hvn"]:
-        d.rectangle([L, y(z["hi"]), W - R, y(z["lo"])], fill=(232, 232, 226))
-    va = r["vp"]["va"]
-    d.line([L, y(r["vp"]["poc"]), W - R, y(r["vp"]["poc"])], fill=(170, 170, 160), width=2 * S)
+        y0, y1 = y(z["hi"]), y(z["lo"])
+        do.rectangle([L, y0, W - R, y1], fill=ZONE + (34,))
+        do.line([L, y0, W - R, y0], fill=ZONE + (140,), width=S)
+        do.line([L, y1, W - R, y1], fill=ZONE + (140,), width=S)
+    im.paste(ov, (0, 0), ov)
+    d = ImageDraw.Draw(im)
+    poc = r["vp"]["poc"]
+    x = L
+    while x < W - R:
+        d.line([x, y(poc), min(x + 3 * S, W - R), y(poc)], fill=(149, 152, 161), width=S)
+        x += 7 * S
     # свічки
     for i in range(n):
         x = L + i * cw + cw / 2
-        col = (30, 140, 80) if c[i] >= o[i] else (200, 50, 50)
-        d.line([x, y(hi[i]), x, y(lo[i])], fill=col, width=max(1, int(S)))
+        col = UPC if c[i] >= o[i] else DNC
+        d.line([x, y(hi[i]), x, y(lo[i])], fill=col, width=S)
         top, bot = y(max(o[i], c[i])), y(min(o[i], c[i]))
-        d.rectangle([x - cw * 0.32, top, x + cw * 0.32, max(bot, top + S)], fill=col)
-    # рівні
-    f = font(15 * S, True)
-    fs = font(13 * S)
+        d.rectangle([x - cw * 0.36, top, x + cw * 0.36, max(bot, top + S)], fill=col)
 
-    def dashed(yy, col):
-        x = L
-        while x < W - R:
-            d.line([x, yy, min(x + 12 * S, W - R), yy], fill=col, width=2 * S)
-            x += 20 * S
     def tag(why: str) -> str:
         for k, v in (("стіна продажу", "стіна продажу"), ("стіна купівлі", "стіна купівлі"), ("рівні вершини", "рівні вершини"),
                      ("рівні дна", "рівні дна"), ("невзятий", "стопи"), ("накопичення", "накопичення"),
@@ -327,40 +354,47 @@ def chart(r: dict, up: list, dn: list) -> bytes:
             if k in why:
                 return v
         return ""
-    # підписи цін справа: розсуваємо, щоб не накладались (мін. 22 px), з урахуванням поточної ціни
-    items = [(y(lv), lv, why, (200, 50, 50)) for lv, why in up] + [(y(lv), lv, why, (30, 140, 80)) for lv, why in dn]
-    ys = sorted([yy for yy, *_ in items] + [y(r["price"])])
-    placed: dict = {}
-    gap = 22 * S
-    pos = []
-    for yy in ys:
-        pos.append(max(yy, pos[-1] + gap) if pos else yy)
-    for yy, py in zip(ys, pos):
-        placed.setdefault(round(yy, 3), py)
-    for lst, col in ((up, (200, 50, 50)), (dn, (30, 140, 80))):
-        for lv, why in lst:
-            dashed(y(lv), col)
-            d.text((W - R + 10 * S, placed.get(round(y(lv), 3), y(lv)) - 9 * S), fmt(r["sym"], lv), font=f, fill=col)
+    # мітки цін на шкалі: розсуваємо, щоб не накладались
+    items = sorted([(y(lv), lv, why, DNC) for lv, why in up] + [(y(lv), lv, why, UPC) for lv, why in dn]
+                   + [(y(r["price"]), r["price"], "", (255, 255, 255))], key=lambda z: z[0])
+    gap, last, placed = 16 * S, -1e9, []
+    for it in items:
+        py = max(it[0], last + gap)
+        placed.append((py,) + it)
+        last = py
+    over = last - (H - B - 8 * S)
+    if over > 0:
+        placed = [(q[0] - over,) + q[1:] for q in placed]
+    tag_y: list = []
+    for py, yy, lv, why, col in placed:
+        cur = why == "" and col == (255, 255, 255)
+        if not cur:
+            x = L
+            while x < W - R:
+                d.line([x, yy, min(x + 6 * S, W - R), yy], fill=col, width=S)
+                x += 10 * S
             tg_ = tag(why)
-            if tg_:
+            if tg_ and all(abs(yy - q) > 18 * S for q in tag_y + [y(r["price"])]):
+                tag_y.append(yy)
                 tw = d.textlength(tg_, font=fs)
-                d.rectangle([W - R - tw - 14 * S, y(lv) - 22 * S, W - R - 4 * S, y(lv) - 4 * S], fill=PAPER)
-                d.text((W - R - tw - 9 * S, y(lv) - 21 * S), tg_, font=fs, fill=col)
-    yp = y(r["price"])
-    d.line([L, yp, W - R, yp], fill=INK, width=2 * S)
-    d.rectangle([W - R + 4 * S, yp - 13 * S, W - 8 * S, yp + 13 * S], fill=INK)
-    d.text((W - R + 10 * S, yp - 10 * S), fmt(r["sym"], r["price"]), font=f, fill=PAPER)
+                d.rounded_rectangle([W - R - tw - 12 * S, yy - 8 * S, W - R - 4 * S, yy + 8 * S], 3 * S, fill=BG, outline=col, width=S)
+                d.text((W - R - tw - 8 * S, yy - 7 * S), tg_, font=fs, fill=col)
+        else:
+            d.line([L, yy, W - R, yy], fill=(120, 123, 134), width=S)
+        bg = (209, 212, 220) if cur else col
+        d.rectangle([W - R + 1 * S, py - 8 * S, W - 2 * S, py + 8 * S], fill=bg)
+        if abs(py - yy) > 2:
+            d.line([W - R - 4 * S, yy, W - R + 1 * S, py], fill=col, width=S)
+        d.text((W - R + 6 * S, py - 7 * S), fmt(r["sym"], lv), font=fb, fill=BG if cur or col == UPC else (255, 255, 255))
     # шапка
-    d.text((L, 26 * S), f"{label(r['sym'])} · РІВНІ Й ЛІКВІДНІСТЬ", font=font(30 * S, True), fill=INK)
-    d.text((L, 68 * S), f"4-годинні свічки · {datetime.now(BERLIN):%d.%m %H:%M} Берлін · FGuide", font=fs, fill=(120, 120, 120))
-    lg = [((232, 232, 226), "зона накопичення"), ((200, 50, 50), "ліквідність / ціль вгорі"),
-          ((30, 140, 80), "ліквідність / ціль внизу")]
-    x = L
-    yy = H - B + 18 * S
+    d.text((L + 6 * S, 16 * S), f"{label(r['sym'])} · 1Г", font=font(20 * S, True), fill=(209, 212, 220))
+    d.text((L + 6 * S, 44 * S), f"Рівні й ліквідність · {datetime.now(BERLIN):%d.%m %H:%M} Берлін · FGuide", font=fs, fill=TXT)
+    lg = [(ZONE, "зона накопичення"), (DNC, "ліквідність вгорі"), (UPC, "ліквідність внизу")]
+    x = W - R - 470 * S
     for col, txt in lg:
-        d.rectangle([x, yy, x + 22 * S, yy + 14 * S], fill=col)
-        d.text((x + 30 * S, yy - 2 * S), txt, font=fs, fill=INK)
-        x += 300 * S
+        d.rectangle([x, 22 * S, x + 14 * S, 32 * S], fill=col)
+        d.text((x + 20 * S, 20 * S), txt, font=fs, fill=TXT)
+        x += 150 * S
     im = im.resize((W // S, H // S), Image.LANCZOS)
     buf = io.BytesIO()
     im.save(buf, "PNG")
@@ -686,8 +720,9 @@ def site_payload(q: str, state: dict) -> dict | None:
     except Exception as e:  # noqa: BLE001
         log(f"[levels] контекст {q}: {str(e)[:100]}")
         ctx = {}
-    h4 = r["h4"]
-    n = min(len(h4["c"]), 120)
+    h1 = r["h1"]
+    n = min(len(h1["c"]), 720)
+    book = book_snapshot(sym, p_now := r["price"], state) if sym.endswith("-USD") else None
     cache = state.setdefault("lv_ai", {})
     hit = cache.get(sym) or {}
     if time.time() - hit.get("ts", 0) > AI_EVERY or not hit.get("ai"):
@@ -708,10 +743,37 @@ def site_payload(q: str, state: dict) -> dict | None:
         "analogs": analogs(r, ctx, up, dn) if ctx else None,
         "events": event_memory(sym),
         "findings": asset_findings(sym)[:6],
-        "candles": [[int(h4["t"][-n:][i]), _r(h4["o"][-n:][i]), _r(h4["h"][-n:][i]), _r(h4["l"][-n:][i]),
-                     _r(h4["c"][-n:][i])] for i in range(n)],
+        "candles": [[int(h1["t"][-n:][i]), _r(h1["o"][-n:][i]), _r(h1["h"][-n:][i]), _r(h1["l"][-n:][i]),
+                     _r(h1["c"][-n:][i])] for i in range(n)],
+        "tf": "1h", "book": book,
         "ai": hit.get("ai") or {}, "ai_ts": int(hit.get("ts", 0)), "ts": int(time.time()),
     }
+
+
+def book_snapshot(sym: str, price: float, state: dict) -> dict | None:
+    """Знімок книги ордерів OKX (±5%, кошики по 0.1%) — щогодини в історію для теплової карти (7 днів)."""
+    inst = sym.replace("-USD", "-USDT")
+    try:
+        j = requests.get("https://www.okx.com/api/v5/market/books-full", params={"instId": inst, "sz": 5000},
+                         headers=UA, timeout=15).json()
+        book = j["data"][0]
+    except Exception as e:  # noqa: BLE001
+        log(f"[levels] теплова карта {inst}: {str(e)[:80]}")
+        book = None
+    hist = state.setdefault("book_hist", {}).setdefault(sym, [])
+    if book:
+        step = price * 0.001
+        agg: dict = {}
+        for side in ("bids", "asks"):
+            for row in book[side]:
+                px, sz = float(row[0]), float(row[1])
+                if abs(px / price - 1) <= 0.05:
+                    k = round(px / step)
+                    agg[k] = agg.get(k, 0.0) + sz * px
+        t = int(time.time() // 3600 * 3600)
+        snap = {"t": t, "step": _r(step), "b": [[_r(k * step), round(v)] for k, v in sorted(agg.items()) if v >= 1000]}
+        hist[:] = [x for x in hist if x["t"] != t][-167:] + [snap]
+    return {"hist": hist[-168:]} if hist else None
 
 
 def site_all(state: dict) -> dict:

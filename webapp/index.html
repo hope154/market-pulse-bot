@@ -17,6 +17,7 @@
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <style>
   :root { --ink: #0a0a0a; --paper: #fafaf8; --mid: #777; --light: #d8d8d4; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -115,6 +116,14 @@
   .chips button { flex: 0 0 auto; border: 2px solid var(--ink); background: transparent; color: var(--ink); font-family: inherit; font-weight: 800; font-size: 12px; padding: 7px 11px; cursor: pointer; }
   .chips button.on { background: var(--ink); color: var(--paper); }
   .chart { border: 2px solid var(--ink); margin-bottom: 10px; background: #fff; }
+  .tv { position: relative; height: 440px; background: #131722; border: 2px solid var(--ink); margin-bottom: 6px; overflow: hidden; }
+  .tv canvas.ov { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 1; }
+  .tv .lw { position: absolute; inset: 0; z-index: 2; }
+  .tvbar { display: flex; gap: 6px; align-items: center; margin: 0 0 6px; font-size: 11px; }
+  .tvbar button { font: inherit; font-weight: 800; font-size: 11px; padding: 3px 8px; border: 2px solid var(--ink); background: #fff; color: var(--ink); cursor: pointer; }
+  .tvbar button.on { background: var(--ink); color: #fff; }
+  .tvbar .hm { margin-left: auto; display: flex; align-items: center; gap: 4px; color: var(--mid); }
+  .tvbar .grad { width: 60px; height: 8px; background: linear-gradient(90deg,#0b1f4d,#1565c0,#00bcd4,#ffeb3b,#fff); }
   .lvl { display: grid; grid-template-columns: 92px 58px 1fr; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--light); font-size: 12.5px; }
   .lvl b { font-weight: 800; } .lvl .u { color: #c83232; } .lvl .d { color: #1e8c50; }
   .ask { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
@@ -181,7 +190,7 @@ const I18N = {
       evT: 'Пам’ять подій (з 2015 року)', evName: { FOMC: 'Рішення ФРС', CPI: 'Інфляція CPI', NFP: 'Ринок праці NFP' },
       evTxt: e => `у день події в середньому ±${(e.avg_abs || 0).toFixed(1)}% (звичайно ±${(e.normal || 0).toFixed(1)}%)` + (e.continue_6h != null ? `; рух першої години продовжувався ще 6 год у ${Math.round(e.continue_6h * 100)}% випадків` : ''), hist: 'Що показує історія (10 років)', pb: 'Довідник: закономірності ринку',
       histNote: 'Перевірено окремо на старих і нових даних; показані лише стійкі закономірності. Це ймовірності, а не гарантії.',
-      legZ: 'зона накопичення', legU: 'ліквідність вгорі', legD: 'ліквідність внизу', h4: '4-годинні свічки',
+      legZ: 'зона накопичення', legU: 'ліквідність вгорі', legD: 'ліквідність внизу', h4: '1-годинні свічки', heat: 'Теплова карта ордерів', heatNote: 'яскравіше = більше заявок у книзі (Binance)', zonesBtn: 'Зони',
       note: 'Ліквідність — місця, де скупчились стоп-ордери (за невзятими максимумами й мінімумами) та великі заявки. Ціна часто тягнеться до них, але не зобов’язана. Це аналіз рівнів, а не торгові сигнали. Не фінпорада.' },
     tabs: { market: 'Ринок', mood: 'Настрій', report: 'Огляд', forecast: 'Прогноз', accuracy: 'Точність', ai: 'ШІ-акції', calendar: 'Календар', alerts: 'Алерти' },
     titles: { market: 'Ринок', mood: 'Настрій', report: 'Огляд перед сесією', forecast: 'Прогноз по активах', accuracy: 'Точність прогнозів', ai: 'ШІ-акції в фокусі', calendar: 'Календар подій', alerts: 'Алерти' },
@@ -227,7 +236,7 @@ const I18N = {
       evT: 'Event memory (since 2015)', evName: { FOMC: 'Fed decision', CPI: 'CPI inflation', NFP: 'Jobs report' },
       evTxt: e => `on the day ±${(e.avg_abs || 0).toFixed(1)}% on average (normal ±${(e.normal || 0).toFixed(1)}%)` + (e.continue_6h != null ? `; first-hour move continued for 6 more hours in ${Math.round(e.continue_6h * 100)}% of cases` : ''), hist: 'What history shows (10 years)', pb: 'Guide: market patterns',
       histNote: 'Tested separately on old and new data; only robust patterns shown. Probabilities, not guarantees. (Ukrainian)',
-      legZ: 'accumulation zone', legU: 'liquidity above', legD: 'liquidity below', h4: '4-hour candles',
+      legZ: 'accumulation zone', legU: 'liquidity above', legD: 'liquidity below', h4: '1-hour candles', heat: 'Order heatmap', heatNote: 'brighter = more resting orders (Binance)', zonesBtn: 'Zones',
       note: 'Liquidity = places where stop orders cluster (beyond untaken highs and lows) and large orders sit. Price often gravitates to them but does not have to. Level analysis, not trading signals. Not financial advice. AI scenarios are in Ukrainian.' },
     tabs: { market: 'Market', mood: 'Mood', report: 'Review', forecast: 'Forecast', accuracy: 'Accuracy', ai: 'AI stocks', calendar: 'Calendar', alerts: 'Alerts' },
     titles: { market: 'Market', mood: 'Mood', report: 'Pre-session review', forecast: 'Asset forecast', accuracy: 'Forecast accuracy', ai: 'AI stocks in focus', calendar: 'Event calendar', alerts: 'Alerts' },
@@ -504,73 +513,150 @@ function tagOf(why) {
   for (const [k, v] of T) if (why.indexOf(k) >= 0) return v;
   return '';
 }
+// ---- графік у стилі TradingView: Lightweight Charts + шар зон і теплової карти під свічками
+let TV = null, SHOW_HEAT = true, SHOW_ZONES = true, LIVE_BOOK = null, BOOK_T = 0;
+const TZ = -new Date().getTimezoneOffset() * 60;
 function levelChart(x) {
-  const W = 720, H = 520, PL = 6, R = 132, T = 22, B = 34;
-  const C = x.candles, n = C.length;
-  const lv = x.up.map(a => a.p).concat(x.dn.map(a => a.p), [x.price]);
-  let lo = Math.min(...C.map(c => c[3]), ...lv), hi = Math.max(...C.map(c => c[2]), ...lv);
-  const pad = (hi - lo) * 0.04; lo -= pad; hi += pad;
-  const y = p => T + (hi - p) / (hi - lo) * (H - T - B);
-  const cw = (W - PL - R) / n;
-  let g = '';
-  for (const z of x.hvn) g += `<rect x="${PL}" y="${y(z.hi)}" width="${W - PL - R}" height="${Math.max(1, y(z.lo) - y(z.hi))}" fill="#e8e8e2"/>`;
-  g += `<line x1="${PL}" x2="${W - R}" y1="${y(x.poc)}" y2="${y(x.poc)}" stroke="#aaa" stroke-width="1.2"/>`;
-  C.forEach((c, i) => {
-    const cx = PL + i * cw + cw / 2, up = c[4] >= c[1], col = up ? '#1e8c50' : '#c83232';
-    const t = y(Math.max(c[1], c[4])), b = y(Math.min(c[1], c[4]));
-    g += `<line x1="${cx}" x2="${cx}" y1="${y(c[2])}" y2="${y(c[3])}" stroke="${col}" stroke-width="1"/>`
-      + `<rect x="${cx - cw * 0.32}" y="${t}" width="${cw * 0.64}" height="${Math.max(1, b - t)}" fill="${col}"/>`;
-  });
-  // підписи справа розсуваємо, щоб не накладались; поточна ціна теж займає місце
-  const all = x.up.map(a => a.p).concat(x.dn.map(a => a.p), [x.price]).map(p => y(p)).sort((a, b) => a - b);
-  const pos = {}; let last = -1e9;
-  for (const yy of all) { const v = Math.max(yy, last + 24); pos[yy.toFixed(2)] = v; last = v; }
-  // якщо підписи вилізли за низ — зсуваємо всю стопку вгору
-  const over = last - (H - B + 4); if (over > 0) for (const k in pos) pos[k] -= over;
-  const ly = p => pos[y(p).toFixed(2)] ?? y(p);
-  const line = (a, col) => {
-    const yy = y(a.p), tg = tagOf(a.why), yl = ly(a.p);
-    return `<line x1="${PL}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="${col}" stroke-width="1.4" stroke-dasharray="6 5"/>`
-      + (Math.abs(yl - yy) > 2 ? `<line x1="${W - R}" x2="${W - R + 4}" y1="${yy}" y2="${yl}" stroke="${col}" stroke-width="1"/>` : '')
-      + `<text x="${W - R + 6}" y="${yl + 6}" font-size="19" font-weight="800" fill="${col}">${fmtP(a.p, x.code)}</text>`
-      + (tg && Math.abs(yl - yy) < 2 ? `<text x="${W - R - 5}" y="${yy - 6}" font-size="16" text-anchor="end" fill="${col}" paint-order="stroke" stroke="#fff" stroke-width="4">${esc(tg)}</text>` : '');
-  };
-  x.up.forEach(a => g += line(a, '#c83232'));
-  x.dn.forEach(a => g += line(a, '#1e8c50'));
-  const yp = y(x.price), ypl = ly(x.price);
-  g += `<line x1="${PL}" x2="${W - R}" y1="${yp}" y2="${yp}" stroke="#0a0a0a" stroke-width="1.6"/>`
-    + `<rect x="${W - R + 1}" y="${ypl - 13}" width="${R - 2}" height="26" fill="#0a0a0a"/>`
-    + `<text x="${W - R + 6}" y="${ypl + 7}" font-size="19" font-weight="800" fill="#fafaf8">${fmtP(x.price, x.code)}</text>`;
-  for (let i = 0; i < n; i += Math.ceil(n / 6)) {
-    const d = new Date(C[i][0] * 1000);
-    g += `<text x="${PL + i * cw}" y="${H - 8}" font-size="15" fill="#777">${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}</text>`;
-  }
-  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" width="100%" style="font-family:inherit">${g}</svg></div>`
-    + `<div class="note" style="margin:-4px 0 10px">${esc(L().tr.h4)} · <span style="background:#e8e8e2;padding:0 6px">&nbsp;</span> ${esc(L().tr.legZ)} · `
-    + `<b style="color:#c83232">- -</b> ${esc(L().tr.legU)} · <b style="color:#1e8c50">- -</b> ${esc(L().tr.legD)}</div>`;
+  const T = L().tr, crypto = !!LIVE_SYM[x.code];
+  return `<div class="tvbar"><button id="tvz" class="${SHOW_ZONES ? 'on' : ''}">${esc(T.zonesBtn)}</button>`
+    + (crypto ? `<button id="tvh" class="${SHOW_HEAT ? 'on' : ''}">${esc(T.heat)}</button>` : '')
+    + `<span class="hm">${crypto && SHOW_HEAT ? '<span class="grad"></span>' + esc(T.heatNote) : esc(T.h4)}</span></div>`
+    + `<div class="tv" id="tvbox"><canvas class="ov" id="tvov"></canvas><div class="lw" id="tvlw"></div></div>`
+    + `<div class="note" style="margin:0 0 10px">${esc(T.h4)} · <span style="background:rgba(41,98,255,.35);padding:0 6px">&nbsp;</span> ${esc(T.legZ)} · `
+    + `<b style="color:#ef5350">- -</b> ${esc(T.legU)} · <b style="color:#26a69a">- -</b> ${esc(T.legD)}</div>`;
 }
-// живі ціни крипти: Binance WebSocket (4-годинні свічки оновлюються щосекунди)
+function tvDestroy() { if (TV) { try { clearInterval(TV.iv); TV.ro && TV.ro.disconnect(); TV.chart.remove(); } catch (e) {} } TV = null; }
+function tvMount(x) {
+  tvDestroy();
+  const box = document.getElementById('tvbox'), el = document.getElementById('tvlw');
+  if (!box || !window.LightweightCharts) { if (box) box.innerHTML = '<div class="empty" style="color:#b2b5be">Chart library failed to load</div>'; return; }
+  const LC = window.LightweightCharts;
+  const prec = x.code === 'EURUSD' ? 5 : x.price < 2 ? 4 : x.price < 100 ? 3 : 2;
+  const chart = LC.createChart(el, {
+    autoSize: true,
+    layout: { background: { type: 'solid', color: 'transparent' }, textColor: '#b2b5be', fontSize: 10,
+      fontFamily: '-apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,sans-serif' },
+    grid: { vertLines: { color: 'rgba(42,46,57,.5)' }, horzLines: { color: 'rgba(42,46,57,.5)' } },
+    crosshair: { mode: LC.CrosshairMode.Normal },
+    rightPriceScale: { borderColor: '#2a2e39', scaleMargins: { top: 0.06, bottom: 0.06 } },
+    timeScale: { borderColor: '#2a2e39', timeVisible: true, secondsVisible: false, rightOffset: 6, barSpacing: 7 },
+  });
+  const ser = chart.addCandlestickSeries({ upColor: '#26a69a', downColor: '#ef5350', borderVisible: false,
+    wickUpColor: '#26a69a', wickDownColor: '#ef5350', priceFormat: { type: 'price', precision: prec, minMove: Math.pow(10, -prec) } });
+  ser.setData(x.candles.map(c => ({ time: c[0] + TZ, open: c[1], high: c[2], low: c[3], close: c[4] })));
+  TV = { chart, ser, x, lines: [] };
+  tvZones();
+  const n = x.candles.length;
+  chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 140), to: n + 6 });
+  const redraw = () => requestAnimationFrame(tvOverlay);
+  chart.timeScale().subscribeVisibleLogicalRangeChange(redraw);
+  TV.ro = new ResizeObserver(redraw); TV.ro.observe(box);
+  // вертикальне масштабування (тягнути шкалу цін) не дає подій — перемальовуємо періодично
+  TV.iv = setInterval(() => { if (!TV || !document.getElementById('tvbox')) { if (TV) clearInterval(TV.iv); return; } tvOverlay(); }, 250);
+  document.getElementById('tvz').onclick = () => { SHOW_ZONES = !SHOW_ZONES; document.getElementById('tvz').classList.toggle('on', SHOW_ZONES); tvZones(); tvOverlay(); };
+  const hb = document.getElementById('tvh');
+  if (hb) hb.onclick = () => { SHOW_HEAT = !SHOW_HEAT; render(); };
+  if (LIVE_SYM[x.code] && SHOW_HEAT) bookLive(x.code);
+  redraw();
+}
+function tvZones() {
+  if (!TV) return;
+  const { ser, x } = TV;
+  TV.lines.forEach(l => ser.removePriceLine(l)); TV.lines = [];
+  if (!SHOW_ZONES) return;
+  const LS = LightweightCharts.LineStyle;
+  const add = (p, col, title, style, w) => TV.lines.push(ser.createPriceLine({ price: p, color: col, lineWidth: w || 1, lineStyle: style, axisLabelVisible: true, title }));
+  x.up.forEach(a => add(a.p, '#ef5350', tagOf(a.why), LS.Dashed));
+  x.dn.forEach(a => add(a.p, '#26a69a', tagOf(a.why), LS.Dashed));
+  add(x.poc, '#9598a1', 'POC', LS.Dotted);
+}
+function heatCol(v) {  // 0..1 → темно-синій → блакитний → жовтий → білий (як Bookmap)
+  const S = [[11, 31, 77], [21, 101, 192], [0, 188, 212], [255, 235, 59], [255, 255, 255]];
+  const f = Math.min(0.999, Math.max(0, v)) * (S.length - 1), i = Math.floor(f), t = f - i;
+  const a = S[i], b = S[i + 1];
+  return `rgb(${a.map((c, k) => Math.round(c + (b[k] - c) * t)).join(',')})`;
+}
+function tvOverlay() {
+  if (!TV) return;
+  const cv = document.getElementById('tvov'), box = document.getElementById('tvbox'); if (!cv || !box) return;
+  const { chart, ser, x } = TV, ts = chart.timeScale();
+  const dpr = window.devicePixelRatio || 1, W = box.clientWidth, H = box.clientHeight;
+  if (cv.width !== W * dpr || cv.height !== H * dpr) { cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const pw = W - chart.priceScale('right').width();
+  g.save(); g.beginPath(); g.rect(0, 0, pw, H - ts.height()); g.clip();
+  // теплова карта книги ордерів: історія щогодини + живий знімок у поточній свічці
+  const hist = ((x.book || {}).hist || []).slice();
+  if (LIVE_BOOK && LIVE_BOOK.code === x.code) hist.push(LIVE_BOOK.snap);
+  if (SHOW_HEAT && LIVE_SYM[x.code] && hist.length) {
+    const vals = []; hist.forEach(s => s.b.forEach(r => vals.push(r[1]))); vals.sort((a, b) => a - b);
+    const lo = Math.log(vals[Math.floor(vals.length * 0.30)] || 1), hi = Math.log(vals[Math.floor(vals.length * 0.995)] || 2);
+    const bw = ts.options().barSpacing || 7;
+    hist.forEach((s, k) => {
+      const live = k === hist.length - 1 && LIVE_BOOK && s === LIVE_BOOK.snap;
+      const xc = ts.timeToCoordinate(s.t + TZ); let x0, x1;
+      if (xc == null) { if (!live) return; x0 = pw - bw * 6; x1 = pw; }
+      else { x0 = xc - bw / 2; x1 = live ? pw : xc + bw / 2 + 0.5; }
+      s.b.forEach(([p, v]) => {
+        const q = (Math.log(v) - lo) / (hi - lo); if (q <= 0.02) return;
+        const y0 = ser.priceToCoordinate(p + s.step / 2), y1 = ser.priceToCoordinate(p - s.step / 2);
+        if (y0 == null || y1 == null) return;
+        g.globalAlpha = 0.25 + 0.6 * Math.min(1, q); g.fillStyle = heatCol(q);
+        g.fillRect(x0, y0, x1 - x0, Math.max(1, y1 - y0));
+      });
+    });
+    g.globalAlpha = 1;
+  }
+  // зони накопичення — напівпрозорі смуги
+  if (SHOW_ZONES) {
+    for (const z of x.hvn || []) {
+      const y0 = ser.priceToCoordinate(z.hi), y1 = ser.priceToCoordinate(z.lo); if (y0 == null || y1 == null) continue;
+      g.fillStyle = 'rgba(41,98,255,.16)'; g.fillRect(0, y0, pw, Math.max(1, y1 - y0));
+      g.fillStyle = 'rgba(41,98,255,.55)'; g.fillRect(0, y0, pw, 1); g.fillRect(0, y1, pw, 1);
+    }
+  }
+  g.restore();
+}
+// живий знімок книги ордерів з Binance (кожні 15 с), кошики 0.1% як у збереженій історії
+function bookLive(code) {
+  const now = Date.now(); if (now - BOOK_T < 15000 && LIVE_BOOK && LIVE_BOOK.code === code) return; BOOK_T = now;
+  const sym = LIVE_SYM[code].toUpperCase();
+  const urls = [`https://api.binance.com/api/v3/depth?symbol=${sym}&limit=5000`, `https://data-api.binance.vision/api/v3/depth?symbol=${sym}&limit=5000`];
+  const go = i => fetch(urls[i]).then(r => r.json()).then(j => {
+    const x = (DATA.levels || {})[code]; if (!x || !j.bids) return;
+    const price = x.price, step = price * 0.001, agg = {};
+    for (const side of [j.bids, j.asks]) for (const [ps, qs] of side) {
+      const px = +ps; if (Math.abs(px / price - 1) > 0.05) continue;
+      const k = Math.round(px / step); agg[k] = (agg[k] || 0) + px * +qs;
+    }
+    const b = Object.keys(agg).map(Number).sort((a, c) => a - c).filter(k => agg[k] >= 1000).map(k => [k * step, agg[k]]);
+    LIVE_BOOK = { code, snap: { t: Math.floor(Date.now() / 3600000) * 3600, step, b } };
+    if (TV && TV.x.code === code) tvOverlay();
+  }).catch(() => { if (i + 1 < urls.length) go(i + 1); });
+  go(0);
+  setTimeout(() => { if (MODE === 'trade' && TCODE === code && SHOW_HEAT && document.getElementById('tvbox')) bookLive(code); }, 15000);
+}
+// живі ціни крипти: Binance WebSocket (годинна свічка оновлюється щосекунди)
 const LIVE_SYM = { BTC: 'btcusdt', ETH: 'ethusdt', SOL: 'solusdt', XRP: 'xrpusdt' };
-let WS = null, WS_CODE = null, WS_T = 0;
+let WS = null, WS_CODE = null;
 function liveStop() { if (WS) { try { WS.onclose = null; WS.close(); } catch (e) {} } WS = null; WS_CODE = null; }
 function liveStart(code) {
   if (WS_CODE === code) return;
   liveStop();
   const s = LIVE_SYM[code]; if (!s || !window.WebSocket) return;
   WS_CODE = code;
-  try { WS = new WebSocket(`wss://stream.binance.com:9443/ws/${s}@kline_4h`); } catch (e) { return; }
+  try { WS = new WebSocket(`wss://stream.binance.com:9443/ws/${s}@kline_1h`); } catch (e) { return; }
   WS.onmessage = ev => {
     const k = (JSON.parse(ev.data) || {}).k; const x = (DATA.levels || {})[code];
     if (!k || !x || MODE !== 'trade' || TCODE !== code) return;
     const t = Math.floor(k.t / 1000), o = +k.o, h = +k.h, l = +k.l, c = +k.c;
     const C = x.candles, last = C[C.length - 1];
     if (last && last[0] === t) { last[2] = Math.max(last[2], h); last[3] = Math.min(last[3], l); last[4] = c; }
-    else if (!last || t > last[0]) { C.push([t, o, h, l, c]); if (C.length > 120) C.shift(); }
+    else if (!last || t > last[0]) { C.push([t, o, h, l, c]); if (C.length > 720) C.shift(); }
     x.price = c;
-    const now = Date.now(); if (now - WS_T < 800) return; WS_T = now;
-    const pe = document.getElementById('lvprice'), ce = document.getElementById('lvchart');
-    if (pe) pe.textContent = fmtP(c, code);
-    if (ce) ce.innerHTML = levelChart(x);
+    const lb = C[C.length - 1];
+    if (TV && TV.x === x) { try { TV.ser.update({ time: lb[0] + TZ, open: lb[1], high: lb[2], low: lb[3], close: lb[4] }); } catch (e) {} }
+    const pe = document.getElementById('lvprice'); if (pe) pe.textContent = fmtP(c, code);
   };
   WS.onclose = () => { if (WS_CODE === code) { WS_CODE = null; setTimeout(() => { if (MODE === 'trade' && TCODE === code) liveStart(code); }, 3000); } };
 }
@@ -656,7 +742,7 @@ function render() {
     v.innerHTML = '<div class="empty">Error: ' + esc(e && e.message ? e.message : e) + '</div>';
     return;
   }
-  if (MODE === 'trade') { bindTrade(v); liveStart(TCODE); } else liveStop();
+  if (MODE === 'trade') { bindTrade(v); const lx = (DATA.levels || {})[TCODE]; if (lx && document.getElementById('tvbox')) tvMount(lx); liveStart(TCODE); } else { tvDestroy(); liveStop(); }
   v.querySelectorAll('[data-url]').forEach(a => a.addEventListener('click', e => {
     if (tg && tg.openLink) { e.preventDefault(); tg.openLink(a.dataset.url); }
   }));
