@@ -192,7 +192,7 @@ def poc_reaction(hd: dict, window: int = 24 * 30, step: int = 24) -> dict:
         prof = np.zeros(70)
         for hh, ll, vv in zip(seg_h, seg_l, seg_v):
             a_ = max(0, int(np.searchsorted(edges, ll) - 1))
-            b_ = min(69, int(np.searchsorted(edges, hh) - 1))
+            b_ = max(a_, min(69, int(np.searchsorted(edges, hh) - 1)))
             prof[a_:b_ + 1] += (vv if use_vol else 1.0) / (b_ - a_ + 1)
         i = int(prof.argmax())
         poc = (edges[i] + edges[i + 1]) / 2
@@ -297,7 +297,8 @@ def weekdays(d: dict) -> dict:
             continue
         idx = np.arange(n)
         out[str(w)] = {"avg": round(float(r[m].mean()), 3), "up": round(float((r[m] > 0).mean()), 3), "n": int(m.sum()),
-                       "avg_in": round(float(r[m & (idx < cut)].mean()), 3), "avg_oos": round(float(r[m & (idx >= cut)].mean()), 3)}
+                       "avg_in": round(float(r[m & (idx < cut)].mean()), 3), "avg_oos": round(float(r[m & (idx >= cut)].mean()), 3),
+                       "up_in": round(float((r[m & (idx < cut)] > 0).mean()), 3), "up_oos": round(float((r[m & (idx >= cut)] > 0).mean()), 3)}
     return out
 
 
@@ -321,11 +322,14 @@ def findings(code: str, R: dict) -> list[str]:
                 out.append(f"{nm}: невзяті екстремуми на відстані {b.replace('-', '–')} ATR «відштовхують» — ціна доходить до них "
                            f"рідше ({s['p']:.0%}), ніж до звичайного рівня ({bs['p']:.0%}).")
     sw = R.get("sweeps") or {}
-    for key, txt in (("pdh_reject", "вибив вчорашній максимум і закрився нижче"), ("pdl_reject", "вибив вчорашній мінімум і закрився вище")):
+    for key, txt in (("pdh_reject", "вибила вчорашній максимум і закрилась нижче"), ("pdl_reject", "вибила вчорашній мінімум і закрилась вище")):
         x = sw.get(key) or {}
         i, o, a = x.get("in"), x.get("oos"), x.get("all")
         if i and o and a and i["n"] >= 30 and o["n"] >= 15:
             ei, eo = i["up"] - i["base_up"], o["up"] - o["base_up"]
+            if max(abs(ei), abs(eo)) > 0.12:
+                log(f"[research] {code} {key}: підозріло сильний ефект ({ei:+.2f}/{eo:+.2f}) — ймовірно, особливість даних, пропускаю")
+                continue
             if abs(ei) > 0.04 and abs(eo) > 0.04 and ei * eo > 0:
                 d = "росте" if ei > 0 else "падає"
                 out.append(f"{nm}: якщо за день ціна {txt}, наступного дня вона частіше {d} "
@@ -345,8 +349,8 @@ def findings(code: str, R: dict) -> list[str]:
         if i and o and a and b and i["n"] >= 30 and o["n"] >= 15:
             ei, eo = i["up"] - b["up"], o["up"] - b["up"]
             if abs(ei) > 0.05 and abs(eo) > 0.05 and ei * eo > 0:
-                out.append(f"{nm}: {txt} наступні {fw} ціна росла в {a['up']:.0%} випадків (звичайно {b['up']:.0%}), "
-                           f"у середньому {a['avg']:+.1f}%.")
+                out.append(f"{nm}: {txt} ціна через {fw} була вищою лише в {a['up']:.0%} випадків (звичайно {b['up']:.0%})."
+                           if ei < 0 else f"{nm}: {txt} ціна через {fw} була вищою в {a['up']:.0%} випадків (звичайно {b['up']:.0%}).")
     bd = R.get("big_day") or {}
     for key, txt in (("big_up", "дуже сильного дня росту (>2 ATR)"), ("big_dn", "дуже сильного дня падіння (>2 ATR)")):
         x = bd.get(key) or {}
@@ -359,7 +363,8 @@ def findings(code: str, R: dict) -> list[str]:
         out.append(f"{nm}: наступний день вкладається в ±1 ATR у {rc['day_inside']:.0%} випадків, тиждень у ±ATR·√5 — у {rc['week_inside']:.0%}.")
     wd = R.get("weekdays") or {}
     for w, x in wd.items():
-        if x["n"] >= 80 and x["avg_in"] * x["avg_oos"] > 0 and abs(x["avg_in"]) > 0.25 and abs(x["avg_oos"]) > 0.25:
+        if x["n"] >= 150 and abs(x["up"] - 0.5) >= 0.05 and x.get("up_in") and x.get("up_oos") and \
+                (x["up_in"] - 0.5) * (x["up_oos"] - 0.5) > 0 and min(abs(x["up_in"] - 0.5), abs(x["up_oos"] - 0.5)) >= 0.04:
             out.append(f"{nm}: {WD[int(w)]} — у середньому {x['avg']:+.2f}% за день (зростає в {x['up']:.0%} випадків, n={x['n']}).")
     return out
 

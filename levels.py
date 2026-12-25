@@ -106,7 +106,7 @@ def volume_profile(d: dict, bins: int = 70) -> dict:
     use_vol = bool(d["v"].sum() > 0)
     for h, low, v in zip(d["h"], d["l"], d["v"]):
         a = max(0, int(np.searchsorted(edges, low) - 1))
-        b = min(bins - 1, int(np.searchsorted(edges, h) - 1))
+        b = max(a, min(bins - 1, int(np.searchsorted(edges, h) - 1)))
         w = (v if use_vol else 1.0) / (b - a + 1)  # без об'єму (форекс) — час біля ціни
         prof[a:b + 1] += w
     poc_i = int(prof.argmax())
