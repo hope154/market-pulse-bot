@@ -183,7 +183,7 @@ const I18N = {
       askNote: 'Відкриє бота FGuide і надішле свіжий графік із рівнями та сценаріями.',
       above: 'Ціна вище основного діапазону — покупці контролюють.', below: 'Ціна нижче основного діапазону — продавці контролюють.',
       inside: 'Ціна всередині основного діапазону — баланс.', upd: 'Рівні оновлено', aiUpd: 'сценарії ШІ', none: 'Рівні ще рахуються — з’являться після найближчого оновлення.',
-      reach: 'шанс дійти за 3 дні', hold: 'такі зони втримували ціну в', strong: 'сильна зона',
+      reach: 'шанс дійти за 3 дні', hold: 'втримає при дотику', bounce: 'типовий відбій', strong: 'сильна зона',
       mem: 'Пам’ять: схожі ситуації з історії',
       memTxt: (a, l) => `У ${a.n} найсхожіших моментах з історії ${l} ціна спершу дійшла до ліквідності вгорі в ${Math.round(a.up_first * 100)}% випадків, унизу — в ${Math.round(a.dn_first * 100)}%. Через добу була вищою в ${Math.round(a.up24 * 100)}%; типовий хід за 3 дні: до ${a.max_up > 0 ? '+' : ''}${a.max_up.toFixed(1)}% вгору і ${a.max_dn.toFixed(1)}% вниз.`,
       memNote: 'Бот перевірив сотні тисяч зон на роках годинної історії і пам’ятає тисячі ситуацій — шукає найсхожіші на поточний графік.',
@@ -229,7 +229,7 @@ const I18N = {
       askNote: 'Opens the FGuide bot and sends a fresh chart with levels and scenarios.',
       above: 'Price is above the main range — buyers in control.', below: 'Price is below the main range — sellers in control.',
       inside: 'Price is inside the main range — balance.', upd: 'Levels updated', aiUpd: 'AI scenarios', none: 'Levels are being calculated — they will appear after the next update.',
-      reach: 'chance to reach in 3 days', hold: 'such zones held price in', strong: 'strong zone',
+      reach: 'chance to reach in 3 days', hold: 'holds on touch', bounce: 'typical bounce', strong: 'strong zone',
       mem: 'Memory: similar past situations',
       memTxt: (a, l) => `In the ${a.n} most similar moments in ${l} history, price first hit liquidity above in ${Math.round(a.up_first * 100)}% of cases, below in ${Math.round(a.dn_first * 100)}%. It was higher a day later in ${Math.round(a.up24 * 100)}%; typical 3-day excursion: ${a.max_up > 0 ? '+' : ''}${a.max_up.toFixed(1)}% up and ${a.max_dn.toFixed(1)}% down.`,
       memNote: 'The bot back-tested hundreds of thousands of zones on years of hourly data and remembers thousands of situations — it finds the closest to the current chart.',
@@ -692,7 +692,9 @@ function trade() {
   const lvls = (arr, cls) => arr.map(a => `<div class="lvl"><b class="${cls}">${fmtP(a.p, x.code)}</b><span>${pct(a.p)}</span><span>${esc(a.why)}`
     + (a.q != null || a.hold != null ? `<br><span style="font-size:11.5px;color:var(--mid)">`
       + (a.q != null ? `${esc(T.reach)} ~${Math.round(a.q * 100)}%` : '')
-      + (a.hold != null ? `${a.q != null ? ' · ' : ''}${esc(T.hold)} ${Math.round(a.hold * 100)}%${a.hold >= 0.565 ? ' · <b style="color:var(--ink)">' + esc(T.strong) + '</b>' : ''}` : '')
+      + (a.hold != null ? `${a.q != null ? ' · ' : ''}${esc(T.hold)} ~${Math.round(a.hold * 100)}%${a.hold >= 0.58 ? ' · <b style="color:var(--ink)">' + esc(T.strong) + '</b>' : ''}` : '')
+      + (a.bounce ? ` · ${esc(T.bounce)} ~${a.bounce.toFixed(1)}%` : '')
+      + (a.note && LANG !== 'en' ? `<br>⚡ ${esc(a.note)}` : '')
       + `</span>` : '') + `</span></div>`).join('');
   const t = new Date(x.ts * 1000), ta = x.ai_ts ? new Date(x.ai_ts * 1000) : null;
   const hm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;

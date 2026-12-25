@@ -430,9 +430,12 @@ def scenarios_ai(r: dict, up: list, dn: list, models: tuple | None = None) -> di
         for p_, w_ in up + dn:
             zm = zone_memory(r, p_, w_, ctx)
             if zm:
-                mem_lines.append(f"{fmt(sym, p_)}: P(reach 72h)={zm.get('touch', 0):.0%}, such zones held price {zm.get('hold', 0):.0%} of touches")
+                mem_lines.append(f"{fmt(sym, p_)}: P(reach 72h)={zm.get('touch', 0):.0%}, P(holds on touch)={zm.get('hold', 0):.0%}"
+                                 + (f", typical bounce {zm['bounce']:.1f}%" if zm.get("bounce") else "")
+                                 + (f", order flow: {zm['note']}" if zm.get("note") else ""))
         if mem_lines:
-            lv += "\nBot memory (backtest of these zone types on years of hourly data): " + "; ".join(mem_lines)
+            lv += (f"\nBot memory (backtest on years of hourly data; market regime now: {'trending' if ctx.get('er', 0) >= 0.12 else 'ranging'}): "
+                   + "; ".join(mem_lines))
         an = analogs(r, ctx, up, dn)
         if an:
             lv += (f"\nMost similar past situations ({an['n']}): liquidity above hit first {an['up_first']:.0%}, below first "
@@ -493,7 +496,11 @@ def report(text_sym: str) -> tuple[bytes, str] | None:
         if q is not None:
             bits.append(f"шанс дійти за 3 дні ~{q:.0%}")
         if zm.get("hold") is not None:
-            bits.append(f"такі зони втримували ціну в {zm['hold']:.0%}")
+            bits.append(f"втримає при дотику ~{zm['hold']:.0%}" + (" 💪" if zm["hold"] >= STRONG else ""))
+        if zm.get("bounce"):
+            bits.append(f"типовий відбій ~{zm['bounce']:.1f}%")
+        if zm.get("note"):
+            bits.append(zm["note"])
         return (" · " + ", ".join(bits)) if bits else ""
     if up:
         lines.append("🔴 <b>Рівні вгорі</b> (куди може дійти ціна)\n" +
@@ -599,6 +606,9 @@ def mem() -> dict:
     return _MEM
 
 
+STRONG = 0.58  # з якої ймовірності утримання зона «сильна» (верхні ~20% за пам'яттю)
+
+
 def zone_type(why: str) -> str | None:
     if "накопичення" in why:  # збіг із зоною об'єму — найнадійніший тип за пам'яттю
         return "hvn"
@@ -611,17 +621,43 @@ def zone_type(why: str) -> str | None:
     return None
 
 
+def _binance_h1(sym: str) -> dict | None:
+    """Останні 1000 годинних свічок Binance з об'ємом агресивних купівель — як у навчанні пам'яті."""
+    pair = sym.replace("-USD", "USDT")
+    try:
+        rows = requests.get("https://data-api.binance.vision/api/v3/klines",
+                            params={"symbol": pair, "interval": "1h", "limit": 1000}, headers=UA, timeout=15).json()
+        a = np.array([[x[0] / 1000, float(x[1]), float(x[2]), float(x[3]), float(x[4]), float(x[7]), float(x[10])] for x in rows])
+        return {"t": a[:, 0], "o": a[:, 1], "h": a[:, 2], "l": a[:, 3], "c": a[:, 4], "v": a[:, 5], "tb": a[:, 6]}
+    except Exception as e:  # noqa: BLE001
+        log(f"[levels] binance h1 {pair}: {str(e)[:80]}")
+        return None
+
+
 def context(r: dict) -> dict:
-    """Контекст моменту — так само, як під час навчання пам'яті."""
+    """Контекст моменту — так само, як під час навчання пам'яті (для крипти — дані Binance з дельтою об'єму)."""
     import memory
 
-    h1 = r["h1"]
-    _, ctx = memory.zones_at(h1, len(h1["c"]))
+    if "_ctx" in r:
+        return r["_ctx"]
+    crypto = r["sym"].endswith("-USD")
+    h1 = _binance_h1(r["sym"]) if crypto else memory.yahoo(r["sym"], "60m", "3mo")
+    if not h1 or len(h1["c"]) < memory.WIN + 10:
+        h1 = r["h1"]
+        if len(h1["c"]) < memory.WIN + 10:
+            r["_ctx"] = {}
+            return {}
+    s = len(h1["c"])
+    zs, ctx = memory.zones_at(h1, s)
+    if ctx:
+        ctx["_h1"], ctx["_zs"] = h1, zs
+        ctx["_piv"] = memory.pivots(memory.daily_fast(h1), float(h1["t"][-1]) + 3600)
+    r["_ctx"] = ctx
     return ctx
 
 
 def zone_memory(r: dict, lv: float, why: str, ctx: dict | None) -> dict:
-    """{'touch': P(дійде за 72 год), 'hold': як часто такі зони втримували ціну, 'n': на скількох випадках}."""
+    """{'touch': P(дійде за 72 год), 'hold': P(втримає після дотику), 'bounce': типовий відбій у %, 'note': пояснення}."""
     import memory
 
     out = {}
@@ -633,23 +669,39 @@ def zone_memory(r: dict, lv: float, why: str, ctx: dict | None) -> dict:
     mm = re.search(r"×(\d+)", why)
     if mm:
         touches = int(mm.group(1))
-    z = {"type": t, "lv": lv, "side": 1 if lv > r["price"] else -1, "dist": abs(lv - r["price"]) / r["atr_d"],
+    a_d = ctx["atr"]
+    price = ctx["price"]
+    z = {"type": t, "lv": lv, "side": 1 if lv > price else -1, "dist": abs(lv - price) / a_d,
          "touches": touches, "w": 0.0}
+    h1 = ctx.get("_h1")
+    if h1 is not None:
+        memory.extra(z, memory.sl(h1, len(h1["c"]) - memory.WIN, len(h1["c"])), ctx.get("_zs") or [], ctx["_piv"], a_d)
     crypto = r["sym"].endswith("-USD")
-    if m.get("touch"):
-        f = np.array(memory.features(z, ctx, crypto))
-        out["touch"] = float(memory.predict(np.array(m["touch"]["w"]), f[None, :])[0])
+    f = memory.features(z, ctx, crypto)
+    if m.get("touch") and len(m["touch"]["w"]) == len(f):
+        out["touch"] = float(memory.predict(np.array(m["touch"]["w"]), np.array(f)[None, :])[0])
+    near = z["dist"] <= 0.35 and h1 is not None
+    if near and m.get("hold_touch") and len(m["hold_touch"]["w"]) == len(f) + len(memory.AFEATS):
+        # ціна вже біля зони: беремо поточний підхід (швидкість, дельта, об'єм) як «момент дотику»
+        fa = f + memory.approach(h1, len(h1["c"]), z, a_d)
+        out["hold"] = float(memory.predict(np.array(m["hold_touch"]["w"]), np.array(fa)[None, :])[0])
+        d6 = fa[len(f) + 1] / 5
+        if crypto and d6 > 0.37 and out["hold"] <= 0.5:
+            out["note"] = "агресивні " + ("покупці тиснуть у зону — частіше пробивається" if z["side"] > 0 else "продавці тиснуть у зону — частіше пробивається")
+        elif crypto and d6 < 0.04 and out["hold"] >= 0.55:
+            out["note"] = "тиск у бік зони слабшає — частіше відбивається"
+    elif m.get("hold") and len(m["hold"]["w"]) == len(f):
+        out["hold"] = float(memory.predict(np.array(m["hold"]["w"]), np.array(f)[None, :])[0])
     code = SYM2CODE.get(r["sym"])
-    tabs = [((mem().get("assets") or {}).get(code) or {}).get(k, {}).get(t) for k in ("table", "table_oos")] if code else []
-    tabs = [x for x in tabs if x and x.get("hold") is not None]
-    if tabs:
-        out["hold"] = sum(x["hold"] for x in tabs) / len(tabs)
-        out["n"] = tabs[0]["n_touch"]
-    elif t:  # невідомий актив — середнє по всіх
-        hs = [((v.get("table") or {}).get(t) or {}).get("hold") for v in (mem().get("assets") or {}).values()]
-        hs = [x for x in hs if x is not None]
-        if hs:
-            out["hold"] = sum(hs) / len(hs)
+    tab = (((mem().get("assets") or {}).get(code) or {}).get("table") or {}).get(t) or {}
+    reg = "trend" if ctx.get("er", 0) >= 0.12 else "range"
+    b = (tab.get(reg) or {}).get("bounce_med") or tab.get("bounce_med")
+    if b:
+        out["bounce"] = b * a_d / price * 100
+    if "hold" not in out and tab.get("hold") is not None:
+        out["hold"] = tab["hold"]
+    out["n"] = tab.get("n_touch")
+    out["regime"] = reg
     return out
 
 
@@ -706,7 +758,8 @@ def lvl_info(r: dict, lv: float, w: str, ctx: dict) -> dict:
     zm = zone_memory(r, lv, w, ctx)
     q = zm.get("touch", reach_prob(r["sym"], lv, r["price"], r["atr_d"], w))
     return {"p": _r(lv), "why": w, "q": round(q, 3) if q is not None else None,
-            "hold": round(zm["hold"], 3) if zm.get("hold") is not None else None}
+            "hold": round(zm["hold"], 3) if zm.get("hold") is not None else None,
+            "bounce": round(zm["bounce"], 2) if zm.get("bounce") else None, "note": zm.get("note")}
 
 
 def site_payload(q: str, state: dict) -> dict | None:
