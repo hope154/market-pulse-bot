@@ -28,7 +28,10 @@ def log(msg: str):
 
 
 def _get(url: str, **params) -> dict:
-    return requests.get(url, params=params, headers=UA, timeout=(5, 15)).json()
+    import extras
+
+    big = "option-chain" in url  # ланцюжок опціонів великий і швидко застаріває — не кешуємо
+    return extras.nasdaq_json(url, params, ttl=0 if big else 12 * 3600)
 
 
 def reports_on(day: date) -> list[dict]:

@@ -366,15 +366,46 @@ def fetch_events(state: dict | None = None) -> list[dict]:
     return sorted(events, key=lambda x: x["dt"])
 
 
+NASDAQ_HEADERS = {**UA, "Accept": "application/json, text/plain, */*", "Accept-Language": "en-US,en;q=0.9",
+                  "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/"}
+
+
+def nasdaq_json(url: str, params: dict, ttl: int = 12 * 3600) -> dict:
+    """API Nasdaq часто не відповідає серверам GitHub: кеш відповідей (ttl) і пауза 3 год після збою,
+    щоб не чекати щогодини. ttl=0 — не кешувати (великі відповіді), лише пауза після збою."""
+    import json as _json
+
+    st = load_state()
+    cache = st.setdefault("nq", {})
+    key = url + "?" + _json.dumps(params, sort_keys=True)
+    hit = cache.get(key)
+    now = time.time()
+    if hit and now - hit["t"] < ttl:
+        return hit["d"]
+    if now - st.get("nq_fail", 0) < 3 * 3600:
+        if hit:
+            return hit["d"]
+        raise RuntimeError("Nasdaq нещодавно не відповідав — пауза до 3 год")
+    try:
+        d = requests.get(url, params=params, headers=NASDAQ_HEADERS, timeout=(5, 15)).json()
+    except Exception:
+        st["nq_fail"] = now
+        save_state(st)
+        if hit:
+            return hit["d"]
+        raise
+    st.pop("nq_fail", None)
+    if ttl:
+        cache[key] = {"t": now, "d": d}
+        for k in sorted(cache, key=lambda k: cache[k]["t"])[:-30]:
+            cache.pop(k, None)
+    save_state(st)
+    return d
+
+
 def fetch_earnings(day: datetime) -> list[str]:
-    r = requests.get(
-        "https://api.nasdaq.com/api/calendar/earnings",
-        params={"date": day.strftime("%Y-%m-%d")},
-        headers={**UA, "Accept": "application/json, text/plain, */*", "Accept-Language": "en-US,en;q=0.9",
-                 "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/"},
-        timeout=(5, 15),
-    )
-    rows = ((r.json().get("data") or {}).get("rows")) or []
+    j = nasdaq_json("https://api.nasdaq.com/api/calendar/earnings", {"date": day.strftime("%Y-%m-%d")})
+    rows = ((j.get("data") or {}).get("rows")) or []
     result = []
     for row in rows:
         try:
