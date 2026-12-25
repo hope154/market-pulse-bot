@@ -154,8 +154,10 @@
   <div class="foot"><div class="stars" id="stars"></div><div data-i="foot"></div><div id="bc"></div></div>
 </div>
 <script>
-window.addEventListener('unhandledrejection', function (e) { var v = document.getElementById('view'); if (v) v.innerHTML = '<div class="empty">Error: ' + (e.reason && e.reason.message ? e.reason.message : e.reason) + '</div>'; });
-window.onerror = function (msg) { var v = document.getElementById('view'); if (v && !v.getAttribute('data-ok')) v.innerHTML = '<div class="empty">Error: ' + msg + '</div>'; };
+window.addEventListener('unhandledrejection', function (e) { if (e.reason && e.reason.stack && /chrome-extension:|moz-extension:/.test(e.reason.stack)) return; var v = document.getElementById('view'); if (v) v.innerHTML = '<div class="empty">Error: ' + (e.reason && e.reason.message ? e.reason.message : e.reason) + '</div>'; });
+window.onerror = function (msg, src) {
+  if (src && src.indexOf(location.origin) !== 0 && src.indexOf('telegram.org') < 0) return;  // помилки розширень браузера — не наші
+  var v = document.getElementById('view'); if (v && !v.getAttribute('data-ok')) v.innerHTML = '<div class="empty">Error: ' + msg + '</div>'; };
 </script>
 <script>
 (function () {
