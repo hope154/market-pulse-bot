@@ -362,10 +362,11 @@ def findings(code: str, R: dict) -> list[str]:
     if rc.get("n"):
         out.append(f"{nm}: наступний день вкладається в ±1 ATR у {rc['day_inside']:.0%} випадків, тиждень у ±ATR·√5 — у {rc['week_inside']:.0%}.")
     wd = R.get("weekdays") or {}
+    base_up = sum(x["up"] * x["n"] for x in wd.values()) / max(1, sum(x["n"] for x in wd.values()))
     for w, x in wd.items():
-        if x["n"] >= 150 and abs(x["up"] - 0.5) >= 0.05 and x.get("up_in") and x.get("up_oos") and \
-                (x["up_in"] - 0.5) * (x["up_oos"] - 0.5) > 0 and min(abs(x["up_in"] - 0.5), abs(x["up_oos"] - 0.5)) >= 0.04:
-            out.append(f"{nm}: {WD[int(w)]} — у середньому {x['avg']:+.2f}% за день (зростає в {x['up']:.0%} випадків, n={x['n']}).")
+        if x["n"] >= 150 and abs(x["up"] - base_up) >= 0.05 and x.get("up_in") and x.get("up_oos") and \
+                (x["up_in"] - base_up) * (x["up_oos"] - base_up) > 0 and min(abs(x["up_in"] - base_up), abs(x["up_oos"] - base_up)) >= 0.04:
+            out.append(f"{nm}: {WD[int(w)]} — день росту в {x['up']:.0%} випадків проти звичайних {base_up:.0%} (n={x['n']}).")
     return out
 
 
