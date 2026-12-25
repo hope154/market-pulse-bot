@@ -21,7 +21,9 @@ import anthropic
 import feedparser
 import requests
 
-MODEL = os.environ.get("CLAUDE_MODEL", "claude-sonnet-5-5")
+import ai  # noqa: E402
+
+MODEL = ai.SMART
 UA = {"User-Agent": "Mozilla/5.0 (MarketPulseBot)"}
 NEWS_MAX_AGE_HOURS = 16
 MAX_ITEMS_PER_FEED = 12
@@ -185,13 +187,7 @@ def analyze(session_key: str, news: list[dict], quotes: list[str], crypto: list[
 
 Правила: лише факти з наданих даних, нічого не вигадуй. Без вступів, пояснень і застережень про якість даних. Простий текст з емодзі, без Markdown (*, #, _). Останній рядок: «Не фінпорада.»"""
 
-    client = anthropic.Anthropic()
-    msg = client.messages.create(
-        model=MODEL,
-        max_tokens=8000,
-        messages=[{"role": "user", "content": prompt}],
-    )
-    body = "".join(b.text for b in msg.content if b.type == "text").strip()
+    body = ai.text(prompt, MODEL, 8000)
     header = f"📊 FGuide — {title}\n🕒 {now_local} (Берлін)\n\n"
     return header + body
 

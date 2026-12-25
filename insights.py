@@ -32,8 +32,9 @@ import quotes
 BERLIN = ZoneInfo("Europe/Berlin")
 NY = ZoneInfo("America/New_York")
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"}
-SMART = os.environ.get("CLAUDE_MODEL", "claude-sonnet-5-5")
-FAST = os.environ.get("ALERT_MODEL", "claude-haiku-5-5")
+import ai  # noqa: E402
+
+SMART, FAST, TOP = ai.SMART, ai.FAST, ai.TOP
 SITE_DATA = "https://hope154.github.io/market-pulse-bot/data.json"
 _cache: dict = {}
 
@@ -52,13 +53,7 @@ def cached(key, ttl, fn):
 
 
 def claude(prompt: str, model: str = FAST, max_tokens: int = 1200, tools=None) -> str:
-    import anthropic
-
-    kw = {"model": model, "max_tokens": max_tokens, "messages": [{"role": "user", "content": prompt}]}
-    if tools:
-        kw["tools"] = tools
-    msg = anthropic.Anthropic().messages.create(**kw)
-    return "".join(b.text for b in msg.content if getattr(b, "type", "") == "text").strip()
+    return ai.text(prompt, model, max_tokens, tools)
 
 
 def looks_complete(text: str, min_len: int = 40) -> bool:

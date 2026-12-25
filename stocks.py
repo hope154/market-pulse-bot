@@ -23,7 +23,9 @@ import feedparser
 import requests
 
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"}
-MODEL = os.environ.get("CLAUDE_MODEL", "claude-sonnet-5-5")
+import ai  # noqa: E402
+
+MODEL = ai.SMART
 MAX_STOCKS = 5
 
 # ШІ-компанії, за якими стежимо; значення — як їх називають у новинах
@@ -232,10 +234,7 @@ def analyze(dossiers: list[str], earnings: list[str]) -> str:
 - Не давай прямих вказівок «купуйте/продавайте». Пиши «аналітики рекомендують…», «на мою оцінку…».
 - До 1800 символів.
 - Останній рядок: «Не фінпорада: сценарії — оцінка ймовірних рухів, а не прогноз.»"""
-    msg = anthropic.Anthropic().messages.create(
-        model=MODEL, max_tokens=8000, messages=[{"role": "user", "content": prompt}]
-    )
-    return "".join(b.text for b in msg.content if b.type == "text").strip()
+    return ai.text(prompt, MODEL, 8000)
 
 
 def run(chat_ids: list[str], news: list[dict] | None = None):
@@ -346,12 +345,9 @@ def run_assets(chat_ids: list[str], session: str = "", news: list[dict] | None =
 - Останній рядок: «Не фінпорада: сценарії — оцінка ймовірних рухів, а не прогноз.»"""
     text = ""
     for attempt in range(3):  # якщо відповідь обірвалася — перепитати
-        msg = anthropic.Anthropic().messages.create(
-            model=MODEL, max_tokens=8000, messages=[{"role": "user", "content": prompt}]
-        )
-        text = "".join(b.text for b in msg.content if b.type == "text").strip()
-        log(f"[assets] спроба {attempt + 1}: stop={msg.stop_reason}, {len(text)} символів")
-        if msg.stop_reason == "end_turn" and len(text) > 800 and text.count("🔸") >= 6:
+        text, stop = ai.ask(prompt, MODEL, 8000)
+        log(f"[assets] спроба {attempt + 1}: stop={stop}, {len(text)} символів")
+        if stop == "end_turn" and len(text) > 800 and text.count("🔸") >= 6:
             break
     print(text)
     __import__("design").send_html(text, chat_ids, "forecast")

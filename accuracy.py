@@ -201,12 +201,9 @@ def review():
 
 Не вигадуй фактів, яких немає в даних."""
     try:
-        import anthropic
+        import ai
 
-        msg = anthropic.Anthropic().messages.create(
-            model=os.environ.get("CLAUDE_MODEL", "claude-sonnet-5-5"), max_tokens=2000,
-            messages=[{"role": "user", "content": prompt}])
-        out = "".join(b.text for b in msg.content if b.type == "text").strip()
+        out = ai.text(prompt, ai.SMART, 2000, effort="medium")
     except Exception as e:  # noqa: BLE001
         log(f"[accuracy] review: {e}")
         return

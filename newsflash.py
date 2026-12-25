@@ -221,7 +221,7 @@ Reply ONLY with JSON:
 No advice to buy or sell."""
     try:
         major = c.get("source") == "Federal Reserve" or bool(MAJOR.search(c["title"] + " " + c.get("summary", "")))
-        text = insights.claude(prompt, insights.SMART if major else insights.FAST, 1500)
+        text = insights.claude(prompt, insights.TOP if major else insights.FAST, 1500)
         j = json.loads(re.search(r"\{[\s\S]*\}", text).group(0))
     except Exception as e:  # noqa: BLE001
         log(f"[newsflash] forecast: {str(e)[:120]}")
