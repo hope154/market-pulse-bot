@@ -179,6 +179,21 @@ def main():
     except Exception as e:  # noqa: BLE001
         print(f"[ai] перевірка: {str(e)[:150]}", file=sys.stderr)
 
+    try:  # раз на добу: перевірка рівнів ліквідності на реальних даних (без ШІ)
+        import levels
+        st = extras.load_state()
+        day = f"{berlin:%Y-%m-%d}"
+        if st.get("lv_check") != day:
+            for q in ("BTC", "NQ", "EURUSD"):
+                r = levels.analyze(levels.resolve(q))
+                up, dn = levels.targets(r)
+                print(f"[levels] перевірка {q}: ціна {r['price']:.4g}, вгорі {[round(x[0], 4) for x in up]}, "
+                      f"внизу {[round(x[0], 4) for x in dn]}, стіни {len(r['walls'].get('asks') or [])}/{len(r['walls'].get('bids') or [])}")
+            st["lv_check"] = day
+            extras.save_state(st)
+    except Exception as e:  # noqa: BLE001
+        print(f"[levels] перевірка: {str(e)[:200]}", file=sys.stderr)
+
     try:  # опис бота, меню команд, кнопка Mini App — один раз після змін
         design.setup_profile()
     except Exception as e:  # noqa: BLE001
