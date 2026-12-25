@@ -116,7 +116,7 @@ T = {
         "menu_head": "МЕНЮ\nОбери, що потрібно. Сповіщення вмикаються й вимикаються в «Налаштуваннях».",
         "m_prices": "Ціни", "m_list": "Мій список", "m_why": "Чому рухається?", "m_events": "Події тижня",
         "m_risk": "Ризик портфеля", "m_pf": "Портфель", "m_alerts": "Алерти на ціну",
-        "m_settings": "Налаштування сповіщень", "m_fb": "Відгук / пропозиція", "m_lang": "English", "m_help": "Усі команди", "m_channel": "Канал FGuide", "m_derivs": "Крипта: плече і фандинг",
+        "m_settings": "Налаштування сповіщень", "m_fb": "Відгук / пропозиція", "m_lang": "English", "m_help": "Усі команди", "m_channel": "Канал FGuide", "m_derivs": "Крипта: плече і фандинг", "m_levels": "📐 Рівні й ліквідність",
         "why_pick": "Про який актив пояснити?",
         "set_head": "НАЛАШТУВАННЯ СПОВІЩЕНЬ\nНатисни на пункт, щоб увімкнути чи вимкнути.",
         "s_news": "Прогнози на новини", "s_moves": "Пояснення різких рухів", "s_digest": "Ранкове зведення (08:00)",
@@ -197,7 +197,7 @@ T = {
         "menu_head": "MENU\nPick what you need. Notifications are turned on and off in “Settings”.",
         "m_prices": "Prices", "m_list": "My list", "m_why": "Why is it moving?", "m_events": "This week's events",
         "m_risk": "Portfolio risk", "m_pf": "Portfolio", "m_alerts": "Price alerts",
-        "m_settings": "Notification settings", "m_fb": "Feedback / suggestion", "m_lang": "Українська", "m_help": "All commands", "m_channel": "FGuide channel", "m_derivs": "Crypto: leverage & funding",
+        "m_settings": "Notification settings", "m_fb": "Feedback / suggestion", "m_lang": "Українська", "m_help": "All commands", "m_channel": "FGuide channel", "m_derivs": "Crypto: leverage & funding", "m_levels": "📐 Levels & liquidity",
         "why_pick": "Which asset should I explain?",
         "set_head": "NOTIFICATION SETTINGS\nTap an item to turn it on or off.",
         "s_news": "News forecasts", "s_moves": "Sharp-move explanations", "s_digest": "Morning briefing (08:00)",
@@ -963,7 +963,8 @@ def menu_kb(cid) -> dict:
         [b("m_prices", "prices"), b("m_list", "list")],
         [b("m_why", "m:why"), b("m_events", "events")],
         [b("m_risk", "risk"), b("m_pf", "pf")],
-        [b("m_derivs", "derivs"), b("m_alerts", "alerts")],
+        [b("m_levels", "lv:"), b("m_derivs", "derivs")],
+        [b("m_alerts", "alerts")],
         [b("m_settings", "settings")],
         [design.app_button(t(cid, "site_btn")), b("m_fb", "fb")],
         [{"text": t(cid, "m_channel"), "url": "https://t.me/fguide_channel"}],
@@ -1946,6 +1947,69 @@ def do_lang(cid, args):
     do_menu(cid)
 
 
+
+# ---------------------------------------------------------------- рівні й ліквідність (/levels BTC)
+LEVEL_PICKS = [("BTC", "BTC"), ("ETH", "ETH"), ("SOL", "SOL"), ("Nasdaq", "NQ"), ("S&P 500", "ES"),
+               ("Золото", "GOLD"), ("Нафта", "OIL"), ("EUR/USD", "EURUSD")]
+LEVELS_PER_DAY = 10
+_lv_cache: dict = {}
+
+
+def levels_pick(cid):
+    rows, row = [], []
+    for name, code in LEVEL_PICKS:
+        row.append({"text": name, "callback_data": f"lv:{code}"})
+        if len(row) == 4:
+            rows.append(row)
+            row = []
+    if row:
+        rows.append(row)
+    send(cid, "📐 <b>Рівні й ліквідність</b>\nОбери актив або напиши, наприклад, <code>/levels BTC</code>, "
+              "<code>/levels EURUSD</code>, <code>/levels NVDA</code>.\n\nПокажу графік із зонами накопичення, "
+              "де стоять стопи (ліквідність), до яких рівнів може дійти ціна, і сценарії з урахуванням новин.",
+         {"inline_keyboard": rows}, parse_html=True)
+
+
+def do_levels(cid, args=None, *_):
+    import levels
+
+    q = " ".join(args or []).strip() if isinstance(args, list) else (args or "").strip()
+    if not q:
+        levels_pick(cid)
+        return
+    sym = levels.resolve(q)
+    if not sym:
+        send(cid, "Не впізнав актив. Приклади: BTC, ETH, NQ, GOLD, EURUSD, AAPL.")
+        return
+    u = store.user(cid)
+    today = f"{datetime.now(BERLIN):%Y-%m-%d}"
+    used = u.get("lv") or ["", 0]
+    if str(cid) != owner_id() and used[0] == today and used[1] >= LEVELS_PER_DAY:
+        send(cid, f"Сьогодні вже {LEVELS_PER_DAY} аналізів рівнів — це денний ліміт. Завтра знову можна.")
+        return
+    tg("sendChatAction", chat_id=cid, action="upload_photo")
+    hit = _lv_cache.get(sym)
+    try:
+        if hit and time.time() - hit[0] < 20 * 60:
+            png, text = hit[1]
+        else:
+            res = levels.report(sym)
+            if not res:
+                send(cid, "Не вдалося знайти дані для цього активу.")
+                return
+            png, text = res
+            _lv_cache[sym] = (time.time(), res)
+    except Exception as e:  # noqa: BLE001
+        design.log(f"[levels] {sym}: {str(e)[:150]}")
+        send(cid, "Не вдалося отримати дані графіка — спробуй пізніше або інший актив.")
+        return
+    u["lv"] = [today, (used[1] if used[0] == today else 0) + 1]
+    store.touch()
+    tg("sendPhoto", files={"photo": ("levels.png", png, "image/png")}, chat_id=cid)
+    send(cid, text, {"inline_keyboard": [[{"text": "🔄 Оновити", "callback_data": f"lvr:{q.upper()[:20]}"},
+                                          {"text": "Інший актив", "callback_data": "lv:"}]]}, parse_html=True)
+
+
 COMMANDS = {
     "start": do_start, "help": do_help, "prices": do_prices, "price": do_prices, "list": do_list,
     "add": do_add, "remove": do_remove, "rm": do_remove, "alert": do_alert, "alerts": do_alerts,
@@ -1954,7 +2018,7 @@ COMMANDS = {
     "why": do_why, "events": do_events, "risk": do_risk, "regime": do_regime, "digest": do_digest, "moves": do_moves,
     "admin": lambda cid, args: do_admin(cid, args), "weekly": lambda cid, args: do_weekly(cid, args), "test": lambda cid, args: do_test(cid, args), "testnews": lambda cid, args: do_testnews(cid, args),
     "news": lambda cid, args: toggle(cid, args, "news", "news_on", "news_off"),
-    "derivs": do_derivs, "menu": do_menu, "settings": do_settings, "feedback": do_feedback, "fb": lambda cid, args: do_feedback(cid),
+    "derivs": do_derivs, "levels": do_levels, "lv": do_levels, "zones": do_levels, "menu": do_menu, "settings": do_settings, "feedback": do_feedback, "fb": lambda cid, args: do_feedback(cid),
     "post": do_post, "cancel": lambda cid, args: (store.user(cid).pop("postw", None), send(cid, "Скасовано.")),
     "links": lambda cid, args: send(cid, links_text()) if str(cid) == owner_id() else do_help(cid),
     "id": lambda cid, args: send(cid, f"Chat id: {cid}" + ("\nЦе акаунт власника бота." if str(cid) == owner_id() else "")),
@@ -2054,6 +2118,15 @@ def on_callback(cq):
             u["goal"] = "curious"
         store.touch()
         recommend(cid)
+    elif data.startswith("lvr:"):  # «Оновити» — без кешу
+        import levels
+        _lv_cache.pop(levels.resolve(data[4:]) or "", None)
+        do_levels(cid, [data[4:]])
+    elif data.startswith("lv:"):
+        if data[3:]:
+            do_levels(cid, [data[3:]])
+        else:
+            levels_pick(cid)
     elif data == "menu":
         do_menu(cid)
     elif data == "m:why":

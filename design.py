@@ -15,7 +15,7 @@ import requests
 
 APP_URL = "https://hope154.github.io/market-pulse-bot/?v=3"
 BERLIN = ZoneInfo("Europe/Berlin")
-PROFILE_V = 11
+PROFILE_V = 12
 
 EMOJI = re.compile(
     "[\U0001F000-\U0001FAFF\U0001F1E6-\U0001F1FF☀-➿⬀-⯿⌀-⏿"
@@ -212,6 +212,7 @@ COMMANDS = [
     ("menu", "Меню з усіма можливостями"),
     ("prices", "Картка з твоїм списком"),
     ("why", "Чому рухається: /why NVDA"),
+    ("levels", "Рівні й ліквідність: /levels BTC"),
     ("events", "Події тижня і реакція твоїх активів"),
     ("risk", "Перевірка ризику портфеля"),
     ("derivs", "Крипта: плече і фандинг"),
@@ -226,6 +227,7 @@ COMMANDS_EN = [
     ("menu", "Menu with all features"),
     ("prices", "Card with your list"),
     ("why", "Why it's moving: /why NVDA"),
+    ("levels", "Levels & liquidity: /levels BTC"),
     ("events", "This week's events and your assets' reaction"),
     ("risk", "Portfolio risk check"),
     ("derivs", "Crypto: leverage & funding"),
