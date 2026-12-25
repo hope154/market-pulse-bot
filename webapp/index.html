@@ -565,6 +565,12 @@ function liveStart(code) {
   WS.onclose = () => { if (WS_CODE === code) { WS_CODE = null; setTimeout(() => { if (MODE === 'trade' && TCODE === code) liveStart(code); }, 3000); } };
 }
 
+function md(t) {  // мінімальна розмітка довідника: заголовки, **жирний**, абзаци
+  return esc(t).split(/\n{2,}/).map(p => {
+    p = p.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+    return /^#{1,3} /.test(p) ? `<div style="font-weight:900;margin:8px 0 4px">${p.replace(/^#{1,3} /, '')}</div>` : `<p style="margin:0 0 8px">${p}</p>`;
+  }).join('');
+}
 function trade() {
   const LV = DATA.levels || {};
   const codes = Object.keys(LV);
@@ -599,7 +605,7 @@ function trade() {
     + ((x.findings || []).length ? `<div class="box"><div style="font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">${esc(T.hist)}</div>`
       + x.findings.map(f => `<div class="scn">${esc(f)}</div>`).join('') + `<div class="note">${esc(T.histNote)}</div></div>` : '')
     + (DATA.playbook ? `<details class="box"><summary style="font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">${esc(T.pb)}</summary>`
-      + `<div style="font-size:13px;white-space:pre-wrap;margin-top:8px">${esc(DATA.playbook)}</div></details>` : '')
+      + `<div style="font-size:13px;margin-top:8px">${md(DATA.playbook)}</div></details>` : '')
     + askBox()
     + `<div class="note">${esc(T.note)}</div>`;
 }
