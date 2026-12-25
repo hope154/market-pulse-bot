@@ -28,11 +28,15 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: python research.py | tee research.log
+      - name: Пам'ять бота (зони, аналоги, події)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python memory.py | tee memory.log
       - name: Зберегти результат
         run: |
           git config user.name "hope154"
           git config user.email "hope154@users.noreply.github.com"
-          git add data/research.json
+          git add data/research.json data/memory.json data/memory_analogs.npz
           git diff --cached --quiet && exit 0
           git commit -m "Дослідження ринку: оновлені закономірності"
           for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
