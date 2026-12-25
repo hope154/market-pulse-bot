@@ -104,6 +104,26 @@
   .note { font-size: 11.5px; color: var(--mid); margin-top: 8px; }
   .rx { margin-top: 6px; padding: 6px 8px; border-left: 3px solid var(--ink); font-size: 12px; }
   .rx .rh { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 2px; }
+  .mode { display: grid; grid-template-columns: 1fr 1fr; border: 2px solid var(--ink); margin: 14px 0 10px; }
+  .mode button { border: 0; background: transparent; color: var(--ink); font-family: inherit; font-weight: 800; font-size: 12px; line-height: 1;
+    letter-spacing: .08em; text-transform: uppercase; padding: 11px 6px; cursor: pointer; }
+  .mode button + button { border-left: 2px solid var(--ink); }
+  .mode button.on { background: var(--ink); color: var(--paper); }
+  body.trade nav#tabs { display: none; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chips button { flex: 0 0 auto; border: 2px solid var(--ink); background: transparent; color: var(--ink); font-family: inherit; font-weight: 800; font-size: 12px; padding: 7px 11px; cursor: pointer; }
+  .chips button.on { background: var(--ink); color: var(--paper); }
+  .chart { border: 2px solid var(--ink); margin-bottom: 10px; background: #fff; }
+  .lvl { display: grid; grid-template-columns: 92px 58px 1fr; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--light); font-size: 12.5px; }
+  .lvl b { font-weight: 800; } .lvl .u { color: #c83232; } .lvl .d { color: #1e8c50; }
+  .ask { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+  .ask input { border: 2px solid var(--ink); background: transparent; color: var(--ink); font-family: inherit; font-weight: 700; font-size: 14px;
+    padding: 9px 10px; text-transform: uppercase; min-width: 0; }
+  .ask button { border: 2px solid var(--ink); background: var(--ink); color: var(--paper); font-family: inherit; font-weight: 800; font-size: 12px;
+    letter-spacing: .05em; text-transform: uppercase; padding: 0 12px; cursor: pointer; }
+  .scn { padding: 7px 0; border-bottom: 1px solid var(--light); font-size: 13px; }
+  .scn:last-child { border-bottom: 0; }
   @media (max-width: 460px) { .top { grid-template-columns: auto auto; } .top .mid { display: none; } }
 </style>
 </head>
@@ -119,6 +139,7 @@
     <div class="tag" data-i="tag"></div>
     <div class="icons" id="icons"></div>
   </div>
+  <div class="mode" id="mode"><button data-m="overview" class="on"></button><button data-m="trade"></button></div>
   <nav id="tabs">
     <button data-t="market" class="on"></button>
     <button data-t="mood"></button>
@@ -144,6 +165,15 @@ if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#fafaf8'); tg.setBac
 const I18N = {
   uk: {
     tag: 'Ціни · Огляди · Прогнози · Календар', foot: 'Не фінпорада · Дані: Yahoo, CoinGecko, CNN, Alternative.me, Polymarket, Deribit, ForexFactory, Nasdaq',
+    modes: { overview: 'Огляд ринку', trade: 'Трейдинг' },
+    tr: { title: 'Рівні й ліквідність', up: 'Рівні вгорі — куди може дійти ціна', dn: 'Рівні внизу', zones: 'Зони накопичення',
+      poc: 'Головна зона (найбільший об’єм)', va: 'Основний діапазон торгів', range: 'Звичайний розмах', day: 'за день', wk: 'за тиждень',
+      scen: 'Сценарії', ask: 'Аналіз будь-якого активу', askPh: 'Напр. NVDA, ETHUSDT, GBPUSD', askBtn: 'У боті',
+      askNote: 'Відкриє бота FGuide і надішле свіжий графік із рівнями та сценаріями.',
+      above: 'Ціна вище основного діапазону — покупці контролюють.', below: 'Ціна нижче основного діапазону — продавці контролюють.',
+      inside: 'Ціна всередині основного діапазону — баланс.', upd: 'Рівні оновлено', aiUpd: 'сценарії ШІ', none: 'Рівні ще рахуються — з’являться після найближчого оновлення.',
+      legZ: 'зона накопичення', legU: 'ліквідність вгорі', legD: 'ліквідність внизу', h4: '4-годинні свічки',
+      note: 'Ліквідність — місця, де скупчились стоп-ордери (за невзятими максимумами й мінімумами) та великі заявки. Ціна часто тягнеться до них, але не зобов’язана. Це аналіз рівнів, а не торгові сигнали. Не фінпорада.' },
     tabs: { market: 'Ринок', mood: 'Настрій', report: 'Огляд', forecast: 'Прогноз', accuracy: 'Точність', ai: 'ШІ-акції', calendar: 'Календар', alerts: 'Алерти' },
     titles: { market: 'Ринок', mood: 'Настрій', report: 'Огляд перед сесією', forecast: 'Прогноз по активах', accuracy: 'Точність прогнозів', ai: 'ШІ-акції в фокусі', calendar: 'Календар подій', alerts: 'Алерти' },
     futures: 'S&P і Nasdaq — ф’ючерси', crypto24: 'Крипта — 24 год', moodNote: 'Індекси страху й очікування інвесторів',
@@ -174,6 +204,15 @@ const I18N = {
   },
   en: {
     tag: 'Prices · Reviews · Forecasts · Calendar', foot: 'Not financial advice · Data: Yahoo, CoinGecko, CNN, Alternative.me, Polymarket, Deribit, ForexFactory, Nasdaq',
+    modes: { overview: 'Market overview', trade: 'Trading' },
+    tr: { title: 'Levels & liquidity', up: 'Levels above — where price may go', dn: 'Levels below', zones: 'Accumulation zones',
+      poc: 'Main zone (highest volume)', va: 'Main trading range', range: 'Usual range', day: 'daily', wk: 'weekly',
+      scen: 'Scenarios', ask: 'Analyse any asset', askPh: 'e.g. NVDA, ETHUSDT, GBPUSD', askBtn: 'In bot',
+      askNote: 'Opens the FGuide bot and sends a fresh chart with levels and scenarios.',
+      above: 'Price is above the main range — buyers in control.', below: 'Price is below the main range — sellers in control.',
+      inside: 'Price is inside the main range — balance.', upd: 'Levels updated', aiUpd: 'AI scenarios', none: 'Levels are being calculated — they will appear after the next update.',
+      legZ: 'accumulation zone', legU: 'liquidity above', legD: 'liquidity below', h4: '4-hour candles',
+      note: 'Liquidity = places where stop orders cluster (beyond untaken highs and lows) and large orders sit. Price often gravitates to them but does not have to. Level analysis, not trading signals. Not financial advice. AI scenarios are in Ukrainian.' },
     tabs: { market: 'Market', mood: 'Mood', report: 'Review', forecast: 'Forecast', accuracy: 'Accuracy', ai: 'AI stocks', calendar: 'Calendar', alerts: 'Alerts' },
     titles: { market: 'Market', mood: 'Mood', report: 'Pre-session review', forecast: 'Asset forecast', accuracy: 'Forecast accuracy', ai: 'AI stocks in focus', calendar: 'Event calendar', alerts: 'Alerts' },
     futures: 'S&P and Nasdaq — futures', crypto24: 'Crypto — 24h', moodNote: 'Fear indexes and investor expectations',
@@ -213,7 +252,7 @@ const L = () => I18N[LANG];
 
 const CG = { BTC: 'bitcoin', ETH: 'ethereum', SOL: 'solana', XRP: 'ripple' };
 const USD = new Set(['BTC', 'ETH', 'SOL', 'XRP', 'Золото', 'Нафта']);
-let DATA = null, TAB = 'market';
+let DATA = null, TAB = 'market', MODE = 'overview', TCODE = 'BTC';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = p => p >= 1000 ? Math.round(p).toLocaleString('uk-UA').replace(/ /g, ' ') : p >= 1 ? p.toFixed(2) : p.toFixed(4);
@@ -256,6 +295,7 @@ function applyLang() {
   document.documentElement.lang = LANG;
   document.querySelectorAll('[data-i]').forEach(el => { el.textContent = L()[el.getAttribute('data-i')]; });
   document.querySelectorAll('nav button').forEach(b => { b.textContent = L().tabs[b.dataset.t]; });
+  document.querySelectorAll('#mode button').forEach(b => { b.textContent = L().modes[b.dataset.m]; });
   document.getElementById('lang').innerHTML = LANG === 'uk' ? '<b>UA</b> EN' : 'UA <b>EN</b>';
   if (DATA) {
     document.getElementById('upd').textContent = DATA.updated_str + ' ' + L().berlin;
@@ -436,21 +476,133 @@ function alerts() {
   }).join('');
 }
 
+// ---------------------------------------------------------------- торговий режим: рівні й ліквідність
+function fmtP(x, code) {
+  if (x == null) return '—';
+  if (code === 'EURUSD' || x < 20) return x < 2 ? x.toFixed(4) : x.toFixed(2);
+  return (x >= 1000 ? Math.round(x).toLocaleString('uk-UA').replace(/\u00a0/g, ' ') : x.toFixed(2));
+}
+function tagOf(why) {
+  const T = [['стіна продажу', 'стіна продажу'], ['стіна купівлі', 'стіна купівлі'], ['рівні вершини', 'рівні вершини'], ['рівні дна', 'рівні дна'],
+    ['невзятий', 'стопи'], ['накопичення', 'накопичення'], ['вчорашній', 'вчора'], ['тижня', 'тиждень']];
+  for (const [k, v] of T) if (why.indexOf(k) >= 0) return v;
+  return '';
+}
+function levelChart(x) {
+  const W = 720, H = 520, PL = 6, R = 132, T = 22, B = 34;
+  const C = x.candles, n = C.length;
+  const lv = x.up.map(a => a.p).concat(x.dn.map(a => a.p), [x.price]);
+  let lo = Math.min(...C.map(c => c[3]), ...lv), hi = Math.max(...C.map(c => c[2]), ...lv);
+  const pad = (hi - lo) * 0.04; lo -= pad; hi += pad;
+  const y = p => T + (hi - p) / (hi - lo) * (H - T - B);
+  const cw = (W - PL - R) / n;
+  let g = '';
+  for (const z of x.hvn) g += `<rect x="${PL}" y="${y(z.hi)}" width="${W - PL - R}" height="${Math.max(1, y(z.lo) - y(z.hi))}" fill="#e8e8e2"/>`;
+  g += `<line x1="${PL}" x2="${W - R}" y1="${y(x.poc)}" y2="${y(x.poc)}" stroke="#aaa" stroke-width="1.2"/>`;
+  C.forEach((c, i) => {
+    const cx = PL + i * cw + cw / 2, up = c[4] >= c[1], col = up ? '#1e8c50' : '#c83232';
+    const t = y(Math.max(c[1], c[4])), b = y(Math.min(c[1], c[4]));
+    g += `<line x1="${cx}" x2="${cx}" y1="${y(c[2])}" y2="${y(c[3])}" stroke="${col}" stroke-width="1"/>`
+      + `<rect x="${cx - cw * 0.32}" y="${t}" width="${cw * 0.64}" height="${Math.max(1, b - t)}" fill="${col}"/>`;
+  });
+  const line = (a, col) => {
+    const yy = y(a.p), tg = tagOf(a.why);
+    return `<line x1="${PL}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="${col}" stroke-width="1.4" stroke-dasharray="6 5"/>`
+      + `<text x="${W - R + 5}" y="${yy + 6}" font-size="19" font-weight="800" fill="${col}">${fmtP(a.p, x.code)}</text>`
+      + (tg ? `<text x="${W - R - 5}" y="${yy - 6}" font-size="16" text-anchor="end" fill="${col}" paint-order="stroke" stroke="#fff" stroke-width="4">${esc(tg)}</text>` : '');
+  };
+  x.up.forEach(a => g += line(a, '#c83232'));
+  x.dn.forEach(a => g += line(a, '#1e8c50'));
+  const yp = y(x.price);
+  g += `<line x1="${PL}" x2="${W - R}" y1="${yp}" y2="${yp}" stroke="#0a0a0a" stroke-width="1.6"/>`
+    + `<rect x="${W - R + 1}" y="${yp - 14}" width="${R - 2}" height="28" fill="#0a0a0a"/>`
+    + `<text x="${W - R + 5}" y="${yp + 7}" font-size="19" font-weight="800" fill="#fafaf8">${fmtP(x.price, x.code)}</text>`;
+  for (let i = 0; i < n; i += Math.ceil(n / 6)) {
+    const d = new Date(C[i][0] * 1000);
+    g += `<text x="${PL + i * cw}" y="${H - 8}" font-size="15" fill="#777">${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}</text>`;
+  }
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" width="100%" style="font-family:inherit">${g}</svg></div>`
+    + `<div class="note" style="margin:-4px 0 10px">${esc(L().tr.h4)} · <span style="background:#e8e8e2;padding:0 6px">&nbsp;</span> ${esc(L().tr.legZ)} · `
+    + `<b style="color:#c83232">- -</b> ${esc(L().tr.legU)} · <b style="color:#1e8c50">- -</b> ${esc(L().tr.legD)}</div>`;
+}
+function trade() {
+  const LV = DATA.levels || {};
+  const codes = Object.keys(LV);
+  if (!codes.length) return `<div class="empty">${esc(L().tr.none)}</div>` + askBox();
+  if (!LV[TCODE]) TCODE = codes[0];
+  const x = LV[TCODE], T = L().tr;
+  const pct = p => { const v = (p / x.price - 1) * 100; return (v > 0 ? '+' : '') + v.toFixed(1) + '%'; };
+  const chips = `<div class="chips">` + codes.map(c => `<button data-code="${c}" class="${c === TCODE ? 'on' : ''}">${esc(LV[c].label)}</button>`).join('') + `</div>`;
+  const where = x.price > x.va[1] ? T.above : x.price < x.va[0] ? T.below : T.inside;
+  const ai = x.ai || {};
+  const lvls = (arr, cls) => arr.map(a => `<div class="lvl"><b class="${cls}">${fmtP(a.p, x.code)}</b><span>${pct(a.p)}</span><span>${esc(a.why)}</span></div>`).join('');
+  const t = new Date(x.ts * 1000), ta = x.ai_ts ? new Date(x.ai_ts * 1000) : null;
+  const hm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return `<div class="sec-h"><h2>${esc(T.title)}</h2><span>${esc(T.upd)} ${hm(t)}${ta ? ' · ' + esc(T.aiUpd) + ' ' + hm(ta) : ''}</span></div>`
+    + chips
+    + `<div style="display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 8px"><div style="font-weight:900;font-size:24px;line-height:1">${esc(x.label)}</div>`
+    + `<div style="font-weight:900;font-size:24px;line-height:1">${fmtP(x.price, x.code)}</div></div>`
+    + (ai.context ? `<div class="box" style="font-size:13.5px">${esc(ai.context)}</div>` : '')
+    + levelChart(x)
+    + `<div class="box"><div class="rh" style="font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">${esc(T.up)}</div>${lvls(x.up, 'u') || '<div class="note">—</div>'}</div>`
+    + `<div class="box"><div class="rh" style="font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">${esc(T.dn)}</div>${lvls(x.dn, 'd') || '<div class="note">—</div>'}</div>`
+    + `<div class="box"><div style="font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px">${esc(T.zones)}</div>`
+    + `<div class="lvl"><b>${fmtP(x.poc, x.code)}</b><span></span><span>${esc(T.poc)}</span></div>`
+    + `<div class="lvl"><b>${fmtP(x.va[0], x.code)}–${fmtP(x.va[1], x.code)}</b><span></span><span>${esc(T.va)}</span></div>`
+    + `<div style="font-size:12.5px;margin-top:6px">${esc(where)}</div>`
+    + `<div style="font-size:12.5px;margin-top:6px"><b>${esc(T.range)}</b>: ${esc(T.day)} ${fmtP(x.range1d[0], x.code)}–${fmtP(x.range1d[1], x.code)} · ${esc(T.wk)} ${fmtP(x.range1w[0], x.code)}–${fmtP(x.range1w[1], x.code)}</div></div>`
+    + ((ai.up || ai.down) ? `<div class="box"><div style="font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">${esc(T.scen)}</div>`
+      + (ai.up ? `<div class="scn">↗ ${esc(ai.up)}</div>` : '') + (ai.down ? `<div class="scn">↘ ${esc(ai.down)}</div>` : '')
+      + (ai.news ? `<div class="scn">📰 ${esc(ai.news)}</div>` : '') + `</div>` : '')
+    + askBox()
+    + `<div class="note">${esc(T.note)}</div>`;
+}
+function askBox() {
+  const T = L().tr;
+  return `<div class="box"><div style="font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px">${esc(T.ask)}</div>`
+    + `<form class="ask" id="askf"><input id="askq" placeholder="${esc(T.askPh)}" maxlength="20" autocomplete="off"><button>${esc(T.askBtn)}</button></form>`
+    + `<div class="note">${esc(T.askNote)}</div></div>`;
+}
+function bindTrade(v) {
+  v.querySelectorAll('.chips button').forEach(b => b.addEventListener('click', () => {
+    TCODE = b.dataset.code; if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged(); render();
+  }));
+  const f = v.querySelector('#askf');
+  if (f) f.addEventListener('submit', e => {
+    e.preventDefault();
+    const q = (v.querySelector('#askq').value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20) || TCODE;
+    const url = 'https://t.me/f_guide_bot?start=lv_' + q;
+    if (tg && tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank');
+  });
+}
+
 function render() {
   const v = document.getElementById('view');
   if (!DATA) return;
   v.setAttribute('data-ok', '1');
   try {
-    v.innerHTML = TAB === 'market' ? market() : TAB === 'mood' ? mood() : TAB === 'alerts' ? alerts()
+    v.innerHTML = MODE === 'trade' ? trade() : TAB === 'market' ? market() : TAB === 'mood' ? mood() : TAB === 'alerts' ? alerts()
       : TAB === 'accuracy' ? accuracy() : TAB === 'calendar' ? calendarView() : textBlock(TAB);
   } catch (e) {
     v.innerHTML = '<div class="empty">Error: ' + esc(e && e.message ? e.message : e) + '</div>';
     return;
   }
+  if (MODE === 'trade') bindTrade(v);
   v.querySelectorAll('[data-url]').forEach(a => a.addEventListener('click', e => {
     if (tg && tg.openLink) { e.preventDefault(); tg.openLink(a.dataset.url); }
   }));
 }
+
+function setMode(m) {
+  MODE = m;
+  document.body.classList.toggle('trade', m === 'trade');
+  document.querySelectorAll('#mode button').forEach(x => x.classList.toggle('on', x.dataset.m === m));
+  if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+  render();
+}
+document.getElementById('mode').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (b) setMode(b.dataset.m);
+});
 
 document.getElementById('tabs').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -487,7 +639,9 @@ async function load() {
   document.getElementById('upd2').textContent = DATA.updated_str.slice(0, 5) + ' · ' + DATA.updated_str.slice(11);
   const start = new URLSearchParams(location.search).get('tab') || (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param);
   const btn = start && document.querySelector(`nav button[data-t="${start}"]`);
-  if (btn) btn.click(); else render();
+  const q = new URLSearchParams(location.search);
+  if (start === 'trade' || q.get('mode') === 'trade') { if (q.get('a')) TCODE = q.get('a').toUpperCase(); setMode('trade'); }
+  else if (btn) btn.click(); else render();
   liveCrypto();
 }
 load();

@@ -887,6 +887,13 @@ def do_start(cid, args=None, first=False):
     if payload.startswith("src_") and not u.get("src"):
         u["src"] = re.sub(r"[^a-z0-9_]", "", payload[4:].lower())[:24] or "other"
         store.touch()
+    if payload.startswith("lv_"):  # запит аналізу рівнів із сайту
+        if not u.get("src"):
+            u["src"] = "site"
+            store.touch()
+        do_levels(cid, [payload[3:]])
+        if u.get("watch") or u.get("onb"):
+            return
     if payload.startswith("nx_"):
         if not u.get("src"):
             u["src"] = "channel"

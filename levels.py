@@ -103,7 +103,7 @@ def volume_profile(d: dict, bins: int = 70) -> dict:
     lo, hi = float(d["l"].min()), float(d["h"].max())
     edges = np.linspace(lo, hi, bins + 1)
     prof = np.zeros(bins)
-    use_vol = d["v"].sum() > 0
+    use_vol = bool(d["v"].sum() > 0)
     for h, low, v in zip(d["h"], d["l"], d["v"]):
         a = max(0, int(np.searchsorted(edges, low) - 1))
         b = min(bins - 1, int(np.searchsorted(edges, h) - 1))
@@ -355,7 +355,7 @@ def chart(r: dict, up: list, dn: list) -> bytes:
 
 
 # ---------------------------------------------------------------- текст + сценарії з новинами
-def scenarios_ai(r: dict, up: list, dn: list) -> dict:
+def scenarios_ai(r: dict, up: list, dn: list, models: tuple | None = None) -> dict:
     sym = r["sym"]
     heads = []
     try:
@@ -383,7 +383,7 @@ def scenarios_ai(r: dict, up: list, dn: list) -> dict:
               'одного з рівнів, або що важливих немає>"} — кожне поле до 300 символів.')
     import ai
 
-    for model in (ai.SMART, ai.FAST):
+    for model in (models or (ai.SMART, ai.FAST)):
         try:
             raw, _ = ai.ask(prompt, model, 2500)
             m = re.search(r"\{[\s\S]*\}", raw or "")
@@ -432,3 +432,55 @@ def report(text_sym: str) -> tuple[bytes, str] | None:
     lines.append("<i>Ліквідність — місця, де накопичились стоп-ордери (за невзятими максимумами й мінімумами) і великі "
                  "заявки. Ціна часто тягнеться до них, але не зобов'язана. Не фінпорада.</i>")
     return png, "\n\n".join(lines)
+
+
+# ---------------------------------------------------------------- дані для сайту (торговий режим)
+SITE_ASSETS = ["BTC", "ETH", "SOL", "XRP", "NQ", "ES", "GOLD", "OIL", "EURUSD"]
+SITE_SMART = {"BTC", "NQ", "GOLD"}  # для них сценарії пише Sonnet, для решти — Haiku
+AI_EVERY = 6 * 3600
+
+
+def _r(x: float) -> float:
+    return float(f"{x:.6g}")
+
+
+def site_payload(q: str, state: dict) -> dict | None:
+    import ai
+
+    sym = resolve(q)
+    r = analyze(sym)
+    up, dn = targets(r)
+    h4 = r["h4"]
+    n = min(len(h4["c"]), 120)
+    cache = state.setdefault("lv_ai", {})
+    hit = cache.get(sym) or {}
+    if time.time() - hit.get("ts", 0) > AI_EVERY or not hit.get("ai"):
+        models = (ai.SMART, ai.FAST) if q in SITE_SMART else (ai.FAST,)
+        sc = scenarios_ai(r, up, dn, models)
+        if sc:
+            hit = {"ts": time.time(), "ai": sc}
+            cache[sym] = hit
+    vp = r["vp"]
+    p = r["price"]
+    return {
+        "code": q, "sym": sym, "label": label(sym), "price": _r(p), "atr": _r(r["atr_d"]),
+        "range1d": [_r(x) for x in r["range1d"]], "range1w": [_r(x) for x in r["range1w"]],
+        "poc": _r(vp["poc"]), "va": [_r(x) for x in vp["va"]], "by_vol": bool(vp["by_vol"]),
+        "hvn": [{"lo": _r(z["lo"]), "hi": _r(z["hi"])} for z in vp["hvn"]],
+        "up": [{"p": _r(lv), "why": w} for lv, w in up], "dn": [{"p": _r(lv), "why": w} for lv, w in dn],
+        "candles": [[int(h4["t"][-n:][i]), _r(h4["o"][-n:][i]), _r(h4["h"][-n:][i]), _r(h4["l"][-n:][i]),
+                     _r(h4["c"][-n:][i])] for i in range(n)],
+        "ai": hit.get("ai") or {}, "ai_ts": int(hit.get("ts", 0)), "ts": int(time.time()),
+    }
+
+
+def site_all(state: dict) -> dict:
+    out = {}
+    for q in SITE_ASSETS:
+        try:
+            x = site_payload(q, state)
+            if x:
+                out[q] = x
+        except Exception as e:  # noqa: BLE001
+            log(f"[levels] сайт {q}: {str(e)[:120]}")
+    return out

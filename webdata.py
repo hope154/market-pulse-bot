@@ -230,6 +230,12 @@ def build(text: str, rows, now_utc: datetime | None = None):
         print(f"[site] макро-джерел: {len(mf)} з 5")
     except Exception as e:  # noqa: BLE001
         print(f"[site] macro: {e}", file=sys.stderr)
+    try:  # торговий режим сайту: рівні й ліквідність
+        import levels
+        data["levels"] = levels.site_all(state)
+        print(f"[site] рівні: {len(data['levels'])} активів")
+    except Exception as e:  # noqa: BLE001
+        print(f"[site] levels: {e}", file=sys.stderr)
     extras.save_state(state)  # кеш перекладів і календаря
     if os.path.exists(OUT):
         shutil.rmtree(OUT)
