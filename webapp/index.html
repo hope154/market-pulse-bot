@@ -188,7 +188,8 @@ const I18N = {
       memTxt: (a, l) => `У ${a.n} найсхожіших моментах з історії ${l} ціна спершу дійшла до ліквідності вгорі в ${Math.round(a.up_first * 100)}% випадків, унизу — в ${Math.round(a.dn_first * 100)}%. Через добу була вищою в ${Math.round(a.up24 * 100)}%; типовий хід за 3 дні: до ${a.max_up > 0 ? '+' : ''}${a.max_up.toFixed(1)}% вгору і ${a.max_dn.toFixed(1)}% вниз.`,
       memNote: 'Бот перевірив сотні тисяч зон на роках годинної історії і пам’ятає тисячі ситуацій — шукає найсхожіші на поточний графік.',
       evT: 'Пам’ять подій (з 2015 року)', evName: { FOMC: 'Рішення ФРС', CPI: 'Інфляція CPI', NFP: 'Ринок праці NFP' },
-      evTxt: e => `у день події в середньому ±${(e.avg_abs || 0).toFixed(1)}% (звичайно ±${(e.normal || 0).toFixed(1)}%)` + (e.continue_6h != null ? `; рух першої години продовжувався ще 6 год у ${Math.round(e.continue_6h * 100)}% випадків` : ''), hist: 'Що показує історія (10 років)', pb: 'Довідник: закономірності ринку',
+      evTxt: e => `у день події в середньому ±${(e.avg_abs || 0).toFixed(1)}% (звичайно ±${(e.normal || 0).toFixed(1)}%)` + (e.continue_6h != null ? `; рух першої години продовжувався ще 6 год у ${Math.round(e.continue_6h * 100)}% випадків` : '')
+        + (e.hot && e.cool ? `. Вище прогнозу: ${e.hot.avg >= 0 ? '+' : ''}${e.hot.avg.toFixed(1)}% в середньому, ріс у ${Math.round(e.hot.up * 100)}% (${e.hot.n}); нижче прогнозу: ${e.cool.avg >= 0 ? '+' : ''}${e.cool.avg.toFixed(1)}%, ріс у ${Math.round(e.cool.up * 100)}% (${e.cool.n})` : ''), hist: 'Що показує історія (10 років)', pb: 'Довідник: закономірності ринку',
       histNote: 'Перевірено окремо на старих і нових даних; показані лише стійкі закономірності. Це ймовірності, а не гарантії.',
       legZ: 'зона накопичення', legU: 'ліквідність вгорі', legD: 'ліквідність внизу', h4: '1-годинні свічки', heat: 'Теплова карта ордерів', heatNote: 'яскравіше = більше заявок у книзі (Binance)', zonesBtn: 'Зони',
       note: 'Ліквідність — місця, де скупчились стоп-ордери (за невзятими максимумами й мінімумами) та великі заявки. Ціна часто тягнеться до них, але не зобов’язана. Це аналіз рівнів, а не торгові сигнали. Не фінпорада.' },
@@ -234,7 +235,8 @@ const I18N = {
       memTxt: (a, l) => `In the ${a.n} most similar moments in ${l} history, price first hit liquidity above in ${Math.round(a.up_first * 100)}% of cases, below in ${Math.round(a.dn_first * 100)}%. It was higher a day later in ${Math.round(a.up24 * 100)}%; typical 3-day excursion: ${a.max_up > 0 ? '+' : ''}${a.max_up.toFixed(1)}% up and ${a.max_dn.toFixed(1)}% down.`,
       memNote: 'The bot back-tested hundreds of thousands of zones on years of hourly data and remembers thousands of situations — it finds the closest to the current chart.',
       evT: 'Event memory (since 2015)', evName: { FOMC: 'Fed decision', CPI: 'CPI inflation', NFP: 'Jobs report' },
-      evTxt: e => `on the day ±${(e.avg_abs || 0).toFixed(1)}% on average (normal ±${(e.normal || 0).toFixed(1)}%)` + (e.continue_6h != null ? `; first-hour move continued for 6 more hours in ${Math.round(e.continue_6h * 100)}% of cases` : ''), hist: 'What history shows (10 years)', pb: 'Guide: market patterns',
+      evTxt: e => `on the day ±${(e.avg_abs || 0).toFixed(1)}% on average (normal ±${(e.normal || 0).toFixed(1)}%)` + (e.continue_6h != null ? `; first-hour move continued for 6 more hours in ${Math.round(e.continue_6h * 100)}% of cases` : '')
+        + (e.hot && e.cool ? `. Above forecast: ${e.hot.avg >= 0 ? '+' : ''}${e.hot.avg.toFixed(1)}% avg, up ${Math.round(e.hot.up * 100)}% (${e.hot.n}); below forecast: ${e.cool.avg >= 0 ? '+' : ''}${e.cool.avg.toFixed(1)}%, up ${Math.round(e.cool.up * 100)}% (${e.cool.n})` : ''), hist: 'What history shows (10 years)', pb: 'Guide: market patterns',
       histNote: 'Tested separately on old and new data; only robust patterns shown. Probabilities, not guarantees. (Ukrainian)',
       legZ: 'accumulation zone', legU: 'liquidity above', legD: 'liquidity below', h4: '1-hour candles', heat: 'Order heatmap', heatNote: 'brighter = more resting orders (Binance)', zonesBtn: 'Zones',
       note: 'Liquidity = places where stop orders cluster (beyond untaken highs and lows) and large orders sit. Price often gravitates to them but does not have to. Level analysis, not trading signals. Not financial advice. AI scenarios are in Ukrainian.' },
@@ -570,6 +572,7 @@ function tvZones() {
   x.up.forEach(a => add(a.p, '#ef5350', tagOf(a.why), LS.Dashed));
   x.dn.forEach(a => add(a.p, '#26a69a', tagOf(a.why), LS.Dashed));
   add(x.poc, '#9598a1', 'POC', LS.Dotted);
+  (x.pwalls || []).forEach(w => add(w.p, '#f7c948', (LANG === 'en' ? 'steady wall ' : 'стійка стіна ') + w.hours + (LANG === 'en' ? 'h' : 'г'), LS.Solid));
 }
 function heatCol(v) {  // 0..1 → темно-синій → блакитний → жовтий → білий (як Bookmap)
   const S = [[11, 31, 77], [21, 101, 192], [0, 188, 212], [255, 235, 59], [255, 255, 255]];
@@ -714,7 +717,9 @@ function trade() {
     + `<div style="font-size:12.5px;margin-top:6px"><b>${esc(T.range)}</b>: ${esc(T.day)} ${fmtP(x.range1d[0], x.code)}–${fmtP(x.range1d[1], x.code)} · ${esc(T.wk)} ${fmtP(x.range1w[0], x.code)}–${fmtP(x.range1w[1], x.code)}</div></div>`
     + ((ai.up || ai.down) ? `<div class="box"><div style="font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">${esc(T.scen)}</div>`
       + (ai.up ? `<div class="scn">↗ ${esc(ai.up)}</div>` : '') + (ai.down ? `<div class="scn">↘ ${esc(ai.down)}</div>` : '')
-      + (ai.news ? `<div class="scn">📰 ${esc(ai.news)}</div>` : '') + `</div>` : '')
+      + (ai.news ? `<div class="scn">📰 ${esc(ai.news)}</div>` : '')
+      + (x.ai_acc && x.ai_acc.n >= 3 ? `<div class="note">${LANG === 'en' ? `Scenario check after 3 days: the AI picked the first target correctly ${x.ai_acc.ok} of ${x.ai_acc.n} times` : `Перевірка через 3 дні: ШІ вгадав, яку ціль ціна зачепить першою, ${x.ai_acc.ok} з ${x.ai_acc.n} разів`}</div>` : `<div class="note">${LANG === 'en' ? 'Each scenario is checked after 3 days; the AI sees its misses' : 'Кожен сценарій перевіряється через 3 дні, і ШІ бачить свої помилки'}</div>`)
+      + `</div>` : '')
     + (x.analogs ? `<div class="box"><div style="font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">${esc(T.mem)}</div>`
       + `<div class="scn">${esc(T.memTxt(x.analogs, x.label))}</div><div class="note">${esc(T.memNote)}</div></div>` : '')
     + (Object.keys(x.events || {}).length ? `<div class="box"><div style="font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">${esc(T.evT)}</div>`

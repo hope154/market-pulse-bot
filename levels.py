@@ -402,7 +402,7 @@ def chart(r: dict, up: list, dn: list) -> bytes:
 
 
 # ---------------------------------------------------------------- текст + сценарії з новинами
-def scenarios_ai(r: dict, up: list, dn: list, models: tuple | None = None) -> dict:
+def scenarios_ai(r: dict, up: list, dn: list, models: tuple | None = None, track: str = "") -> dict:
     sym = r["sym"]
     heads = []
     try:
@@ -449,13 +449,15 @@ def scenarios_ai(r: dict, up: list, dn: list, models: tuple | None = None) -> di
     prompt = (f"Asset: {label(sym)} ({sym}), price {fmt(sym, r['price'])}. Daily ATR {fmt(sym, r['atr_d'])} "
               f"({r['atr_d'] / r['price'] * 100:.1f}%). Volume POC {fmt(sym, r['vp']['poc'])}, value area "
               f"{fmt(sym, r['vp']['va'][0])}–{fmt(sym, r['vp']['va'][1])}.\nKey levels:\n{lv}\n"
-              f"Headlines: {' | '.join(heads) or '-'}\nUpcoming US events (3 days): {'; '.join(evs) or 'none'}\n\n"
+              f"Headlines: {' | '.join(heads) or '-'}\nUpcoming US events (3 days): {'; '.join(evs) or 'none'}\n"
+              + (f"Your own past scenarios for this asset, checked after 3 days: {track}\n" if track else "") + "\n"
               "Ти аналітик для звичайних людей. Українською, просто, без жаргону. Де доречно, спирайся на історичні ймовірності й закономірності вище (вони перевірені). НЕ давай порад купувати чи продавати, "
               "не називай точок входу, стопів чи тейків — лише що може статися з ціною і чому. Спирайся лише на ці дані.\n"
               'Відповідай ЛИШЕ JSON: {"context": "<1-2 речення: де ціна зараз відносно зон і що кажуть новини>", '
               '"up": "<сценарій росту: який рівень ліквідності найімовірніше «притягне» ціну і що для цього має статися>", '
               '"down": "<сценарій падіння так само>", "news": "<яка новина/подія найближчими днями може штовхнути ціну до '
-              'одного з рівнів, або що важливих немає>"} — кожне поле до 300 символів.')
+              'одного з рівнів, або що важливих немає>", "lean": "up|down|neutral — яку ціль ціна, найімовірніше, зачепить першою за 3 дні", '
+              '"up_target": <найближча реалістична ціль вгорі, число>, "down_target": <так само внизу, число>} — текстові поля до 300 символів.')
     import ai
 
     for model in (models or (ai.SMART, ai.FAST)):
@@ -776,14 +778,18 @@ def site_payload(q: str, state: dict) -> dict | None:
     h1 = r["h1"]
     n = min(len(h1["c"]), 720)
     book = book_snapshot(sym, p_now := r["price"], state) if sym.endswith("-USD") else None
+    pwalls = persistent_walls(book["hist"], p_now) if book else []
+    if pwalls:
+        up, dn = mark_walls(up, dn, pwalls, p_now)
     cache = state.setdefault("lv_ai", {})
     hit = cache.get(sym) or {}
     if time.time() - hit.get("ts", 0) > AI_EVERY or not hit.get("ai"):
         models = (ai.SMART, ai.FAST) if q in SITE_SMART else (ai.FAST,)
-        sc = scenarios_ai(r, up, dn, models)
+        sc = scenarios_ai(r, up, dn, models, ai_track(state, sym))
         if sc:
             hit = {"ts": time.time(), "ai": sc}
             cache[sym] = hit
+            ai_log(state, sym, r["price"], sc)
     vp = r["vp"]
     p = r["price"]
     return {
@@ -798,8 +804,9 @@ def site_payload(q: str, state: dict) -> dict | None:
         "findings": asset_findings(sym)[:6],
         "candles": [[int(h1["t"][-n:][i]), _r(h1["o"][-n:][i]), _r(h1["h"][-n:][i]), _r(h1["l"][-n:][i]),
                      _r(h1["c"][-n:][i])] for i in range(n)],
-        "tf": "1h", "book": book,
+        "tf": "1h", "book": book, "pwalls": pwalls,
         "ai": hit.get("ai") or {}, "ai_ts": int(hit.get("ts", 0)), "ts": int(time.time()),
+        "ai_acc": ai_stats(state).get(sym),
     }
 
 
@@ -829,7 +836,121 @@ def book_snapshot(sym: str, price: float, state: dict) -> dict | None:
     return {"hist": hist[-168:]} if hist else None
 
 
+def persistent_walls(hist: list, price: float, look: int = 24, min_h: int = 4) -> list:
+    """Стіни заявок, що стоять у книзі годинами (а не з'являються і зникають — так часто блефують).
+    Кошики по 0.2% ціни; «важкий» кошик — серед найбільших 2% у знімку і щонайменше в 4× більший за медіану."""
+    if not hist:
+        return []
+    step = price * 0.002
+    snaps = hist[-look:]
+    heavy = []
+    for sn in snaps:
+        vals = np.array([v for _, v in sn["b"]], float)
+        if vals.size < 20:
+            heavy.append({})
+            continue
+        thr = max(np.percentile(vals, 98), 4 * np.median(vals))
+        agg: dict = {}
+        for px, v in sn["b"]:
+            k = round(px / step)
+            agg[k] = agg.get(k, 0.0) + v
+        heavy.append({k: v for k, v in agg.items() if v >= thr})
+    last = heavy[-1]
+    out = []
+    for k, usd in last.items():
+        h, miss, i = 0, 0, len(heavy) - 1
+        while i >= 0 and miss <= 1:
+            hv = heavy[i]
+            if any(kk in hv for kk in (k - 1, k, k + 1)):
+                h += 1
+                miss = 0
+            else:
+                miss += 1
+            i -= 1
+        if h >= min_h:
+            out.append({"p": _r(k * step), "usd": round(usd), "hours": h})
+    return sorted(out, key=lambda x: -x["usd"])[:6]
+
+
+def mark_walls(up: list, dn: list, pw: list, price: float) -> tuple[list, list]:
+    def tag(lst):
+        res = []
+        for lv, w in lst:
+            if "стіна" in w:
+                for x in pw:
+                    if abs(x["p"] - lv) <= price * 0.003:
+                        w = w + f"; стоїть у книзі вже {x['hours']} год — не схожа на блеф"
+                        break
+            res.append((lv, w))
+        return res
+    return tag(up), tag(dn)
+
+
+def ai_track(state: dict, sym: str) -> str:
+    """Короткий підсумок власних минулих сценаріїв для промпту — щоб ШІ вчився на помилках."""
+    done = [x for x in state.get("lv_log", []) if x["sym"] == sym and x.get("res")]
+    if len(done) < 3:
+        return ""
+    ok = sum(1 for x in done if x["ok"])
+    miss = [x for x in done if not x["ok"]][-3:]
+    txt = f"lean correct {ok} of {len(done)}"
+    if miss:
+        txt += "; recent misses: " + "; ".join(f"said {x['lean']}, actually {x['res']}" for x in miss)
+    return txt + ". Adjust if you have been biased."
+
+
+def ai_log(state: dict, sym: str, price: float, sc: dict):
+    try:
+        ut, dt = float(sc.get("up_target")), float(sc.get("down_target"))
+    except (TypeError, ValueError):
+        return
+    if not (dt < price < ut) or sc.get("lean") not in ("up", "down", "neutral"):
+        return
+    lg = state.setdefault("lv_log", [])
+    lg.append({"sym": sym, "ts": int(time.time()), "p": _r(price), "lean": sc["lean"], "ut": _r(ut), "dt": _r(dt)})
+    del lg[:-400]
+
+
+def ai_score(state: dict):
+    """Через 3 дні перевіряє: яку ціль ціна зачепила першою (або жодну) — і чи вгадав ШІ."""
+    todo = [x for x in state.get("lv_log", []) if not x.get("res") and time.time() - x["ts"] > 72 * 3600]
+    cache: dict = {}
+    for x in todo[:30]:
+        try:
+            d = cache.get(x["sym"]) or ohlcv(x["sym"], "60m", "1mo")
+            cache[x["sym"]] = d
+        except Exception:  # noqa: BLE001
+            continue
+        m = (d["t"] >= x["ts"]) & (d["t"] < x["ts"] + 72 * 3600)
+        if m.sum() < 24:
+            continue
+        res = "none"
+        for hh, ll in zip(d["h"][m], d["l"][m]):
+            up_, dn_ = hh >= x["ut"], ll <= x["dt"]
+            if up_ and dn_:
+                res = "both"
+                break
+            if up_ or dn_:
+                res = "up" if up_ else "down"
+                break
+        x["res"] = res
+        x["ok"] = (x["lean"] == res) or (x["lean"] == "neutral" and res == "none")
+
+
+def ai_stats(state: dict) -> dict:
+    done = [x for x in state.get("lv_log", []) if x.get("res") and x["res"] != "both"]
+    out = {"n": len(done), "ok": sum(1 for x in done if x["ok"])}
+    for sym in {x["sym"] for x in done}:
+        dd = [x for x in done if x["sym"] == sym]
+        out[sym] = {"n": len(dd), "ok": sum(1 for x in dd if x["ok"])}
+    return out
+
+
 def site_all(state: dict) -> dict:
+    try:
+        ai_score(state)
+    except Exception as e:  # noqa: BLE001
+        log(f"[levels] перевірка сценаріїв: {str(e)[:100]}")
     out = {}
     for q in SITE_ASSETS:
         try:

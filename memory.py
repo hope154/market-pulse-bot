@@ -416,7 +416,26 @@ def _bls_fetch(series: str) -> list[str]:
     return sorted(out)
 
 
-def event_reactions(dates: list[str], d1: dict, h1: dict | None, crypto: bool, hour_utc: dict) -> dict:
+def surprises(ev: str) -> dict:
+    """Дата → +1 (вище прогнозу: гаряча інфляція / сильний ринок праці), −1 (нижче), 0 (як очікували). З data/surprises.json."""
+    try:
+        with open(os.path.join("data", "surprises.json"), encoding="utf-8") as f:
+            sd = json.load(f)
+    except Exception:  # noqa: BLE001
+        return {}
+    out = {}
+    if ev == "CPI":
+        for d, (a, f_) in sd.get("CPI", {}).items():
+            core = sd.get("CORE", {}).get(d)
+            diff = (core[0] - core[1]) if core and core[0] != core[1] else (a - f_)
+            out[d] = 1 if diff > 0.04 else -1 if diff < -0.04 else 0
+    elif ev == "NFP":
+        for d, (a, f_) in sd.get("NFP", {}).items():
+            out[d] = 1 if a - f_ >= 25 else -1 if a - f_ <= -25 else 0
+    return out
+
+
+def event_reactions(dates: list[str], d1: dict, h1: dict | None, crypto: bool, hour_utc: dict, sup: dict | None = None) -> dict:
     """Денна реакція (|рух| у день події проти звичайного) і, для годинних даних, перша година та продовження."""
     if not dates or not d1:
         return {}
@@ -430,6 +449,13 @@ def event_reactions(dates: list[str], d1: dict, h1: dict | None, crypto: bool, h
         m = np.array(moves)
         res.update({"avg_abs": round(float(np.abs(m).mean()), 3), "normal": round(normal, 3),
                     "up": round(float((m > 0).mean()), 3), "big": round(float((np.abs(m) > 2 * normal).mean()), 3)})
+    if sup:  # реакція окремо, коли вийшло вище / нижче прогнозу
+        for key, sg in (("hot", 1), ("cool", -1), ("inline", 0)):
+            mv = [ret[day_idx[d]] for d, x in sup.items() if x == sg and d in day_idx and np.isfinite(ret[day_idx[d]])]
+            if len(mv) >= 8:
+                a = np.array(mv)
+                res[key] = {"n": len(mv), "avg": round(float(a.mean()), 3), "med": round(float(np.median(a)), 3),
+                            "up": round(float((a > 0).mean()), 3)}
     if h1:
         ti = {int(t): i for i, t in enumerate(h1["t"])}
         cont, first = [], []
@@ -578,11 +604,12 @@ def run():
     try:
         dates = {"FOMC": fomc_dates(), "CPI": bls_dates("CPI"), "NFP": bls_dates("NFP")}
         hours = {"FOMC": {True: 18, False: 19}, "CPI": {True: 12, False: 13}, "NFP": {True: 12, False: 13}}
+        sups = {"CPI": surprises("CPI"), "NFP": surprises("NFP")}
         for ev, ds in dates.items():
             log(f"[memory] подія {ev}: {len(ds)} дат з {ds[0] if ds else '-'}")
             events[ev] = {"dates": len(ds), "assets": {}}
             for code in ASSETS:
-                rr = event_reactions(ds, d1s.get(code) or {}, h1s.get(code), code in CRYPTO, hours[ev])
+                rr = event_reactions(ds, d1s.get(code) or {}, h1s.get(code), code in CRYPTO, hours[ev], sups.get(ev))
                 if rr:
                     events[ev]["assets"][code] = rr
     except Exception as e:  # noqa: BLE001

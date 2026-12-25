@@ -192,6 +192,22 @@ def build(text: str, rows, now_utc: datetime | None = None):
             rs = {sym: r for sym in insights.REACT_ASSETS if (r := insights.surprise_reaction(sym, labels))}
             if rs:
                 surprise[g] = rs
+        # 10 років пам'яті (факт проти прогнозу з 2015) точніші за кілька знайдених у пошуку випадків
+        try:
+            with open("data/memory.json", encoding="utf-8") as f:
+                mev = json.load(f).get("events") or {}
+            code = {"NQ=F": "NQ", "ES=F": "ES", "BTC-USD": "BTC", "GC=F": "GOLD", "EURUSD=X": "EURUSD", "CL=F": "OIL", "ETH-USD": "ETH"}
+            for g in ("CPI", "NFP"):
+                rs = {}
+                for sym in insights.REACT_ASSETS:
+                    x = ((mev.get(g) or {}).get("assets") or {}).get(code.get(sym, ""))
+                    if x and x.get("hot") and x.get("cool"):
+                        rs[sym] = {side: {"n": x[k]["n"], "up": round(x[k]["up"] * x[k]["n"]), "avg": round(x[k]["avg"], 2), "since": 2015}
+                                   for side, k in (("above", "hot"), ("below", "cool"))}
+                if rs:
+                    surprise[g] = rs
+        except Exception as e:  # noqa: BLE001
+            design.log(f"[site] пам'ять сюрпризів: {str(e)[:100]}")
         for e in cal["events"]:
             g = insights.EVENT_GROUP.get(e["title_en"])
             if g in surprise:

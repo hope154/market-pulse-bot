@@ -1261,7 +1261,9 @@ def ev_preview_text(g: dict) -> str:
             if bits:
                 sc.append(f"• <b>{word}</b>:\n   " + "\n   ".join(bits))
         if sc:
-            parts.append("<b>Сценарії</b> (як ринок реагував раніше):\n" + "\n".join(sc))
+            since = any(isinstance(v, dict) and (v.get("above") or {}).get("since") for v in sp.values())
+            parts.append("<b>Сценарії</b> (" + ("пам'ять бота: усі випуски з 2015 року, факт проти прогнозу" if since else "як ринок реагував раніше")
+                         + "):\n" + "\n".join(sc))
     if grp in ("CPI", "PPI", "PCE", "NFP", "FOMC"):
         try:
             import macro
