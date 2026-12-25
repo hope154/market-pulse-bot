@@ -221,7 +221,7 @@ Reply ONLY with JSON:
 No advice to buy or sell."""
     try:
         major = c.get("source") == "Federal Reserve" or bool(MAJOR.search(c["title"] + " " + c.get("summary", "")))
-        text = insights.claude(prompt, insights.TOP if major else insights.FAST, 1500)
+        text = insights.claude(prompt, insights.TOP if major else insights.FAST, 3000)
         j = json.loads(re.search(r"\{[\s\S]*\}", text).group(0))
     except Exception as e:  # noqa: BLE001
         log(f"[newsflash] forecast: {str(e)[:120]}")
@@ -389,7 +389,7 @@ def explain(item: dict, lang: str) -> str:
          "Do not advise buying or selling.\n\n")
     ) + f"Headline: {item.get('title', '')}\nSummary: {item.get('meaning_en') or item.get('meaning_uk', '')}\nForecast: {preds}"
     try:
-        text = insights.claude(prompt, max_tokens=700)
+        text = insights.claude(prompt, max_tokens=1500)
     except Exception as e:  # noqa: BLE001
         log(f"[newsflash] explain: {str(e)[:120]}")
         return ""

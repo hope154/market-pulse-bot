@@ -129,7 +129,7 @@ def company_note(sym: str, name: str) -> dict:
               '"impact": "<на які ще акції чи сектори зазвичай впливає її звіт і чому, одне речення>"}')
     d = {}
     try:
-        raw = insights.claude(prompt, insights.FAST, 300)
+        raw = insights.claude(prompt, insights.FAST, 800)
         m = re.search(r"\{[\s\S]*\}", raw or "")
         d = json.loads(m.group(0)) if m else {}
         d = {k: v for k, v in d.items() if isinstance(v, str) and insights.looks_complete(v, 20)}
@@ -229,7 +229,7 @@ def result_text(sym: str, inf: dict) -> str | None:
             txt = insights.claude(
                 f"{sym} stock moved {chg:+.1f}% after its earnings report. Headlines: {' | '.join(heads)}\n"
                 "Поясни українською за 2 короткі речення простими словами, чому акція так зреагувала (лише з заголовків; "
-                "якщо причини не видно — так і скажи). Без порад, без markdown.", insights.FAST, 300)
+                "якщо причини не видно — так і скажи). Без порад, без markdown.", insights.FAST, 800)
             if insights.looks_complete(txt):
                 lines.append("📰 " + html.escape(txt.strip(), quote=False))
         except Exception as e:  # noqa: BLE001

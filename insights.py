@@ -155,7 +155,7 @@ def explain_move(sym: str, chg: float, lang: str = "uk") -> str:
 і чи це схоже на разову новину чи на ширший тренд/настрій ринку. Якщо в заголовках причини не видно — так і скажи
 і назви, що зазвичай рухає цей актив. Без порад купувати чи продавати, без емодзі, без markdown."""
         for attempt in range(2):
-            text = claude(prompt, FAST, 600)
+            text = claude(prompt, FAST, 1200)
             if looks_complete(text):
                 return text
             log(f"[insights] why {sym}: обірвана відповідь ({text[:40]!r}), спроба {attempt + 1}")
@@ -546,7 +546,7 @@ def ask(question: str, syms: list[str], lang: str = "uk", holdings: dict | None 
 Відповідай {'українською' if uk else 'in English'}, коротко (до ~120 слів), по суті, простою мовою, звичайним текстом без markdown і без емодзі.
 Якщо даних для відповіді немає — чесно скажи, чого не знаєш. Не давай порад купувати, продавати чи тримати і не називай цільових цін для угод;
 можна пояснювати, що відбувається, які є сценарії і на що звертають увагу. Останній рядок: «{'Не фінпорада.' if uk else 'Not financial advice.'}»"""
-    return claude(prompt, SMART, 900)
+    return claude(prompt, SMART, 1500)
 
 
 # ---------------------------------------------------------------- ранкове зведення
@@ -561,12 +561,14 @@ def _morning_ai(lang: str, mv: list[str], facts: list[str], heads: list[str], to
     prompt += (f"Changes over 24h: {', '.join(mv)}\nIndicators: {'; '.join(facts) or '-'}\n"
                 f"Headlines: {' | '.join(dict.fromkeys(heads)) or '-'}\nToday's US events/earnings: {today_txt}\n\n")
     prompt += ('Answer ONLY JSON: {"verdict": "<one sentence: the mood this morning, max 120 chars>", '
-               '"story": "<2-3 sentences: what happened since yesterday and the main reason>", '
-               '"watch": ["<what to watch today, short>", "<one more>"]}' +
+               '"story": "<2-3 short sentences, max 450 characters: what happened since yesterday and the main reason>", '
+               '"watch": ["<what to watch today, max 110 characters>", "<one more>"]}' +
                (" — усі значення українською." if uk else ""))
     for model in (SMART, FAST):
         try:
-            raw = claude(prompt, model, 800)
+            raw, stop = ai.ask(prompt, model, 2500)
+            if stop == "max_tokens":
+                log(f"[digest] ai {model}: впирається в ліміт довжини")
             m = re.search(r"\{[\s\S]*\}", raw or "")
             d = json.loads(m.group(0)) if m else {}
             if looks_complete(d.get("story", ""), 60) and d.get("verdict"):

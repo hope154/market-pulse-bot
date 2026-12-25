@@ -1090,7 +1090,7 @@ def translate_post(text: str) -> str:
               "numbers exactly; keep emojis; translate hashtags to English (#forecast, #news, #event, #released, "
               "#analysis, #accuracy, #earnings, #crypto, #insiders...). Keep '+1 Kyiv' time notes out: write times as "
               "Berlin time (CET). Output ONLY the translated post.\n\n" + text)
-    return insights.claude(prompt, insights.FAST, 2000).strip()
+    return insights.claude(prompt, insights.FAST, 4000).strip()
 
 
 def _ch_send(chat, text, kb, reply_to):
@@ -1298,7 +1298,7 @@ def ev_actual(g: dict) -> dict:
             return {}
         st["evws"] = [day, (used[1] if used[0] == day else 0) + 1]
         store.touch()
-        text = insights.claude(prompt, insights.FAST, 600,
+        text = insights.claude(prompt, insights.FAST, 1200,
                                tools=[{"type": "web_search_20250305", "name": "web_search", "max_uses": 2}])
         m = re.search(r"\{[\s\S]*\}", text or "")
         d = json.loads(m.group(0)) if m else {}
@@ -1465,11 +1465,14 @@ def analysis_text() -> str:
               f"Зміни за день: {', '.join(mv_en)}\nІндикатори: {'; '.join(facts) or '-'}\n"
               f"Заголовки новин: {' | '.join(dict.fromkeys(heads)) or '-'}\nНаступний робочий день: {nxt_txt}\n\n"
               'Відповідай ЛИШЕ JSON: {"verdict": "<одне речення-висновок дня, до 120 символів>", '
-              '"story": "<3-4 речення: що сталося і головна причина, як це пов\'язано між ринками>", '
-              '"watch": ["<на що дивитися завтра, коротко>", "<ще один пункт>"]}')
+              '"story": "<3-4 короткі речення, до 600 символів: що сталося і головна причина, як це пов\'язано між ринками>", '
+              '"watch": ["<на що дивитися завтра, до 110 символів>", "<ще один пункт>"]}')
     for model in (insights.SMART, insights.FAST):
         try:
-            raw = insights.claude(prompt, model, 900)
+            import ai
+            raw, stop = ai.ask(prompt, model, 2500)
+            if stop == "max_tokens":
+                design.log(f"[channel] analysis ai {model}: впирається в ліміт довжини")
             m = re.search(r"\{[\s\S]*\}", raw or "")
             d = json.loads(m.group(0)) if m else {}
             if insights.looks_complete(d.get("story", ""), 80) and d.get("verdict"):
