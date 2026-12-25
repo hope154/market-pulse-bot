@@ -505,18 +505,26 @@ function levelChart(x) {
     g += `<line x1="${cx}" x2="${cx}" y1="${y(c[2])}" y2="${y(c[3])}" stroke="${col}" stroke-width="1"/>`
       + `<rect x="${cx - cw * 0.32}" y="${t}" width="${cw * 0.64}" height="${Math.max(1, b - t)}" fill="${col}"/>`;
   });
+  // підписи справа розсуваємо, щоб не накладались; поточна ціна теж займає місце
+  const all = x.up.map(a => a.p).concat(x.dn.map(a => a.p), [x.price]).map(p => y(p)).sort((a, b) => a - b);
+  const pos = {}; let last = -1e9;
+  for (const yy of all) { const v = Math.max(yy, last + 24); pos[yy.toFixed(2)] = v; last = v; }
+  // якщо підписи вилізли за низ — зсуваємо всю стопку вгору
+  const over = last - (H - B + 4); if (over > 0) for (const k in pos) pos[k] -= over;
+  const ly = p => pos[y(p).toFixed(2)] ?? y(p);
   const line = (a, col) => {
-    const yy = y(a.p), tg = tagOf(a.why);
+    const yy = y(a.p), tg = tagOf(a.why), yl = ly(a.p);
     return `<line x1="${PL}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="${col}" stroke-width="1.4" stroke-dasharray="6 5"/>`
-      + `<text x="${W - R + 5}" y="${yy + 6}" font-size="19" font-weight="800" fill="${col}">${fmtP(a.p, x.code)}</text>`
-      + (tg ? `<text x="${W - R - 5}" y="${yy - 6}" font-size="16" text-anchor="end" fill="${col}" paint-order="stroke" stroke="#fff" stroke-width="4">${esc(tg)}</text>` : '');
+      + (Math.abs(yl - yy) > 2 ? `<line x1="${W - R}" x2="${W - R + 4}" y1="${yy}" y2="${yl}" stroke="${col}" stroke-width="1"/>` : '')
+      + `<text x="${W - R + 6}" y="${yl + 6}" font-size="19" font-weight="800" fill="${col}">${fmtP(a.p, x.code)}</text>`
+      + (tg && Math.abs(yl - yy) < 2 ? `<text x="${W - R - 5}" y="${yy - 6}" font-size="16" text-anchor="end" fill="${col}" paint-order="stroke" stroke="#fff" stroke-width="4">${esc(tg)}</text>` : '');
   };
   x.up.forEach(a => g += line(a, '#c83232'));
   x.dn.forEach(a => g += line(a, '#1e8c50'));
-  const yp = y(x.price);
+  const yp = y(x.price), ypl = ly(x.price);
   g += `<line x1="${PL}" x2="${W - R}" y1="${yp}" y2="${yp}" stroke="#0a0a0a" stroke-width="1.6"/>`
-    + `<rect x="${W - R + 1}" y="${yp - 14}" width="${R - 2}" height="28" fill="#0a0a0a"/>`
-    + `<text x="${W - R + 5}" y="${yp + 7}" font-size="19" font-weight="800" fill="#fafaf8">${fmtP(x.price, x.code)}</text>`;
+    + `<rect x="${W - R + 1}" y="${ypl - 13}" width="${R - 2}" height="26" fill="#0a0a0a"/>`
+    + `<text x="${W - R + 6}" y="${ypl + 7}" font-size="19" font-weight="800" fill="#fafaf8">${fmtP(x.price, x.code)}</text>`;
   for (let i = 0; i < n; i += Math.ceil(n / 6)) {
     const d = new Date(C[i][0] * 1000);
     g += `<text x="${PL + i * cw}" y="${H - 8}" font-size="15" fill="#777">${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}</text>`;

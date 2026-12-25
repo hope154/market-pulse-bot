@@ -263,6 +263,9 @@ def targets(r: dict) -> tuple[list, list]:
         add(w["price"], f"стіна продажу в книзі ордерів (~${w['usd'] / 1e6:.1f} млн)")
     for w in (r["walls"].get("bids") or []):
         add(w["price"], f"стіна купівлі в книзі ордерів (~${w['usd'] / 1e6:.1f} млн)")
+    far = 1.6 * r["atr_d"] * math.sqrt(5)  # далі за ~1.6 тижневого розмаху — нереалістично найближчим часом
+    up = [x for x in up if x[0] - p <= far]
+    dn = [x for x in dn if p - x[0] <= far]
     up.sort(key=lambda x: x[0])
     dn.sort(key=lambda x: -x[0])
 
@@ -324,10 +327,20 @@ def chart(r: dict, up: list, dn: list) -> bytes:
             if k in why:
                 return v
         return ""
+    # підписи цін справа: розсуваємо, щоб не накладались (мін. 22 px), з урахуванням поточної ціни
+    items = [(y(lv), lv, why, (200, 50, 50)) for lv, why in up] + [(y(lv), lv, why, (30, 140, 80)) for lv, why in dn]
+    ys = sorted([yy for yy, *_ in items] + [y(r["price"])])
+    placed: dict = {}
+    gap = 22 * S
+    pos = []
+    for yy in ys:
+        pos.append(max(yy, pos[-1] + gap) if pos else yy)
+    for yy, py in zip(ys, pos):
+        placed.setdefault(round(yy, 3), py)
     for lst, col in ((up, (200, 50, 50)), (dn, (30, 140, 80))):
         for lv, why in lst:
             dashed(y(lv), col)
-            d.text((W - R + 10 * S, y(lv) - 9 * S), fmt(r["sym"], lv), font=f, fill=col)
+            d.text((W - R + 10 * S, placed.get(round(y(lv), 3), y(lv)) - 9 * S), fmt(r["sym"], lv), font=f, fill=col)
             tg_ = tag(why)
             if tg_:
                 tw = d.textlength(tg_, font=fs)
