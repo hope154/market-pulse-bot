@@ -301,12 +301,19 @@ def bls_dates(series: str) -> list[str]:
     """Дати випусків CPI/NFP з архіву BLS (сторінка news-release зі списком усіх випусків)."""
     url = {"CPI": "https://www.bls.gov/bls/news-release/cpi.htm", "NFP": "https://www.bls.gov/bls/news-release/empsit.htm"}[series]
     try:
-        t = requests.get(url, headers={**UA, "Accept-Language": "en-US"}, timeout=30).text
+        t = ""
+        for hdr in ({"User-Agent": "FGuide market bot hope154@users.noreply.github.com", "Accept": "text/html",
+                     "Accept-Language": "en-US,en;q=0.9"}, {**UA, "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.9"}):
+            r = requests.get(url, headers=hdr, timeout=30)
+            if r.status_code == 200 and "archives" in r.text:
+                t = r.text
+                break
+            log(f"[memory] BLS {series}: HTTP {r.status_code}")
     except Exception as e:  # noqa: BLE001
         log(f"[memory] BLS {series}: {str(e)[:60]}")
         return []
     out = set()
-    for m in re.finditer(r"/news\.release/archives/\w+_(\d{2})(\d{2})(\d{4})\.(?:htm|pdf)", t):
+    for m in re.finditer(r"archives/\w+?_(\d{2})(\d{2})(\d{4})\.(?:htm|pdf)", t):
         mm, dd, yy = m.groups()
         if int(yy) >= 2015:
             out.add(f"{yy}-{mm}-{dd}")

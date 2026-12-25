@@ -229,7 +229,7 @@ def analyze(sym: str) -> dict:
     wk = d1["t"] >= (d1["t"][-1] - 7 * 86400)
     pwh, pwl = float(d1["h"][wk][:-1].max()), float(d1["l"][wk][:-1].min())
     walls = order_walls(sym, price)
-    return {"sym": sym, "price": price, "atr_d": a_d, "h4": h4, "vp": vp, "liq": liq,
+    return {"sym": sym, "price": price, "atr_d": a_d, "h4": h4, "vp": vp, "liq": liq, "h1": h1,
             "pdh": pdh, "pdl": pdl, "pwh": pwh, "pwl": pwl, "walls": walls,
             "range1d": (price - a_d, price + a_d), "range1w": (price - a_d * math.sqrt(5), price + a_d * math.sqrt(5))}
 
@@ -390,6 +390,25 @@ def scenarios_ai(r: dict, up: list, dn: list, models: tuple | None = None) -> di
     fnd = asset_findings(sym)
     if fnd:
         lv += "\nVerified historical patterns for this asset (10y, tested out-of-sample): " + " | ".join(fnd)
+    try:
+        ctx = context(r)
+        mem_lines = []
+        for p_, w_ in up + dn:
+            zm = zone_memory(r, p_, w_, ctx)
+            if zm:
+                mem_lines.append(f"{fmt(sym, p_)}: P(reach 72h)={zm.get('touch', 0):.0%}, such zones held price {zm.get('hold', 0):.0%} of touches")
+        if mem_lines:
+            lv += "\nBot memory (backtest of these zone types on years of hourly data): " + "; ".join(mem_lines)
+        an = analogs(r, ctx, up, dn)
+        if an:
+            lv += (f"\nMost similar past situations ({an['n']}): liquidity above hit first {an['up_first']:.0%}, below first "
+                   f"{an['dn_first']:.0%}; price higher after 24h in {an['up24']:.0%}; median 3-day excursion "
+                   f"{an['max_up']:+.1f}% / {an['max_dn']:+.1f}%")
+        for ev, x in event_memory(sym).items():
+            lv += (f"\n{ev} history ({x['n']} meetings/releases since 2015): avg move {x.get('avg_abs', 0):.1f}% vs normal "
+                   f"{x.get('normal', 0):.1f}%" + (f", first-hour move continued over next 6h in {x['continue_6h']:.0%}" if x.get('continue_6h') else ""))
+    except Exception as e:  # noqa: BLE001
+        log(f"[levels] пам'ять у промпт: {str(e)[:100]}")
     prompt = (f"Asset: {label(sym)} ({sym}), price {fmt(sym, r['price'])}. Daily ATR {fmt(sym, r['atr_d'])} "
               f"({r['atr_d'] / r['price'] * 100:.1f}%). Volume POC {fmt(sym, r['vp']['poc'])}, value area "
               f"{fmt(sym, r['vp']['va'][0])}–{fmt(sym, r['vp']['va'][1])}.\nKey levels:\n{lv}\n"
@@ -427,15 +446,33 @@ def report(text_sym: str) -> tuple[bytes, str] | None:
     ai = scenarios_ai(r, up, dn)
     if ai.get("context"):
         lines.append(html.escape(ai["context"], quote=False))
+    try:
+        ctx = context(r)
+    except Exception as e:  # noqa: BLE001
+        log(f"[levels] контекст: {str(e)[:100]}")
+        ctx = {}
+
     def pr(lv, w):
-        q = reach_prob(sym, lv, p, r["atr_d"], w)
-        return f" · шанс дійти за 3 дні ~{q:.0%}" if q is not None else ""
+        zm = zone_memory(r, lv, w, ctx)
+        bits = []
+        q = zm.get("touch", reach_prob(sym, lv, p, r["atr_d"], w))
+        if q is not None:
+            bits.append(f"шанс дійти за 3 дні ~{q:.0%}")
+        if zm.get("hold") is not None:
+            bits.append(f"такі зони втримували ціну в {zm['hold']:.0%}")
+        return (" · " + ", ".join(bits)) if bits else ""
     if up:
         lines.append("🔴 <b>Рівні вгорі</b> (куди може дійти ціна)\n" +
                      "\n".join(f"{fmt(sym, lv)} ({pct(lv):+.1f}%) — {html.escape(w, quote=False)}{pr(lv, w)}" for lv, w in up))
     if dn:
         lines.append("🟢 <b>Рівні внизу</b>\n" +
                      "\n".join(f"{fmt(sym, lv)} ({pct(lv):+.1f}%) — {html.escape(w, quote=False)}{pr(lv, w)}" for lv, w in dn))
+    an = analogs(r, ctx, up, dn) if ctx else None
+    if an:
+        lines.append(f"🧠 <b>Пам'ять: схожі ситуації</b>\nУ {an['n']} найсхожіших моментах з історії {html.escape(label(sym))} "
+                     f"ціна спершу дійшла до ліквідності вгорі в {an['up_first']:.0%} випадків, унизу — в {an['dn_first']:.0%}. "
+                     f"Через добу була вищою в {an['up24']:.0%}; типовий хід за 3 дні: до {an['max_up']:+.1f}% вгору і {an['max_dn']:+.1f}% вниз.")
+    evm = event_memory(sym)
     fnd = asset_findings(sym)
     if fnd:
         lines.append("📚 <b>Що показує історія</b>\n" + "\n".join("• " + html.escape(x, quote=False) for x in fnd[:4]))
@@ -513,6 +550,114 @@ def asset_findings(sym: str) -> list[str]:
     return list((research().get("findings") or {}).get(code, [])) if code else []
 
 
+# ---------------------------------------------------------------- пам'ять бота (data/memory.json, data/memory_analogs.npz)
+_MEM: dict = {}
+_AN: dict = {}
+
+
+def mem() -> dict:
+    if not _MEM:
+        try:
+            with open("data/memory.json", encoding="utf-8") as f:
+                _MEM.update(json.load(f))
+        except Exception:  # noqa: BLE001
+            _MEM["models"] = {}
+    return _MEM
+
+
+def zone_type(why: str) -> str | None:
+    if "накопичення" in why:  # збіг із зоною об'єму — найнадійніший тип за пам'яттю
+        return "hvn"
+    if "невзятий" in why:
+        return "swing"
+    if "вчорашній" in why:
+        return "pd"
+    if "тижня" in why:
+        return "pw"
+    return None
+
+
+def context(r: dict) -> dict:
+    """Контекст моменту — так само, як під час навчання пам'яті."""
+    import memory
+
+    h1 = r["h1"]
+    _, ctx = memory.zones_at(h1, len(h1["c"]))
+    return ctx
+
+
+def zone_memory(r: dict, lv: float, why: str, ctx: dict | None) -> dict:
+    """{'touch': P(дійде за 72 год), 'hold': як часто такі зони втримували ціну, 'n': на скількох випадках}."""
+    import memory
+
+    out = {}
+    t = zone_type(why)
+    if t is None or not ctx:
+        return out
+    m = mem().get("models") or {}
+    touches = 1
+    mm = re.search(r"×(\d+)", why)
+    if mm:
+        touches = int(mm.group(1))
+    z = {"type": t, "lv": lv, "side": 1 if lv > r["price"] else -1, "dist": abs(lv - r["price"]) / r["atr_d"],
+         "touches": touches, "w": 0.0}
+    crypto = r["sym"].endswith("-USD")
+    if m.get("touch"):
+        f = np.array(memory.features(z, ctx, crypto))
+        out["touch"] = float(memory.predict(np.array(m["touch"]["w"]), f[None, :])[0])
+    code = SYM2CODE.get(r["sym"])
+    tabs = [((mem().get("assets") or {}).get(code) or {}).get(k, {}).get(t) for k in ("table", "table_oos")] if code else []
+    tabs = [x for x in tabs if x and x.get("hold") is not None]
+    if tabs:
+        out["hold"] = sum(x["hold"] for x in tabs) / len(tabs)
+        out["n"] = tabs[0]["n_touch"]
+    elif t:  # невідомий актив — середнє по всіх
+        hs = [((v.get("table") or {}).get(t) or {}).get("hold") for v in (mem().get("assets") or {}).values()]
+        hs = [x for x in hs if x is not None]
+        if hs:
+            out["hold"] = sum(hs) / len(hs)
+    return out
+
+
+def analogs(r: dict, ctx: dict, up: list, dn: list, k: int = 60) -> dict | None:
+    """Найсхожіші моменти з історії цього активу і що було далі."""
+    import memory
+
+    code = SYM2CODE.get(r["sym"])
+    if not code or not ctx:
+        return None
+    if not _AN:
+        try:
+            z = np.load("data/memory_analogs.npz")
+            _AN.update({key: z[key] for key in z.files})
+        except Exception:  # noqa: BLE001
+            return None
+    X, Y = _AN.get(f"{code}_x"), _AN.get(f"{code}_y")
+    if X is None or len(X) < 200:
+        return None
+    zs = [{"side": 1, "dist": abs(lv - r["price"]) / r["atr_d"]} for lv, _ in up] + \
+         [{"side": -1, "dist": abs(lv - r["price"]) / r["atr_d"]} for lv, _ in dn]
+    v = np.array(memory.analog_vec(ctx, zs), np.float32)
+    sd = X.std(0) + 1e-6
+    dist = np.sqrt((((X - v) / sd) ** 2).sum(1))
+    idx = np.argsort(dist)[:k]
+    y = Y[idx]
+    a = r["atr_d"] / r["price"] * 100  # ATR у %
+    return {"n": int(len(idx)), "of": int(len(X)), "up_first": float((y[:, 2] > 0).mean()), "dn_first": float((y[:, 2] < 0).mean()),
+            "f24": float(np.median(y[:, 0]) * a), "f72": float(np.median(y[:, 1]) * a),
+            "up24": float((y[:, 0] > 0).mean()), "max_up": float(np.median(y[:, 3]) * a), "max_dn": float(np.median(y[:, 4]) * a)}
+
+
+def event_memory(sym: str) -> dict:
+    code = SYM2CODE.get(sym)
+    out = {}
+    for ev, v in (mem().get("events") or {}).items():
+        x = (v.get("assets") or {}).get(code)
+        if x and x.get("n", 0) >= 10:
+            out[ev] = x
+    return out
+
+
 # ---------------------------------------------------------------- дані для сайту (торговий режим)
 SITE_ASSETS = ["BTC", "ETH", "SOL", "XRP", "NQ", "ES", "GOLD", "OIL", "EURUSD"]
 SITE_SMART = {"BTC", "NQ", "GOLD"}  # для них сценарії пише Sonnet, для решти — Haiku
@@ -523,12 +668,24 @@ def _r(x: float) -> float:
     return float(f"{x:.6g}")
 
 
+def lvl_info(r: dict, lv: float, w: str, ctx: dict) -> dict:
+    zm = zone_memory(r, lv, w, ctx)
+    q = zm.get("touch", reach_prob(r["sym"], lv, r["price"], r["atr_d"], w))
+    return {"p": _r(lv), "why": w, "q": round(q, 3) if q is not None else None,
+            "hold": round(zm["hold"], 3) if zm.get("hold") is not None else None}
+
+
 def site_payload(q: str, state: dict) -> dict | None:
     import ai
 
     sym = resolve(q)
     r = analyze(sym)
     up, dn = targets(r)
+    try:
+        ctx = context(r)
+    except Exception as e:  # noqa: BLE001
+        log(f"[levels] контекст {q}: {str(e)[:100]}")
+        ctx = {}
     h4 = r["h4"]
     n = min(len(h4["c"]), 120)
     cache = state.setdefault("lv_ai", {})
@@ -546,8 +703,10 @@ def site_payload(q: str, state: dict) -> dict | None:
         "range1d": [_r(x) for x in r["range1d"]], "range1w": [_r(x) for x in r["range1w"]],
         "poc": _r(vp["poc"]), "va": [_r(x) for x in vp["va"]], "by_vol": bool(vp["by_vol"]),
         "hvn": [{"lo": _r(z["lo"]), "hi": _r(z["hi"])} for z in vp["hvn"]],
-        "up": [{"p": _r(lv), "why": w, "q": reach_prob(sym, lv, p, r["atr_d"], w)} for lv, w in up],
-        "dn": [{"p": _r(lv), "why": w, "q": reach_prob(sym, lv, p, r["atr_d"], w)} for lv, w in dn],
+        "up": [lvl_info(r, lv, w, ctx) for lv, w in up],
+        "dn": [lvl_info(r, lv, w, ctx) for lv, w in dn],
+        "analogs": analogs(r, ctx, up, dn) if ctx else None,
+        "events": event_memory(sym),
         "findings": asset_findings(sym)[:6],
         "candles": [[int(h4["t"][-n:][i]), _r(h4["o"][-n:][i]), _r(h4["h"][-n:][i]), _r(h4["l"][-n:][i]),
                      _r(h4["c"][-n:][i])] for i in range(n)],

@@ -174,7 +174,12 @@ const I18N = {
       askNote: 'Відкриє бота FGuide і надішле свіжий графік із рівнями та сценаріями.',
       above: 'Ціна вище основного діапазону — покупці контролюють.', below: 'Ціна нижче основного діапазону — продавці контролюють.',
       inside: 'Ціна всередині основного діапазону — баланс.', upd: 'Рівні оновлено', aiUpd: 'сценарії ШІ', none: 'Рівні ще рахуються — з’являться після найближчого оновлення.',
-      reach: 'історично доходила за 3 дні', hist: 'Що показує історія (10 років)', pb: 'Довідник: закономірності ринку',
+      reach: 'шанс дійти за 3 дні', hold: 'такі зони втримували ціну в', strong: 'сильна зона',
+      mem: 'Пам’ять: схожі ситуації з історії',
+      memTxt: (a, l) => `У ${a.n} найсхожіших моментах з історії ${l} ціна спершу дійшла до ліквідності вгорі в ${Math.round(a.up_first * 100)}% випадків, унизу — в ${Math.round(a.dn_first * 100)}%. Через добу була вищою в ${Math.round(a.up24 * 100)}%; типовий хід за 3 дні: до ${a.max_up > 0 ? '+' : ''}${a.max_up.toFixed(1)}% вгору і ${a.max_dn.toFixed(1)}% вниз.`,
+      memNote: 'Бот перевірив сотні тисяч зон на роках годинної історії і пам’ятає тисячі ситуацій — шукає найсхожіші на поточний графік.',
+      evT: 'Пам’ять подій (з 2015 року)', evName: { FOMC: 'Рішення ФРС', CPI: 'Інфляція CPI', NFP: 'Ринок праці NFP' },
+      evTxt: e => `у день події в середньому ±${(e.avg_abs || 0).toFixed(1)}% (звичайно ±${(e.normal || 0).toFixed(1)}%)` + (e.continue_6h != null ? `; рух першої години продовжувався ще 6 год у ${Math.round(e.continue_6h * 100)}% випадків` : ''), hist: 'Що показує історія (10 років)', pb: 'Довідник: закономірності ринку',
       histNote: 'Перевірено окремо на старих і нових даних; показані лише стійкі закономірності. Це ймовірності, а не гарантії.',
       legZ: 'зона накопичення', legU: 'ліквідність вгорі', legD: 'ліквідність внизу', h4: '4-годинні свічки',
       note: 'Ліквідність — місця, де скупчились стоп-ордери (за невзятими максимумами й мінімумами) та великі заявки. Ціна часто тягнеться до них, але не зобов’язана. Це аналіз рівнів, а не торгові сигнали. Не фінпорада.' },
@@ -215,7 +220,12 @@ const I18N = {
       askNote: 'Opens the FGuide bot and sends a fresh chart with levels and scenarios.',
       above: 'Price is above the main range — buyers in control.', below: 'Price is below the main range — sellers in control.',
       inside: 'Price is inside the main range — balance.', upd: 'Levels updated', aiUpd: 'AI scenarios', none: 'Levels are being calculated — they will appear after the next update.',
-      reach: 'historically reached within 3 days', hist: 'What history shows (10 years)', pb: 'Guide: market patterns',
+      reach: 'chance to reach in 3 days', hold: 'such zones held price in', strong: 'strong zone',
+      mem: 'Memory: similar past situations',
+      memTxt: (a, l) => `In the ${a.n} most similar moments in ${l} history, price first hit liquidity above in ${Math.round(a.up_first * 100)}% of cases, below in ${Math.round(a.dn_first * 100)}%. It was higher a day later in ${Math.round(a.up24 * 100)}%; typical 3-day excursion: ${a.max_up > 0 ? '+' : ''}${a.max_up.toFixed(1)}% up and ${a.max_dn.toFixed(1)}% down.`,
+      memNote: 'The bot back-tested hundreds of thousands of zones on years of hourly data and remembers thousands of situations — it finds the closest to the current chart.',
+      evT: 'Event memory (since 2015)', evName: { FOMC: 'Fed decision', CPI: 'CPI inflation', NFP: 'Jobs report' },
+      evTxt: e => `on the day ±${(e.avg_abs || 0).toFixed(1)}% on average (normal ±${(e.normal || 0).toFixed(1)}%)` + (e.continue_6h != null ? `; first-hour move continued for 6 more hours in ${Math.round(e.continue_6h * 100)}% of cases` : ''), hist: 'What history shows (10 years)', pb: 'Guide: market patterns',
       histNote: 'Tested separately on old and new data; only robust patterns shown. Probabilities, not guarantees. (Ukrainian)',
       legZ: 'accumulation zone', legU: 'liquidity above', legD: 'liquidity below', h4: '4-hour candles',
       note: 'Liquidity = places where stop orders cluster (beyond untaken highs and lows) and large orders sit. Price often gravitates to them but does not have to. Level analysis, not trading signals. Not financial advice. AI scenarios are in Ukrainian.' },
@@ -582,7 +592,10 @@ function trade() {
   const where = x.price > x.va[1] ? T.above : x.price < x.va[0] ? T.below : T.inside;
   const ai = x.ai || {};
   const lvls = (arr, cls) => arr.map(a => `<div class="lvl"><b class="${cls}">${fmtP(a.p, x.code)}</b><span>${pct(a.p)}</span><span>${esc(a.why)}`
-    + (a.q != null ? `<br><span style="font-size:11.5px;color:var(--mid)">${esc(T.reach)} ~${Math.round(a.q * 100)}%</span>` : '') + `</span></div>`).join('');
+    + (a.q != null || a.hold != null ? `<br><span style="font-size:11.5px;color:var(--mid)">`
+      + (a.q != null ? `${esc(T.reach)} ~${Math.round(a.q * 100)}%` : '')
+      + (a.hold != null ? `${a.q != null ? ' · ' : ''}${esc(T.hold)} ${Math.round(a.hold * 100)}%${a.hold >= 0.565 ? ' · <b style="color:var(--ink)">' + esc(T.strong) + '</b>' : ''}` : '')
+      + `</span>` : '') + `</span></div>`).join('');
   const t = new Date(x.ts * 1000), ta = x.ai_ts ? new Date(x.ai_ts * 1000) : null;
   const hm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   return `<div class="sec-h"><h2>${esc(T.title)}</h2><span>${esc(T.upd)} ${hm(t)}${ta ? ' · ' + esc(T.aiUpd) + ' ' + hm(ta) : ''}</span></div>`
@@ -602,6 +615,10 @@ function trade() {
     + ((ai.up || ai.down) ? `<div class="box"><div style="font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">${esc(T.scen)}</div>`
       + (ai.up ? `<div class="scn">↗ ${esc(ai.up)}</div>` : '') + (ai.down ? `<div class="scn">↘ ${esc(ai.down)}</div>` : '')
       + (ai.news ? `<div class="scn">📰 ${esc(ai.news)}</div>` : '') + `</div>` : '')
+    + (x.analogs ? `<div class="box"><div style="font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">${esc(T.mem)}</div>`
+      + `<div class="scn">${esc(T.memTxt(x.analogs, x.label))}</div><div class="note">${esc(T.memNote)}</div></div>` : '')
+    + (Object.keys(x.events || {}).length ? `<div class="box"><div style="font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">${esc(T.evT)}</div>`
+      + Object.entries(x.events).map(([k, e]) => `<div class="scn"><b>${esc(T.evName[k] || k)}</b> (${e.n}): ${esc(T.evTxt(e))}</div>`).join('') + `</div>` : '')
     + ((x.findings || []).length ? `<div class="box"><div style="font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">${esc(T.hist)}</div>`
       + x.findings.map(f => `<div class="scn">${esc(f)}</div>`).join('') + `<div class="note">${esc(T.histNote)}</div></div>` : '')
     + (DATA.playbook ? `<details class="box"><summary style="font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">${esc(T.pb)}</summary>`
