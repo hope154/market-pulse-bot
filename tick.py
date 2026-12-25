@@ -166,6 +166,19 @@ def main():
     failed = []
     restore_state()
 
+    try:  # раз на добу: перевірка, що моделі Claude відповідають (і яка саме спрацювала)
+        import ai
+        st = extras.load_state()
+        day = f"{berlin:%Y-%m-%d}"
+        if st.get("ai_check") != day:
+            for m in (ai.TOP, ai.SMART):
+                txt, stop = ai.ask("Відповідай одним словом: OK", m, 20)
+                print(f"[ai] перевірка {m}: {txt[:20]!r} ({stop})")
+            st["ai_check"] = day
+            extras.save_state(st)
+    except Exception as e:  # noqa: BLE001
+        print(f"[ai] перевірка: {str(e)[:150]}", file=sys.stderr)
+
     try:  # опис бота, меню команд, кнопка Mini App — один раз після змін
         design.setup_profile()
     except Exception as e:  # noqa: BLE001

@@ -370,8 +370,9 @@ def fetch_earnings(day: datetime) -> list[str]:
     r = requests.get(
         "https://api.nasdaq.com/api/calendar/earnings",
         params={"date": day.strftime("%Y-%m-%d")},
-        headers={**UA, "Accept": "application/json"},
-        timeout=20,
+        headers={**UA, "Accept": "application/json, text/plain, */*", "Accept-Language": "en-US,en;q=0.9",
+                 "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/"},
+        timeout=(5, 15),
     )
     rows = ((r.json().get("data") or {}).get("rows")) or []
     result = []

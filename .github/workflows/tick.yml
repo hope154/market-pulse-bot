@@ -6,7 +6,7 @@ name: Tick
 # poller — ~58 хв відповідає на команди й кнопки (наступний запуск його змінює).
 on:
   schedule:
-    - cron: "50 * * * *"  # запасний запуск: спрацьовує, лише якщо cron-job.org не запустив бота за останні 40 хв
+    - cron: "50 * * * *"  # запасний запуск: спрацьовує, лише якщо cron-job.org не запустив бота за останні 55 хв
   workflow_dispatch:
     inputs:
       session:
@@ -31,9 +31,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ "${{ github.event_name }}" != "schedule" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          since=$(date -u -d '-40 min' +%Y-%m-%dT%H:%M:%SZ)
+          since=$(date -u -d '-55 min' +%Y-%m-%dT%H:%M:%SZ)
           n=$(gh api "repos/${{ github.repository }}/actions/workflows/tick.yml/runs?event=workflow_dispatch&created=%3E$since" --jq '.total_count' || echo 0)
-          echo "звичайних запусків за 40 хв: $n"
+          echo "звичайних запусків за 55 хв: $n"
           if [ "$n" = "0" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; else echo "go=false" >> "$GITHUB_OUTPUT"; fi
 
   tick:

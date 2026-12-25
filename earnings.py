@@ -13,7 +13,12 @@ import requests
 import insights
 import quotes
 
-UA = {**insights.UA, "Accept": "application/json"}
+NASDAQ_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+    "Accept": "application/json, text/plain, */*", "Accept-Language": "en-US,en;q=0.9",
+    "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/",
+}
+UA = NASDAQ_HEADERS
 MIN_MCAP = 100e9  # лише великі компанії (від $100 млрд)
 WHEN_UK = {"time-pre-market": "до відкриття біржі", "time-after-hours": "після закриття біржі"}
 
@@ -23,7 +28,7 @@ def log(msg: str):
 
 
 def _get(url: str, **params) -> dict:
-    return requests.get(url, params=params, headers=UA, timeout=20).json()
+    return requests.get(url, params=params, headers=UA, timeout=(5, 15)).json()
 
 
 def reports_on(day: date) -> list[dict]:

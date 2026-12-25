@@ -21,11 +21,25 @@ def log(msg: str):
     print(msg, file=sys.stderr)
 
 
+KNOWN_CIK = {"AAPL": 320193, "MSFT": 789019, "NVDA": 1045810, "AMZN": 1018724, "GOOGL": 1652044, "META": 1326801,
+             "TSLA": 1318605, "AVGO": 1730168, "BRK-B": 1067983, "JPM": 19617, "LLY": 59478, "V": 1403161,
+             "UNH": 731766, "XOM": 34088, "MA": 1141391, "COST": 909832, "HD": 354950, "PG": 80424, "JNJ": 200406,
+             "NFLX": 1065280, "ORCL": 1341439, "BAC": 70858, "ABBV": 1551152, "CRM": 1108524, "AMD": 2488,
+             "KO": 21344, "PLTR": 1321655, "CVX": 93410, "WMT": 104169, "PEP": 77476, "INTC": 50863, "DIS": 1744489,
+             "MU": 723125, "COIN": 1679788, "MSTR": 1050446, "BA": 12927, "GS": 886982, "MS": 895421, "CAT": 18230,
+             "UBER": 1543151}
+
+
+def _json(url: str):
+    r = requests.get(url, headers=SEC_UA, timeout=(5, 20))
+    if r.status_code != 200 or "json" not in r.headers.get("Content-Type", ""):
+        raise RuntimeError(f"SEC HTTP {r.status_code} ({r.headers.get('Content-Type', '?')[:30]}): {r.text[:80]!r}")
+    return r.json()
+
+
 def _ciks() -> dict:
     if not _cik:
-        j = requests.get("https://www.sec.gov/files/company_tickers.json", headers=SEC_UA, timeout=30).json()
-        for v in j.values():
-            _cik[v["ticker"].upper()] = int(v["cik_str"])
+        _cik.update(KNOWN_CIK)  # не залежимо від великого файлу SEC, який часто блокується
     return _cik
 
 
@@ -64,6 +78,7 @@ def parse_form4(xml_text: str) -> dict | None:
 def new_buys(seen: set, since_days: int = 3) -> list[dict]:
     """Нові купівлі (ще не показані) серед великих компаній. seen — номери поданих звітів, уже перевірених."""
     out = []
+    fails = 0
     ciks = _ciks()
     cutoff = time.strftime("%Y-%m-%d", time.gmtime(time.time() - since_days * 86400))
     for sym in WATCH:
@@ -71,9 +86,13 @@ def new_buys(seen: set, since_days: int = 3) -> list[dict]:
         if not cik:
             continue
         try:
-            r = requests.get(f"https://data.sec.gov/submissions/CIK{cik:010d}.json", headers=SEC_UA, timeout=20).json()["filings"]["recent"]
+            r = _json(f"https://data.sec.gov/submissions/CIK{cik:010d}.json")["filings"]["recent"]
         except Exception as e:  # noqa: BLE001
-            log(f"[insiders] {sym}: {str(e)[:80]}")
+            log(f"[insiders] {sym}: {str(e)[:160]}")
+            fails += 1
+            if fails >= 3:
+                log("[insiders] SEC не відповідає — пропускаю цей раз")
+                break
             continue
         time.sleep(0.15)  # SEC: не більше 10 запитів на секунду
         for i, form in enumerate(r["form"]):

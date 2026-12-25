@@ -5,6 +5,7 @@
 import csv
 import html
 import io
+import os
 import re
 import sys
 import time
@@ -142,10 +143,11 @@ def yields() -> dict:
             if len(vals) >= 2:
                 out[col] = {"v": vals[-1][1], "d": round((vals[-1][1] - vals[-2][1]) * 100), "date": vals[-1][0]}
         return out
-    try:
-        return cached("fred", 3 * 3600, f)
-    except Exception as e:  # noqa: BLE001
-        log(f"[macro] FRED: {str(e)[:120]} — беру з Yahoo")
+    if os.environ.get("USE_FRED") == "1":  # FRED не відповідає серверам GitHub — за замовчуванням вимкнено
+        try:
+            return cached("fred", 3 * 3600, f)
+        except Exception as e:  # noqa: BLE001
+            log(f"[macro] FRED: {str(e)[:120]} — беру з Yahoo")
     try:  # запасний варіант: Yahoo (^TNX — 10 років, 2YY=F — 2 роки), зміна від учорашнього закриття
         import quotes
 
