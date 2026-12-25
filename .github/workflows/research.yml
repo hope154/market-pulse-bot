@@ -1,0 +1,38 @@
+name: research
+
+# Дослідження закономірностей на 10 роках історії. Щонеділі вночі й вручну.
+# Результат — data/research.json у гілці main (його читає бот і сайт).
+on:
+  schedule:
+    - cron: "17 2 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    concurrency:
+      group: research
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Дослідження
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python research.py | tee research.log
+      - name: Зберегти результат
+        run: |
+          git config user.name "hope154"
+          git config user.email "hope154@users.noreply.github.com"
+          git add data/research.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Дослідження ринку: оновлені закономірності"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done

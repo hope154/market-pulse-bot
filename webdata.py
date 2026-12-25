@@ -233,6 +233,8 @@ def build(text: str, rows, now_utc: datetime | None = None):
     try:  # торговий режим сайту: рівні й ліквідність
         import levels
         data["levels"] = levels.site_all(state)
+        data["playbook"] = (levels.research().get("playbook") or "")[:4000]
+        data["research_ts"] = levels.research().get("updated")
         print(f"[site] рівні: {len(data['levels'])} активів")
     except Exception as e:  # noqa: BLE001
         print(f"[site] levels: {e}", file=sys.stderr)

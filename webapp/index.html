@@ -174,6 +174,8 @@ const I18N = {
       askNote: 'Відкриє бота FGuide і надішле свіжий графік із рівнями та сценаріями.',
       above: 'Ціна вище основного діапазону — покупці контролюють.', below: 'Ціна нижче основного діапазону — продавці контролюють.',
       inside: 'Ціна всередині основного діапазону — баланс.', upd: 'Рівні оновлено', aiUpd: 'сценарії ШІ', none: 'Рівні ще рахуються — з’являться після найближчого оновлення.',
+      reach: 'історично доходила за 3 дні', hist: 'Що показує історія (10 років)', pb: 'Довідник: закономірності ринку',
+      histNote: 'Перевірено окремо на старих і нових даних; показані лише стійкі закономірності. Це ймовірності, а не гарантії.',
       legZ: 'зона накопичення', legU: 'ліквідність вгорі', legD: 'ліквідність внизу', h4: '4-годинні свічки',
       note: 'Ліквідність — місця, де скупчились стоп-ордери (за невзятими максимумами й мінімумами) та великі заявки. Ціна часто тягнеться до них, але не зобов’язана. Це аналіз рівнів, а не торгові сигнали. Не фінпорада.' },
     tabs: { market: 'Ринок', mood: 'Настрій', report: 'Огляд', forecast: 'Прогноз', accuracy: 'Точність', ai: 'ШІ-акції', calendar: 'Календар', alerts: 'Алерти' },
@@ -213,6 +215,8 @@ const I18N = {
       askNote: 'Opens the FGuide bot and sends a fresh chart with levels and scenarios.',
       above: 'Price is above the main range — buyers in control.', below: 'Price is below the main range — sellers in control.',
       inside: 'Price is inside the main range — balance.', upd: 'Levels updated', aiUpd: 'AI scenarios', none: 'Levels are being calculated — they will appear after the next update.',
+      reach: 'historically reached within 3 days', hist: 'What history shows (10 years)', pb: 'Guide: market patterns',
+      histNote: 'Tested separately on old and new data; only robust patterns shown. Probabilities, not guarantees. (Ukrainian)',
       legZ: 'accumulation zone', legU: 'liquidity above', legD: 'liquidity below', h4: '4-hour candles',
       note: 'Liquidity = places where stop orders cluster (beyond untaken highs and lows) and large orders sit. Price often gravitates to them but does not have to. Level analysis, not trading signals. Not financial advice. AI scenarios are in Ukrainian.' },
     tabs: { market: 'Market', mood: 'Mood', report: 'Review', forecast: 'Forecast', accuracy: 'Accuracy', ai: 'AI stocks', calendar: 'Calendar', alerts: 'Alerts' },
@@ -535,6 +539,32 @@ function levelChart(x) {
     + `<div class="note" style="margin:-4px 0 10px">${esc(L().tr.h4)} · <span style="background:#e8e8e2;padding:0 6px">&nbsp;</span> ${esc(L().tr.legZ)} · `
     + `<b style="color:#c83232">- -</b> ${esc(L().tr.legU)} · <b style="color:#1e8c50">- -</b> ${esc(L().tr.legD)}</div>`;
 }
+// живі ціни крипти: Binance WebSocket (4-годинні свічки оновлюються щосекунди)
+const LIVE_SYM = { BTC: 'btcusdt', ETH: 'ethusdt', SOL: 'solusdt', XRP: 'xrpusdt' };
+let WS = null, WS_CODE = null, WS_T = 0;
+function liveStop() { if (WS) { try { WS.onclose = null; WS.close(); } catch (e) {} } WS = null; WS_CODE = null; }
+function liveStart(code) {
+  if (WS_CODE === code) return;
+  liveStop();
+  const s = LIVE_SYM[code]; if (!s || !window.WebSocket) return;
+  WS_CODE = code;
+  try { WS = new WebSocket(`wss://stream.binance.com:9443/ws/${s}@kline_4h`); } catch (e) { return; }
+  WS.onmessage = ev => {
+    const k = (JSON.parse(ev.data) || {}).k; const x = (DATA.levels || {})[code];
+    if (!k || !x || MODE !== 'trade' || TCODE !== code) return;
+    const t = Math.floor(k.t / 1000), o = +k.o, h = +k.h, l = +k.l, c = +k.c;
+    const C = x.candles, last = C[C.length - 1];
+    if (last && last[0] === t) { last[2] = Math.max(last[2], h); last[3] = Math.min(last[3], l); last[4] = c; }
+    else if (!last || t > last[0]) { C.push([t, o, h, l, c]); if (C.length > 120) C.shift(); }
+    x.price = c;
+    const now = Date.now(); if (now - WS_T < 800) return; WS_T = now;
+    const pe = document.getElementById('lvprice'), ce = document.getElementById('lvchart');
+    if (pe) pe.textContent = fmtP(c, code);
+    if (ce) ce.innerHTML = levelChart(x);
+  };
+  WS.onclose = () => { if (WS_CODE === code) { WS_CODE = null; setTimeout(() => { if (MODE === 'trade' && TCODE === code) liveStart(code); }, 3000); } };
+}
+
 function trade() {
   const LV = DATA.levels || {};
   const codes = Object.keys(LV);
@@ -545,15 +575,17 @@ function trade() {
   const chips = `<div class="chips">` + codes.map(c => `<button data-code="${c}" class="${c === TCODE ? 'on' : ''}">${esc(LV[c].label)}</button>`).join('') + `</div>`;
   const where = x.price > x.va[1] ? T.above : x.price < x.va[0] ? T.below : T.inside;
   const ai = x.ai || {};
-  const lvls = (arr, cls) => arr.map(a => `<div class="lvl"><b class="${cls}">${fmtP(a.p, x.code)}</b><span>${pct(a.p)}</span><span>${esc(a.why)}</span></div>`).join('');
+  const lvls = (arr, cls) => arr.map(a => `<div class="lvl"><b class="${cls}">${fmtP(a.p, x.code)}</b><span>${pct(a.p)}</span><span>${esc(a.why)}`
+    + (a.q != null ? `<br><span style="font-size:11.5px;color:var(--mid)">${esc(T.reach)} ~${Math.round(a.q * 100)}%</span>` : '') + `</span></div>`).join('');
   const t = new Date(x.ts * 1000), ta = x.ai_ts ? new Date(x.ai_ts * 1000) : null;
   const hm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   return `<div class="sec-h"><h2>${esc(T.title)}</h2><span>${esc(T.upd)} ${hm(t)}${ta ? ' · ' + esc(T.aiUpd) + ' ' + hm(ta) : ''}</span></div>`
     + chips
-    + `<div style="display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 8px"><div style="font-weight:900;font-size:24px;line-height:1">${esc(x.label)}</div>`
-    + `<div style="font-weight:900;font-size:24px;line-height:1">${fmtP(x.price, x.code)}</div></div>`
+    + `<div style="display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 8px"><div style="font-weight:900;font-size:24px;line-height:1">${esc(x.label)}`
+    + `${LIVE_SYM[x.code] ? ' <span id="lvlive" style="font-size:10px;font-weight:800;letter-spacing:.06em;vertical-align:middle;border:2px solid var(--ink);padding:1px 4px">LIVE</span>' : ''}</div>`
+    + `<div id="lvprice" style="font-weight:900;font-size:24px;line-height:1">${fmtP(x.price, x.code)}</div></div>`
     + (ai.context ? `<div class="box" style="font-size:13.5px">${esc(ai.context)}</div>` : '')
-    + levelChart(x)
+    + `<div id="lvchart">${levelChart(x)}</div>`
     + `<div class="box"><div class="rh" style="font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">${esc(T.up)}</div>${lvls(x.up, 'u') || '<div class="note">—</div>'}</div>`
     + `<div class="box"><div class="rh" style="font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">${esc(T.dn)}</div>${lvls(x.dn, 'd') || '<div class="note">—</div>'}</div>`
     + `<div class="box"><div style="font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px">${esc(T.zones)}</div>`
@@ -564,6 +596,10 @@ function trade() {
     + ((ai.up || ai.down) ? `<div class="box"><div style="font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">${esc(T.scen)}</div>`
       + (ai.up ? `<div class="scn">↗ ${esc(ai.up)}</div>` : '') + (ai.down ? `<div class="scn">↘ ${esc(ai.down)}</div>` : '')
       + (ai.news ? `<div class="scn">📰 ${esc(ai.news)}</div>` : '') + `</div>` : '')
+    + ((x.findings || []).length ? `<div class="box"><div style="font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">${esc(T.hist)}</div>`
+      + x.findings.map(f => `<div class="scn">${esc(f)}</div>`).join('') + `<div class="note">${esc(T.histNote)}</div></div>` : '')
+    + (DATA.playbook ? `<details class="box"><summary style="font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">${esc(T.pb)}</summary>`
+      + `<div style="font-size:13px;white-space:pre-wrap;margin-top:8px">${esc(DATA.playbook)}</div></details>` : '')
     + askBox()
     + `<div class="note">${esc(T.note)}</div>`;
 }
@@ -597,7 +633,7 @@ function render() {
     v.innerHTML = '<div class="empty">Error: ' + esc(e && e.message ? e.message : e) + '</div>';
     return;
   }
-  if (MODE === 'trade') bindTrade(v);
+  if (MODE === 'trade') { bindTrade(v); liveStart(TCODE); } else liveStop();
   v.querySelectorAll('[data-url]').forEach(a => a.addEventListener('click', e => {
     if (tg && tg.openLink) { e.preventDefault(); tg.openLink(a.dataset.url); }
   }));

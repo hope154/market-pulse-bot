@@ -382,13 +382,19 @@ def scenarios_ai(r: dict, up: list, dn: list, models: tuple | None = None) -> di
                for e in insights.week_events("en") if now < e["ts"] < now + 3 * 86400][:6]
     except Exception:  # noqa: BLE001
         pass
-    lv = ("Above: " + "; ".join(f"{fmt(sym, p)} ({w})" for p, w in up) + "\nBelow: " +
-          "; ".join(f"{fmt(sym, p)} ({w})" for p, w in dn))
+    def pq(p_, w_):
+        q = reach_prob(sym, p_, r["price"], r["atr_d"], w_)
+        return f", historically reached within 3 days in {q:.0%} of cases" if q is not None else ""
+    lv = ("Above: " + "; ".join(f"{fmt(sym, p)} ({w}{pq(p, w)})" for p, w in up) + "\nBelow: " +
+          "; ".join(f"{fmt(sym, p)} ({w}{pq(p, w)})" for p, w in dn))
+    fnd = asset_findings(sym)
+    if fnd:
+        lv += "\nVerified historical patterns for this asset (10y, tested out-of-sample): " + " | ".join(fnd)
     prompt = (f"Asset: {label(sym)} ({sym}), price {fmt(sym, r['price'])}. Daily ATR {fmt(sym, r['atr_d'])} "
               f"({r['atr_d'] / r['price'] * 100:.1f}%). Volume POC {fmt(sym, r['vp']['poc'])}, value area "
               f"{fmt(sym, r['vp']['va'][0])}–{fmt(sym, r['vp']['va'][1])}.\nKey levels:\n{lv}\n"
               f"Headlines: {' | '.join(heads) or '-'}\nUpcoming US events (3 days): {'; '.join(evs) or 'none'}\n\n"
-              "Ти аналітик для звичайних людей. Українською, просто, без жаргону. НЕ давай порад купувати чи продавати, "
+              "Ти аналітик для звичайних людей. Українською, просто, без жаргону. Де доречно, спирайся на історичні ймовірності й закономірності вище (вони перевірені). НЕ давай порад купувати чи продавати, "
               "не називай точок входу, стопів чи тейків — лише що може статися з ціною і чому. Спирайся лише на ці дані.\n"
               'Відповідай ЛИШЕ JSON: {"context": "<1-2 речення: де ціна зараз відносно зон і що кажуть новини>", '
               '"up": "<сценарій росту: який рівень ліквідності найімовірніше «притягне» ціну і що для цього має статися>", '
@@ -421,12 +427,18 @@ def report(text_sym: str) -> tuple[bytes, str] | None:
     ai = scenarios_ai(r, up, dn)
     if ai.get("context"):
         lines.append(html.escape(ai["context"], quote=False))
+    def pr(lv, w):
+        q = reach_prob(sym, lv, p, r["atr_d"], w)
+        return f" · шанс дійти за 3 дні ~{q:.0%}" if q is not None else ""
     if up:
         lines.append("🔴 <b>Рівні вгорі</b> (куди може дійти ціна)\n" +
-                     "\n".join(f"{fmt(sym, lv)} ({pct(lv):+.1f}%) — {html.escape(w, quote=False)}" for lv, w in up))
+                     "\n".join(f"{fmt(sym, lv)} ({pct(lv):+.1f}%) — {html.escape(w, quote=False)}{pr(lv, w)}" for lv, w in up))
     if dn:
         lines.append("🟢 <b>Рівні внизу</b>\n" +
-                     "\n".join(f"{fmt(sym, lv)} ({pct(lv):+.1f}%) — {html.escape(w, quote=False)}" for lv, w in dn))
+                     "\n".join(f"{fmt(sym, lv)} ({pct(lv):+.1f}%) — {html.escape(w, quote=False)}{pr(lv, w)}" for lv, w in dn))
+    fnd = asset_findings(sym)
+    if fnd:
+        lines.append("📚 <b>Що показує історія</b>\n" + "\n".join("• " + html.escape(x, quote=False) for x in fnd[:4]))
     vp = r["vp"]
     basis = "об'єм" if vp["by_vol"] else "час біля ціни"
     acc = (f"🧱 <b>Зони накопичення</b> ({basis} за місяць)\n"
@@ -445,6 +457,60 @@ def report(text_sym: str) -> tuple[bytes, str] | None:
     lines.append("<i>Ліквідність — місця, де накопичились стоп-ордери (за невзятими максимумами й мінімумами) і великі "
                  "заявки. Ціна часто тягнеться до них, але не зобов'язана. Не фінпорада.</i>")
     return png, "\n\n".join(lines)
+
+
+# ---------------------------------------------------------------- історичні ймовірності (data/research.json)
+_RES: dict = {}
+SYM2CODE = {"BTC-USD": "BTC", "ETH-USD": "ETH", "SOL-USD": "SOL", "XRP-USD": "XRP", "NQ=F": "NQ", "ES=F": "ES",
+            "GC=F": "GOLD", "CL=F": "OIL", "EURUSD=X": "EURUSD"}
+
+
+def research() -> dict:
+    if not _RES:
+        try:
+            with open("data/research.json", encoding="utf-8") as f:
+                _RES.update(json.load(f))
+        except Exception:  # noqa: BLE001
+            _RES["assets"] = {}
+    return _RES
+
+
+def _table(sym: str, kind: str) -> dict:
+    A = research().get("assets") or {}
+    code = SYM2CODE.get(sym)
+    if code in A and (A[code].get("magnet") or {}).get(kind):
+        return A[code]["magnet"][kind]
+    # невідомий актив — середнє по класу (крипта чи решта)
+    crypto = sym.endswith("-USD")
+    pool = [v["magnet"][kind] for c, v in A.items() if (v.get("magnet") or {}).get(kind) and (c in ("BTC", "ETH", "SOL", "XRP")) == crypto]
+    if not pool:
+        return {}
+    out = {}
+    for b in pool[0]:
+        out[b] = {}
+        for hz in pool[0][b]:
+            ps = [t[b][hz]["p"] for t in pool if t.get(b, {}).get(hz, {}).get("p") is not None]
+            out[b][hz] = {"p": sum(ps) / len(ps) if ps else None}
+    return out
+
+
+def reach_prob(sym: str, level: float, price: float, atr_d: float, why: str, hz: str = "3d") -> float | None:
+    """Історична частка випадків, коли ціна доходила до рівня на такій відстані за hz (для невзятих екстремумів —
+    окрема таблиця, бо там є ефект «магніту» або «відштовхування»)."""
+    if not atr_d:
+        return None
+    dist = abs(level - price) / atr_d
+    t = _table(sym, "swing" if "невзятий" in why else "base")
+    for b, row in t.items():
+        lo_, hi_ = (float(x) for x in b.split("-"))
+        if lo_ <= dist < hi_:
+            return (row.get(hz) or {}).get("p")
+    return None
+
+
+def asset_findings(sym: str) -> list[str]:
+    code = SYM2CODE.get(sym)
+    return list((research().get("findings") or {}).get(code, [])) if code else []
 
 
 # ---------------------------------------------------------------- дані для сайту (торговий режим)
@@ -480,7 +546,9 @@ def site_payload(q: str, state: dict) -> dict | None:
         "range1d": [_r(x) for x in r["range1d"]], "range1w": [_r(x) for x in r["range1w"]],
         "poc": _r(vp["poc"]), "va": [_r(x) for x in vp["va"]], "by_vol": bool(vp["by_vol"]),
         "hvn": [{"lo": _r(z["lo"]), "hi": _r(z["hi"])} for z in vp["hvn"]],
-        "up": [{"p": _r(lv), "why": w} for lv, w in up], "dn": [{"p": _r(lv), "why": w} for lv, w in dn],
+        "up": [{"p": _r(lv), "why": w, "q": reach_prob(sym, lv, p, r["atr_d"], w)} for lv, w in up],
+        "dn": [{"p": _r(lv), "why": w, "q": reach_prob(sym, lv, p, r["atr_d"], w)} for lv, w in dn],
+        "findings": asset_findings(sym)[:6],
         "candles": [[int(h4["t"][-n:][i]), _r(h4["o"][-n:][i]), _r(h4["h"][-n:][i]), _r(h4["l"][-n:][i]),
                      _r(h4["c"][-n:][i])] for i in range(n)],
         "ai": hit.get("ai") or {}, "ai_ts": int(hit.get("ts", 0)), "ts": int(time.time()),
