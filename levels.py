@@ -402,7 +402,7 @@ def chart(r: dict, up: list, dn: list) -> bytes:
 
 
 # ---------------------------------------------------------------- текст + сценарії з новинами
-def scenarios_ai(r: dict, up: list, dn: list, models: tuple | None = None, track: str = "") -> dict:
+def scenarios_ai(r: dict, up: list, dn: list, models: tuple | None = None, track: str = "", extra: list | None = None) -> dict:
     sym = r["sym"]
     heads = []
     try:
@@ -450,7 +450,9 @@ def scenarios_ai(r: dict, up: list, dn: list, models: tuple | None = None, track
               f"({r['atr_d'] / r['price'] * 100:.1f}%). Volume POC {fmt(sym, r['vp']['poc'])}, value area "
               f"{fmt(sym, r['vp']['va'][0])}–{fmt(sym, r['vp']['va'][1])}.\nKey levels:\n{lv}\n"
               f"Headlines: {' | '.join(heads) or '-'}\nUpcoming US events (3 days): {'; '.join(evs) or 'none'}\n"
-              + (f"Your own past scenarios for this asset, checked after 3 days: {track}\n" if track else "") + "\n"
+              + (f"Your own past scenarios for this asset, checked after 3 days: {track}\n" if track else "")
+              + ("Index-specific context (options gamma, sessions, dark pools, VIX, liquidity, fund positioning, breadth):\n- "
+                 + "\n- ".join(extra) + "\n" if extra else "") + "\n"
               "Ти аналітик для звичайних людей. Українською, просто, без жаргону. Де доречно, спирайся на історичні ймовірності й закономірності вище (вони перевірені). НЕ давай порад купувати чи продавати, "
               "не називай точок входу, стопів чи тейків — лише що може статися з ціною і чому. Спирайся лише на ці дані.\n"
               'Відповідай ЛИШЕ JSON: {"context": "<1-2 речення: де ціна зараз відносно зон і що кажуть новини>", '
@@ -482,7 +484,14 @@ def report(text_sym: str) -> tuple[bytes, str] | None:
     p = r["price"]
     pct = lambda lv: (lv / p - 1) * 100  # noqa: E731
     lines = [f"📐 <b>{html.escape(label(sym))} · РІВНІ Й ЛІКВІДНІСТЬ</b>", f"Ціна: <b>{fmt(sym, p)}</b>"]
-    ai = scenarios_ai(r, up, dn)
+    ix_lines = []
+    if SYM2CODE.get(sym) in ("NQ", "ES"):
+        try:  # свіжий блок з сайту (оновлюється щогодини), щоб не тягнути десятки джерел на кожен запит
+            dj = requests.get("https://hope154.github.io/market-pulse-bot/data.json", headers=UA, timeout=15).json()
+            ix_lines = (((dj.get("levels") or {}).get(SYM2CODE[sym]) or {}).get("index") or {}).get("lines") or []
+        except Exception as e:  # noqa: BLE001
+            log(f"[levels] індекс з сайту: {str(e)[:80]}")
+    ai = scenarios_ai(r, up, dn, extra=ix_lines)
     if ai.get("context"):
         lines.append(html.escape(ai["context"], quote=False))
     try:
@@ -529,6 +538,8 @@ def report(text_sym: str) -> tuple[bytes, str] | None:
     lines.append(f"📏 <b>Звичайний розмах</b>: за день ±{fmt(sym, r['atr_d'])} ({r['atr_d'] / p * 100:.1f}%) → "
                  f"{fmt(sym, r['range1d'][0])}–{fmt(sym, r['range1d'][1])}; за тиждень "
                  f"{fmt(sym, r['range1w'][0])}–{fmt(sym, r['range1w'][1])}.")
+    if ix_lines:
+        lines.append("📊 <b>Що рухає індекс</b>\n" + "\n".join("• " + html.escape(x, quote=False) for x in ix_lines))
     if ai.get("up") or ai.get("down"):
         lines.append("🧭 <b>Сценарії</b>\n" + "\n".join(
             f"{e} {html.escape(ai[k], quote=False)}" for k, e in (("up", "↗"), ("down", "↘")) if ai.get(k)))
@@ -536,6 +547,11 @@ def report(text_sym: str) -> tuple[bytes, str] | None:
         lines.append("📰 " + html.escape(ai["news"], quote=False))
     lines.append("<i>Ліквідність — місця, де накопичились стоп-ордери (за невзятими максимумами й мінімумами) і великі "
                  "заявки. Ціна часто тягнеться до них, але не зобов'язана. Не фінпорада.</i>")
+    # ліміт Telegram — 4096 символів: спершу прибираємо найменш важливі блоки
+    for drop in ("📚", "📏", "🧱"):
+        if len("\n\n".join(lines)) <= 4000:
+            break
+        lines = [x for x in lines if not x.startswith(drop)]
     return png, "\n\n".join(lines)
 
 
@@ -781,11 +797,19 @@ def site_payload(q: str, state: dict) -> dict | None:
     pwalls = persistent_walls(book["hist"], p_now) if book else []
     if pwalls:
         up, dn = mark_walls(up, dn, pwalls, p_now)
+    ix = None
+    if q in ("NQ", "ES"):
+        try:
+            import indexdata
+            ix = indexdata.overview(q, r["price"], state)
+            ix = {"lines": ix["lines"], "chart": indexdata.chart_lines(ix), "gamma": ix.get("gamma"), "session": ix.get("session")}
+        except Exception as e:  # noqa: BLE001
+            log(f"[levels] індекс {q}: {str(e)[:120]}")
     cache = state.setdefault("lv_ai", {})
     hit = cache.get(sym) or {}
     if time.time() - hit.get("ts", 0) > AI_EVERY or not hit.get("ai"):
         models = (ai.SMART, ai.FAST) if q in SITE_SMART else (ai.FAST,)
-        sc = scenarios_ai(r, up, dn, models, ai_track(state, sym))
+        sc = scenarios_ai(r, up, dn, models, ai_track(state, sym), (ix or {}).get("lines"))
         if sc:
             hit = {"ts": time.time(), "ai": sc}
             cache[sym] = hit
@@ -804,7 +828,7 @@ def site_payload(q: str, state: dict) -> dict | None:
         "findings": asset_findings(sym)[:6],
         "candles": [[int(h1["t"][-n:][i]), _r(h1["o"][-n:][i]), _r(h1["h"][-n:][i]), _r(h1["l"][-n:][i]),
                      _r(h1["c"][-n:][i])] for i in range(n)],
-        "tf": "1h", "book": book, "pwalls": pwalls,
+        "tf": "1h", "book": book, "pwalls": pwalls, "index": ix,
         "ai": hit.get("ai") or {}, "ai_ts": int(hit.get("ts", 0)), "ts": int(time.time()),
         "ai_acc": ai_stats(state).get(sym),
     }
