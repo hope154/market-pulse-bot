@@ -640,10 +640,11 @@ function tvOverlay() {
   if (LIVE_BOOK && LIVE_BOOK.code === x.code) raw.push(LIVE_BOOK.snap);
   // усі знімки — на одну спільну сітку цін (кошик 0.1% від поточної ціни, «круглий» крок),
   // інакше межі кошиків у сусідніх годинах різні і карта йде сходинками
-  const gstep = (() => { const r = x.price * 0.001, m = Math.pow(10, Math.floor(Math.log10(r)));
+  const gstep = (() => { const r = x.price * 0.002, m = Math.pow(10, Math.floor(Math.log10(r)));
     return [1, 2, 2.5, 5, 10].map(k => k * m).find(v => v >= r * 0.8) || r; })();
   const hist = raw.map(sn => {
     if (sn._g === gstep) return sn._r;
+    if (sn.grid && Math.abs(sn.step - gstep) < 1e-9) { sn._g = gstep; sn._r = sn; return sn; }  // уже на тій самій сітці
     const agg = {};
     const ss = sn.step || gstep;  // кошик знімка [p−ss/2, p+ss/2] ділимо між клітинками сітки пропорційно перекриттю
     for (const [p, v] of sn.b) {
@@ -723,13 +724,14 @@ function bookLive(code) {
   const urls = [`https://data-api.binance.vision/api/v3/depth?symbol=${sym}&limit=5000`, `https://api.binance.com/api/v3/depth?symbol=${sym}&limit=5000`];
   const go = i => fetch(urls[i]).then(r => r.json()).then(j => {
     const x = (DATA.levels || {})[code]; if (!x || !j.bids) return;
-    const price = x.price, step = price * 0.001, agg = {};
+    const price = x.price, r0 = price * 0.002, m0 = Math.pow(10, Math.floor(Math.log10(r0)));
+    const step = [1, 2, 2.5, 5, 10].map(k => k * m0).find(v => v >= r0 * 0.8) || r0, agg = {};
     for (const side of [j.bids, j.asks]) for (const [ps, qs] of side) {
       const px = +ps; if (Math.abs(px / price - 1) > 0.05) continue;
-      const k = Math.round(px / step); agg[k] = (agg[k] || 0) + px * +qs;
+      const k = Math.floor(px / step); agg[k] = (agg[k] || 0) + px * +qs;
     }
-    const b = Object.keys(agg).map(Number).sort((a, c) => a - c).filter(k => agg[k] >= 1000).map(k => [k * step, agg[k]]);
-    LIVE_BOOK = { code, snap: { t: Math.floor(Date.now() / 3600000) * 3600, step, b } };
+    const b = Object.keys(agg).map(Number).sort((a, c) => a - c).filter(k => agg[k] >= 1000).map(k => [(k + 0.5) * step, agg[k]]);
+    LIVE_BOOK = { code, snap: { t: Math.floor(Date.now() / 3600000) * 3600, step, grid: 1, b } };
     if (TV && TV.x.code === code) tvOverlay();
   }).catch(() => { if (i + 1 < urls.length) go(i + 1); });
   go(0);

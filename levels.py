@@ -865,6 +865,14 @@ def site_payload(q: str, state: dict) -> dict | None:
     }
 
 
+def nice_step(price: float) -> float:
+    """Фіксований «круглий» крок кошиків ≈0.2% ціни (BTC → 100, ETH → 2.5): стіни на круглих цінах
+    щогодини потрапляють у той самий кошик, тому карта не йде шахівницею. Так само рахує сайт."""
+    r = price * 0.002
+    m = 10 ** math.floor(math.log10(r))
+    return next((k * m for k in (1, 2, 2.5, 5, 10) if k * m >= r * 0.8), r)
+
+
 def book_snapshot(sym: str, price: float, state: dict) -> dict | None:
     """Знімок книги ордерів OKX (±5%, кошики по 0.1%) — щогодини в історію для теплової карти (7 днів)."""
     inst = sym.replace("-USD", "USDT")
@@ -879,18 +887,18 @@ def book_snapshot(sym: str, price: float, state: dict) -> dict | None:
         except Exception as e:  # noqa: BLE001
             log(f"[levels] теплова карта {inst} {host[8:20]}: {str(e)[:80]}")
     hist = state.setdefault("book_hist", {}).setdefault(sym, [])
-    hist[:] = [x for x in hist if x.get("src") == "bn"]  # старі знімки OKX мають інший масштаб — прибираємо
+    hist[:] = [x for x in hist if x.get("grid")]  # старі знімки з «плаваючими» кошиками дають шахівницю — прибираємо
     if book:
-        step = price * 0.001
+        step = nice_step(price)
         agg: dict = {}
         for side in ("bids", "asks"):
             for row in book[side]:
                 px, sz = float(row[0]), float(row[1])
                 if abs(px / price - 1) <= 0.05:
-                    k = round(px / step)
+                    k = math.floor(px / step)
                     agg[k] = agg.get(k, 0.0) + sz * px
         t = int(time.time() // 3600 * 3600)
-        snap = {"t": t, "src": "bn", "step": _r(step), "b": [[_r(k * step), round(v)] for k, v in sorted(agg.items()) if v >= 1000]}
+        snap = {"t": t, "src": "bn", "step": step, "grid": 1, "b": [[_r((k + 0.5) * step), round(v)] for k, v in sorted(agg.items()) if v >= 1000]}
         hist[:] = [x for x in hist if x["t"] != t][-167:] + [snap]
     return {"hist": hist[-168:]} if hist else None
 
