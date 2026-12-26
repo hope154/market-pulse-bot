@@ -103,6 +103,26 @@ def _chain_cboe(code: str) -> tuple[float, list] | None:
     return S, out
 
 
+def _chain_yahoo(code: str) -> tuple[float, list] | None:
+    """Ланцюг опціонів ETF (QQQ/SPY) з Yahoo через бібліотеку yfinance: експірації до ~45 днів."""
+    import yfinance as yf
+    tk = yf.Ticker(IDX[code]["etf"])
+    S = float(tk.history(period="5d")["Close"].iloc[-1])
+    now = datetime.now(timezone.utc)
+    out = []
+    for ex in tk.options[:14]:
+        exp = datetime.strptime(ex, "%Y-%m-%d").replace(hour=21, tzinfo=timezone.utc)
+        T = (exp - now).total_seconds() / (365 * 86400)
+        if T <= 0 or T > 0.13:
+            continue
+        ch = tk.option_chain(ex)
+        for df, call in ((ch.calls, True), (ch.puts, False)):
+            for K, oi, iv in zip(df["strike"], df["openInterest"].fillna(0), df["impliedVolatility"].fillna(0)):
+                if oi > 0 and 0.03 < iv < 1.5 and abs(K / S - 1) < 0.12:
+                    out.append((float(K), T, call, float(oi), float(iv)))
+    return (S, out) if out else None
+
+
 def _chain_nasdaq(code: str) -> tuple[float, list] | None:
     """Запасне джерело: ланцюг ETF (QQQ/SPY) з Nasdaq; iv рахуємо з середньої ціни."""
     import extras
@@ -147,15 +167,18 @@ def _chain_nasdaq(code: str) -> tuple[float, list] | None:
 def gamma_levels(code: str, fut_price: float, state: dict) -> dict | None:
     """Call wall, put wall, zero gamma і очікуваний рух — у цінах ф'ючерса (масштабуємо від індексу/ETF)."""
     def calc():
-        src = "CBOE"
-        try:
-            S, ch = _chain_cboe(code)
-        except Exception as e:  # noqa: BLE001
-            log(f"[index] CBOE {code}: {str(e)[:80]} — беру Nasdaq")
-            res = _chain_nasdaq(code)
-            if not res:
-                return None
-            (S, ch), src = res, IDX[code]["etf"] + " (Nasdaq)"
+        res, src = None, None
+        for name, fn in (("CBOE", _chain_cboe), (IDX[code]["etf"] + " (Yahoo)", _chain_yahoo), (IDX[code]["etf"] + " (Nasdaq)", _chain_nasdaq)):
+            try:
+                res = fn(code)
+                if res and res[1]:
+                    src = name
+                    break
+            except Exception as e:  # noqa: BLE001
+                log(f"[index] опціони {code} {name}: {str(e)[:80]}")
+        if not res:
+            return None
+        S, ch = res
         if not ch:
             return None
         Ks = np.array([c[0] for c in ch])
@@ -411,7 +434,8 @@ def explain(code: str, p: float, o: dict) -> list[str]:
         if g.get("flip"):
             lv.append(f"межа спокій/турбулентність (gamma flip) {_f(g['flip'])}" + (" — ціна вище" if p > g["flip"] else " — ціна нижче"))
         if lv:
-            txt += ". " + "; ".join(lv)
+            j = "; ".join(lv)
+            txt += ". " + j[0].upper() + j[1:]
         txt += f". Очікуваний рух з опціонів: ±{_f(g['em_day'])} за день, ±{_f(g['em_week'])} за тиждень"
         L.append(txt)
     s = o.get("session")
