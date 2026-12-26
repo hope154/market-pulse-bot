@@ -645,7 +645,14 @@ function tvOverlay() {
   const hist = raw.map(sn => {
     if (sn._g === gstep) return sn._r;
     const agg = {};
-    for (const [p, v] of sn.b) { const k = Math.floor(p / gstep); agg[k] = (agg[k] || 0) + v; }
+    const ss = sn.step || gstep;  // кошик знімка [p−ss/2, p+ss/2] ділимо між клітинками сітки пропорційно перекриттю
+    for (const [p, v] of sn.b) {
+      const a = p - ss / 2, z = p + ss / 2;
+      for (let k = Math.floor(a / gstep); k * gstep < z; k++) {
+        const ov = Math.min(z, (k + 1) * gstep) - Math.max(a, k * gstep);
+        if (ov > 0) agg[k] = (agg[k] || 0) + v * ov / ss;
+      }
+    }
     const r = { t: sn.t, step: gstep, b: Object.keys(agg).map(Number).sort((a, b) => a - b).map(k => [(k + 0.5) * gstep, agg[k]]) };
     sn._g = gstep; sn._r = r; return r;
   });
