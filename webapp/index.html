@@ -636,8 +636,19 @@ function tvOverlay() {
   const pw = W - chart.priceScale('right').width();
   g.save(); g.beginPath(); g.rect(0, 0, pw, H - ts.height()); g.clip();
   // теплова карта книги ордерів: історія щогодини + живий знімок у поточній свічці
-  const hist = ((x.book || {}).hist || []).slice();
-  if (LIVE_BOOK && LIVE_BOOK.code === x.code) hist.push(LIVE_BOOK.snap);
+  const raw = ((x.book || {}).hist || []).slice();
+  if (LIVE_BOOK && LIVE_BOOK.code === x.code) raw.push(LIVE_BOOK.snap);
+  // усі знімки — на одну спільну сітку цін (кошик 0.1% від поточної ціни, «круглий» крок),
+  // інакше межі кошиків у сусідніх годинах різні і карта йде сходинками
+  const gstep = (() => { const r = x.price * 0.001, m = Math.pow(10, Math.floor(Math.log10(r)));
+    return [1, 2, 2.5, 5, 10].map(k => k * m).find(v => v >= r * 0.8) || r; })();
+  const hist = raw.map(sn => {
+    if (sn._g === gstep) return sn._r;
+    const agg = {};
+    for (const [p, v] of sn.b) { const k = Math.floor(p / gstep); agg[k] = (agg[k] || 0) + v; }
+    const r = { t: sn.t, step: gstep, b: Object.keys(agg).map(Number).sort((a, b) => a - b).map(k => [(k + 0.5) * gstep, agg[k]]) };
+    sn._g = gstep; sn._r = r; return r;
+  });
   if (SHOW_HEAT && LIVE_SYM[x.code] && hist.length) {
     // яскравість рахуємо в межах кожного знімка (як у Bookmap), щоб колонки були порівнянні між собою
     const norm = sn => { const v = sn.b.map(r => r[1]).sort((a, b) => a - b);
