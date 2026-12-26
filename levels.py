@@ -812,15 +812,19 @@ def site_payload(q: str, state: dict) -> dict | None:
 
 def book_snapshot(sym: str, price: float, state: dict) -> dict | None:
     """Знімок книги ордерів OKX (±5%, кошики по 0.1%) — щогодини в історію для теплової карти (7 днів)."""
-    inst = sym.replace("-USD", "-USDT")
-    try:
-        j = requests.get("https://www.okx.com/api/v5/market/books-full", params={"instId": inst, "sz": 5000},
-                         headers=UA, timeout=15).json()
-        book = j["data"][0]
-    except Exception as e:  # noqa: BLE001
-        log(f"[levels] теплова карта {inst}: {str(e)[:80]}")
-        book = None
+    inst = sym.replace("-USD", "USDT")
+    book = None
+    # те саме джерело, що й жива карта на сайті (Binance), щоб історія і поточна книга стикувались
+    for host in ("https://data-api.binance.vision", "https://api.binance.com"):
+        try:
+            j = requests.get(f"{host}/api/v3/depth", params={"symbol": inst, "limit": 5000}, headers=UA, timeout=15).json()
+            if j.get("bids"):
+                book = j
+                break
+        except Exception as e:  # noqa: BLE001
+            log(f"[levels] теплова карта {inst} {host[8:20]}: {str(e)[:80]}")
     hist = state.setdefault("book_hist", {}).setdefault(sym, [])
+    hist[:] = [x for x in hist if x.get("src") == "bn"]  # старі знімки OKX мають інший масштаб — прибираємо
     if book:
         step = price * 0.001
         agg: dict = {}
@@ -831,7 +835,7 @@ def book_snapshot(sym: str, price: float, state: dict) -> dict | None:
                     k = round(px / step)
                     agg[k] = agg.get(k, 0.0) + sz * px
         t = int(time.time() // 3600 * 3600)
-        snap = {"t": t, "step": _r(step), "b": [[_r(k * step), round(v)] for k, v in sorted(agg.items()) if v >= 1000]}
+        snap = {"t": t, "src": "bn", "step": _r(step), "b": [[_r(k * step), round(v)] for k, v in sorted(agg.items()) if v >= 1000]}
         hist[:] = [x for x in hist if x["t"] != t][-167:] + [snap]
     return {"hist": hist[-168:]} if hist else None
 
