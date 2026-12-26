@@ -1075,8 +1075,34 @@ def ch_footer() -> str:
     return f'\n\n<a href="{deep("src_channel")}">Особисті сповіщення — в боті FGuide</a> · Не фінпорада'
 
 
-CHANNEL_EN = os.environ.get("CHANNEL_EN_ID", "@fguide_en")  # англомовне дзеркало каналу (працює, якщо бот — адмін)
+# англомовне дзеркало каналу (працює, якщо бот — адмін). Номер каналу, а не адреса: адреса може змінитись
+CHANNEL_EN = os.environ.get("CHANNEL_EN_ID", "-1005978178231")
 _en_ok: list = []
+
+
+def en_setup():
+    """Раз: якщо в англійського каналу немає аватарки — копіюємо аватарку основного каналу."""
+    import io
+    import requests
+    ch = ch_state()
+    if ch.get("en_photo") or not en_enabled():
+        return
+    try:
+        if tg("getChat", chat_id=CHANNEL_EN).get("photo"):
+            ch["en_photo"] = 1
+            store.touch()
+            return
+        ph = tg("getChat", chat_id=CHANNEL).get("photo")
+        if not ph:
+            return
+        f = tg("getFile", file_id=ph["big_file_id"])
+        img = requests.get(f"https://api.telegram.org/file/bot{os.environ['TELEGRAM_BOT_TOKEN']}/{f['file_path']}", timeout=30).content
+        design.tg("setChatPhoto", files={"photo": ("avatar.jpg", io.BytesIO(img), "image/jpeg")}, chat_id=CHANNEL_EN)
+        ch["en_photo"] = 1
+        store.touch()
+        design.log("[channel-en] аватарку встановлено")
+    except Exception as e:  # noqa: BLE001
+        design.log(f"[channel-en] аватарка: {str(e)[:120]}")
 
 
 def en_enabled() -> bool:
@@ -2197,7 +2223,7 @@ def main():
     while time.time() < deadline:
         if time.time() - last_check > ALERT_EVERY:
             last_check = time.time()
-            for fn in (check_alerts, check_moves, check_digest, check_weekly, check_news, check_events, check_analysis, check_accuracy, check_earnings, check_earnings_results, check_crypto_alerts, check_insiders,
+            for fn in (check_alerts, check_moves, check_digest, check_weekly, check_news, check_events, check_analysis, check_accuracy, check_earnings, check_earnings_results, check_crypto_alerts, check_insiders, en_setup,
                        check_feedback):
                 try:
                     fn()
