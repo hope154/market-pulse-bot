@@ -458,8 +458,8 @@ def scenarios_ai(r: dict, up: list, dn: list, models: tuple | None = None, track
               'Відповідай ЛИШЕ JSON: {"context": "<1-2 речення: де ціна зараз відносно зон і що кажуть новини>", '
               '"up": "<сценарій росту: який рівень ліквідності найімовірніше «притягне» ціну і що для цього має статися>", '
               '"down": "<сценарій падіння так само>", "news": "<яка новина/подія найближчими днями може штовхнути ціну до '
-              'одного з рівнів, або що важливих немає>", "lean": "up|down|neutral — яку ціль ціна, найімовірніше, зачепить першою за 3 дні", '
-              '"up_target": <найближча реалістична ціль вгорі, число>, "down_target": <так само внизу, число>} — текстові поля до 300 символів.')
+              'одного з рівнів, або що важливих немає>", "lean": "<рівно одне слово: up, down або neutral> — яку ціль ціна, найімовірніше, зачепить першою за 3 дні", '
+              '"up_target": <ціль угорі, число, щонайменше на 0.5 денного ATR від ціни>, "down_target": <так само внизу, число>} — текстові поля до 300 символів.')
     import ai
 
     for model in (models or (ai.SMART, ai.FAST)):
@@ -960,11 +960,14 @@ def ai_track(state: dict, sym: str) -> str:
 
 def ai_log(state: dict, sym: str, price: float, sc: dict):
     try:
-        ut, dt = float(sc.get("up_target")), float(sc.get("down_target"))
+        ut = float(str(sc.get("up_target")).replace(" ", "").replace(",", ""))
+        dt = float(str(sc.get("down_target")).replace(" ", "").replace(",", ""))
     except (TypeError, ValueError):
         return
-    if not (dt < price < ut) or sc.get("lean") not in ("up", "down", "neutral"):
+    m = re.match(r"\s*(up|down|neutral)", str(sc.get("lean") or ""), re.I)
+    if not (dt < price < ut) or not m:
         return
+    sc["lean"] = m.group(1).lower()
     lg = state.setdefault("lv_log", [])
     lg.append({"sym": sym, "ts": int(time.time()), "p": _r(price), "lean": sc["lean"], "ut": _r(ut), "dt": _r(dt)})
     del lg[:-400]

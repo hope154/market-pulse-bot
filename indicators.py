@@ -27,6 +27,16 @@ NAMES = {"npoc": "Невідпрацьовані POC", "fvg": "Імбаланс�
          "corr_gap": "Розриви кореляцій"}
 
 
+def fp(x: float) -> str:
+    """Ціна для людини: 48 485 · 81.25 · 1.0704."""
+    x = float(x)
+    if abs(x) >= 1000:
+        return f"{x:,.0f}".replace(",", " ")
+    if abs(x) >= 10:
+        return f"{x:.2f}"
+    return f"{x:.4f}" if abs(x) >= 0.1 else f"{x:.6f}"
+
+
 # ------------------------------------------------------------------ базові розрахунки
 def atr_daily_series(h1: dict) -> np.ndarray:
     """Денний ATR(14), протягнутий на кожну годину (лише минулі дні — без зазирання в майбутнє)."""
@@ -438,7 +448,7 @@ def live(code: str, h1: dict, crypto: bool) -> dict:
     out["avwap_series"] = {"w": [[int(h1["t"][i]), sig(vw_w[i])] for i in range(max(0, n - 720), n)],
                            "m": [[int(h1["t"][i]), sig(vw_m[i])] for i in range(max(0, n - 720), n)]}
     for key, v in (("avwap_w", vw_w[-1]), ("avwap_m", vw_m[-1])):
-        item(key, f"{'вище' if p > v else 'нижче'} за VWAP ({v:.6g}), відстань {abs(p / v - 1) * 100:.1f}%", p=float(v))
+        item(key, f"ціна {'вище' if p > v else 'нижче'} за VWAP {fp(v)} (на {abs(p / v - 1) * 100:.1f}%)", p=float(v))
     # nPOC
     pocs = day_pocs(h1, a_d)
     naked = []
@@ -449,7 +459,7 @@ def live(code: str, h1: dict, crypto: bool) -> dict:
     out["npoc"] = naked
     if naked:
         near = min(naked, key=lambda x: abs(x - p))
-        item("npoc", f"{len(naked)} невідпрацьованих POC за 20 днів; найближчий {near:.6g} ({(near / p - 1) * 100:+.1f}%)", p=near)
+        item("npoc", f"{len(naked)} невідпрацьованих POC за 20 днів; найближчий {fp(near)} ({(near / p - 1) * 100:+.1f}%)", p=near)
     # FVG (незаповнені за останні 5 днів)
     atr_h = np.convolve(H - L, np.ones(24) / 24, mode="same")
     fvg = []
@@ -467,7 +477,7 @@ def live(code: str, h1: dict, crypto: bool) -> dict:
     out["fvg"] = fvg[-8:]
     if fvg:
         nb = min(fvg, key=lambda z: abs((z["lo"] + z["hi"]) / 2 - p))
-        item("fvg", f"{len(fvg)} незаповнених імбалансів за 5 днів; найближчий {nb['lo']:.6g}–{nb['hi']:.6g}")
+        item("fvg", f"{len(fvg)} незаповнених імбалансів за 5 днів; найближчий {fp(nb['lo'])}–{fp(nb['hi'])}")
     # структура
     hi_s, lo_s = swings(H, L)
     ev = []
@@ -491,14 +501,14 @@ def live(code: str, h1: dict, crypto: bool) -> dict:
     if ev:
         e = ev[-1]
         hrs = (h1["t"][-1] - e["t"]) / 3600
-        item(e["k"], f"{'BOS' if e['k'] == 'bos' else 'CHoCH'} {'вгору' if e['d'] > 0 else 'вниз'} на {e['p']:.6g}, {hrs:.0f} год тому",
+        item(e["k"], f"{'BOS' if e['k'] == 'bos' else 'CHoCH'} {'вгору' if e['d'] > 0 else 'вниз'} на {fp(e['p'])}, {hrs:.0f} год тому",
              d=e["d"], age=hrs)
     # стиснення
     bw = bb_width(c)
     win = bw[-720:][np.isfinite(bw[-720:])]
     rk = float((win < bw[-1]).mean()) if win.size and np.isfinite(bw[-1]) else None
     out["squeeze"] = {"rank": round(rk * 100) if rk is not None else None, "on": bool(rk is not None and rk <= 0.10)}
-    if rk is not None:
+    if rk is not None and rk <= 0.10:
         item("squeeze", ("волатильність стиснута — ширина смуг Боллінджера у нижніх " if rk <= 0.10 else
                          "ширина смуг Боллінджера вища, ніж у ") + f"{rk * 100:.0f}% годин місяця", on=rk <= 0.10)
     # RSI / CVD + дивергенції на останніх вершинах

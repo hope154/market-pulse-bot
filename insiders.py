@@ -91,7 +91,11 @@ def new_buys(seen: set, since_days: int = 3) -> list[dict]:
             log(f"[insiders] {sym}: {str(e)[:160]}")
             fails += 1
             if fails >= 3:
-                log("[insiders] SEC не відповідає — пропускаю цей раз")
+                log("[insiders] SEC не відповідає — беру OpenInsider")
+                try:
+                    return out + openinsider_buys(seen, since_days)
+                except Exception as e2:  # noqa: BLE001
+                    log(f"[insiders] OpenInsider: {str(e2)[:120]}")
                 break
             continue
         time.sleep(0.15)  # SEC: не більше 10 запитів на секунду
@@ -118,6 +122,35 @@ def new_buys(seen: set, since_days: int = 3) -> list[dict]:
     return out
 
 
+def openinsider_buys(seen: set, since_days: int = 3) -> list[dict]:
+    """Запасне джерело, коли SEC блокує сервер: OpenInsider (ті самі Form 4), лише купівлі на біржі (P - Purchase)."""
+    import re as _re
+    r = requests.get("http://openinsider.com/screener", params={"fd": since_days, "xp": 1, "vl": MIN_USD // 1000, "cnt": 200},
+                     headers={"User-Agent": SEC_UA["User-Agent"]}, timeout=25)
+    m = _re.search(r'<table[^>]*class="tinytable"[^>]*>(.*?)</table>', r.text, _re.S)
+    if not m:
+        raise RuntimeError(f"OpenInsider: немає таблиці (HTTP {r.status_code})")
+    cell = lambda c: html.unescape(_re.sub(r"<[^>]+>", "", c)).strip()  # noqa: E731
+    num = lambda x: float(_re.sub(r"[^\d.\-]", "", x) or 0)  # noqa: E731
+    watch = {w.replace("-", ".") for w in WATCH} | set(WATCH)
+    out = []
+    for row in _re.findall(r"<tr[^>]*>(.*?)</tr>", m.group(1), _re.S)[1:]:
+        c = [cell(x) for x in _re.findall(r"<td[^>]*>(.*?)</td>", row, _re.S)]
+        if len(c) < 13 or not c[7].startswith("P"):
+            continue
+        sym = c[3].split(">")[-1].strip()
+        key = f"oi:{sym}:{c[5]}:{c[2]}:{c[9]}"
+        if sym not in watch or key in seen:
+            continue
+        seen.add(key)
+        usd = abs(num(c[12]))
+        if usd < MIN_USD:
+            continue
+        out.append({"sym": sym, "company": c[4], "who": c[5], "title": c[6], "shares": abs(num(c[9])), "price": num(c[8]),
+                    "usd": usd, "date": c[2], "url": f"http://openinsider.com/{sym}"})
+    return out
+
+
 def _n(x: float) -> str:
     return f"{x:,.0f}".replace(",", " ")
 
@@ -131,4 +164,5 @@ def post_text(b: dict) -> str:
             f"на {usd} (≈ ${b['price']:.2f} за акцію), {b['date'][8:10]}.{b['date'][5:7]}.\n\n"
             + "Купівля власними грошима на біржі — рідкісний сигнал: люди всередині компанії вважають акцію недооціненою. "
               "Це не гарантія росту.\n\n"
-            + f'<a href="{b["url"]}">Звіт у SEC (Form 4)</a>\n\n#інсайдери #акції')
+            + (f'<a href="{b["url"]}">Звіт у SEC (Form 4)</a>' if "sec.gov" in b["url"] else f'<a href="{b["url"]}">Угоди інсайдерів (OpenInsider, дані SEC Form 4)</a>')
+            + "\n\n#інсайдери #акції")

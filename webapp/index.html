@@ -702,7 +702,7 @@ function tvOverlay() {
 function bookLive(code) {
   const now = Date.now(); if (now - BOOK_T < 15000 && LIVE_BOOK && LIVE_BOOK.code === code) return; BOOK_T = now;
   const sym = LIVE_SYM[code].toUpperCase();
-  const urls = [`https://api.binance.com/api/v3/depth?symbol=${sym}&limit=5000`, `https://data-api.binance.vision/api/v3/depth?symbol=${sym}&limit=5000`];
+  const urls = [`https://data-api.binance.vision/api/v3/depth?symbol=${sym}&limit=5000`, `https://api.binance.com/api/v3/depth?symbol=${sym}&limit=5000`];
   const go = i => fetch(urls[i]).then(r => r.json()).then(j => {
     const x = (DATA.levels || {})[code]; if (!x || !j.bids) return;
     const price = x.price, step = price * 0.001, agg = {};
