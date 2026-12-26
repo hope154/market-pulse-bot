@@ -4529,7 +4529,12 @@
   "dir": "↔",
   "confidence": null,
   "price_then": 49100.07,
-  "simple_rule": "↓"
+  "simple_rule": "↓",
+  "checked": "2026-12-26T21:31:14Z",
+  "price_after": 49166.07,
+  "change_pct": 0.13,
+  "hit": true,
+  "simple_rule_hit": false
  },
  {
   "made": "2026-12-26T08:31:27Z",
@@ -4537,7 +4542,12 @@
   "dir": "↔",
   "confidence": null,
   "price_then": 1565.46,
-  "simple_rule": "↔"
+  "simple_rule": "↔",
+  "checked": "2026-12-26T21:31:15Z",
+  "price_after": 1568.39,
+  "change_pct": 0.19,
+  "hit": true,
+  "simple_rule_hit": true
  },
  {
   "made": "2026-12-26T08:31:27Z",
@@ -4545,7 +4555,12 @@
   "dir": "↔",
   "confidence": null,
   "price_then": 59.8,
-  "simple_rule": "↓"
+  "simple_rule": "↓",
+  "checked": "2026-12-26T21:31:15Z",
+  "price_after": 59.74,
+  "change_pct": -0.1,
+  "hit": true,
+  "simple_rule_hit": true
  },
  {
   "made": "2026-12-26T08:31:27Z",
@@ -4553,6 +4568,11 @@
   "dir": "↔",
   "confidence": null,
   "price_then": 0.8041,
-  "simple_rule": "↓"
+  "simple_rule": "↓",
+  "checked": "2026-12-26T21:31:15Z",
+  "price_after": 0.8002,
+  "change_pct": -0.49,
+  "hit": true,
+  "simple_rule_hit": true
  }
 ]
