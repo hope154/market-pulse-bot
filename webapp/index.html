@@ -516,18 +516,25 @@ function tagOf(why) {
   return '';
 }
 // ---- графік у стилі TradingView: Lightweight Charts + шар зон і теплової карти під свічками
-let TV = null, SHOW_HEAT = true, SHOW_ZONES = true, LIVE_BOOK = null, BOOK_T = 0;
+let TV = null, SHOW_HEAT = true, SHOW_ZONES = true, LIVE_BOOK = null, BOOK_T = 0, PANEL = '', PTV = null;
+const IND = { vwap: true, npoc: false, fvg: false, struct: false };
 const TZ = -new Date().getTimezoneOffset() * 60;
 function levelChart(x) {
   const T = L().tr, crypto = !!LIVE_SYM[x.code];
   return `<div class="tvbar"><button id="tvz" class="${SHOW_ZONES ? 'on' : ''}">${esc(T.zonesBtn)}</button>`
     + (crypto ? `<button id="tvh" class="${SHOW_HEAT ? 'on' : ''}">${esc(T.heat)}</button>` : '')
+    + (x.ind ? ['vwap:VWAP', 'npoc:nPOC', 'fvg:FVG', 'struct:' + (LANG === 'en' ? 'Structure' : 'Структура')].map(z => { const [k, t] = z.split(':');
+        return `<button class="tvi ${IND[k] ? 'on' : ''}" data-k="${k}">${t}</button>`; }).join('') : '')
     + `<span class="hm">${crypto && SHOW_HEAT ? '<span class="grad"></span>' + esc(T.heatNote) : esc(T.h4)}</span></div>`
     + `<div class="tv" id="tvbox"><canvas class="ov" id="tvov"></canvas><div class="lw" id="tvlw"></div></div>`
+    + (x.ind ? `<div class="tvbar">${LANG === 'en' ? 'Panel:' : 'Панель:'} ` + [['', LANG === 'en' ? 'off' : 'немає'], ['rsi', 'RSI'], ...(x.ind.cvd_series ? [['cvd', LANG === 'en' ? 'CVD (delta)' : 'CVD (дельта)']] : []), ...(x.ind.oi_series ? [['oi', LANG === 'en' ? 'Open interest' : 'Відкритий інтерес']] : [])]
+        .map(([k, t]) => `<button class="tvp ${PANEL === k ? 'on' : ''}" data-k="${k}">${t}</button>`).join('') + `</div>`
+      + `<div class="tv" id="tvpanel" style="height:120px;display:${PANEL ? 'block' : 'none'}"><div class="lw" id="tvplw"></div></div>` : '')
     + `<div class="note" style="margin:0 0 10px">${esc(T.h4)} · <span style="background:rgba(41,98,255,.35);padding:0 6px">&nbsp;</span> ${esc(T.legZ)} · `
     + `<b style="color:#ef5350">- -</b> ${esc(T.legU)} · <b style="color:#26a69a">- -</b> ${esc(T.legD)}</div>`;
 }
-function tvDestroy() { if (TV) { try { clearInterval(TV.iv); TV.ro && TV.ro.disconnect(); TV.chart.remove(); } catch (e) {} } TV = null; }
+function tvDestroy() { if (TV) { try { clearInterval(TV.iv); TV.ro && TV.ro.disconnect(); TV.chart.remove(); } catch (e) {} } TV = null;
+  if (PTV) { try { PTV.remove(); } catch (e) {} } PTV = null; }
 function tvMount(x) {
   tvDestroy();
   const box = document.getElementById('tvbox'), el = document.getElementById('tvlw');
@@ -547,8 +554,8 @@ function tvMount(x) {
   const ser = chart.addCandlestickSeries({ upColor: '#26a69a', downColor: '#ef5350', borderVisible: false,
     wickUpColor: '#26a69a', wickDownColor: '#ef5350', priceFormat: { type: 'price', precision: prec, minMove: Math.pow(10, -prec) } });
   ser.setData(x.candles.map(c => ({ time: c[0] + TZ, open: c[1], high: c[2], low: c[3], close: c[4] })));
-  TV = { chart, ser, x, lines: [] };
-  tvZones();
+  TV = { chart, ser, x, lines: [], ind: [] };
+  tvZones(); tvInd();
   const n = x.candles.length;
   chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 130), to: n + 14 });
   const redraw = () => requestAnimationFrame(tvOverlay);
@@ -560,7 +567,45 @@ function tvMount(x) {
   const hb = document.getElementById('tvh');
   if (hb) hb.onclick = () => { SHOW_HEAT = !SHOW_HEAT; render(); };
   if (LIVE_SYM[x.code] && SHOW_HEAT) bookLive(x.code);
+  document.querySelectorAll('.tvi').forEach(b => b.onclick = () => { IND[b.dataset.k] = !IND[b.dataset.k]; b.classList.toggle('on', IND[b.dataset.k]); tvInd(); tvOverlay(); });
+  document.querySelectorAll('.tvp').forEach(b => b.onclick = () => { PANEL = b.dataset.k;
+    document.querySelectorAll('.tvp').forEach(z => z.classList.toggle('on', z.dataset.k === PANEL));
+    document.getElementById('tvpanel').style.display = PANEL ? 'block' : 'none'; tvPanel(); });
+  tvPanel();
   redraw();
+}
+function tvInd() {
+  if (!TV) return;
+  const { chart, ser, x } = TV, I = x.ind; if (!I) return;
+  TV.ind.forEach(o => { try { o.s ? chart.removeSeries(o.s) : ser.removePriceLine(o.l); } catch (e) {} }); TV.ind = [];
+  const LS = LightweightCharts.LineStyle;
+  if (IND.vwap && I.avwap_series) {
+    [['w', '#ff9800', LANG === 'en' ? 'VWAP week' : 'VWAP тижня'], ['m', '#4dd0e1', LANG === 'en' ? 'VWAP month' : 'VWAP місяця']].forEach(([k, col, t]) => {
+      const s2 = chart.addLineSeries({ color: col, lineWidth: 1, priceLineVisible: false, lastValueVisible: true, title: t, crosshairMarkerVisible: false });
+      s2.setData(I.avwap_series[k].map(([tt, v]) => ({ time: tt + TZ, value: v }))); TV.ind.push({ s: s2 }); });
+  }
+  if (IND.npoc) (I.npoc || []).forEach(p => TV.ind.push({ l: ser.createPriceLine({ price: p, color: '#d1d4dc', lineWidth: 1, lineStyle: LS.LargeDashed, axisLabelVisible: true, title: 'nPOC' }) }));
+  // позначки зламів структури на найближчих свічках
+  const C = x.candles, near = t => { let b = C[0][0]; for (const c of C) { if (c[0] <= t) b = c[0]; else break; } return b + TZ; };
+  ser.setMarkers(IND.struct ? (I.structure || []).filter(e => e.t >= C[0][0]).map(e => ({ time: near(e.t), position: e.d > 0 ? 'belowBar' : 'aboveBar',
+    color: e.d > 0 ? '#26a69a' : '#ef5350', shape: e.d > 0 ? 'arrowUp' : 'arrowDown', text: e.k === 'bos' ? 'BOS' : 'CHoCH' })).sort((a, b) => a.time - b.time) : []);
+}
+function tvPanel() {
+  if (PTV) { try { PTV.remove(); } catch (e) {} PTV = null; }
+  if (!TV || !PANEL) return;
+  const el = document.getElementById('tvplw'), I = TV.x.ind; if (!el || !I) return;
+  const LC = window.LightweightCharts;
+  PTV = LC.createChart(el, { autoSize: true, layout: { background: { type: 'solid', color: 'transparent' }, textColor: '#b2b5be', fontSize: 10 },
+    grid: { vertLines: { color: 'rgba(42,46,57,.5)' }, horzLines: { color: 'rgba(42,46,57,.5)' } },
+    rightPriceScale: { borderColor: '#2a2e39', minimumWidth: TV.chart.priceScale('right').width() }, timeScale: { visible: false, rightOffset: 14 }, crosshair: { mode: 0 } });
+  const data = PANEL === 'rsi' ? I.rsi_series : PANEL === 'cvd' ? I.cvd_series : I.oi_series;
+  const col = PANEL === 'rsi' ? '#b388ff' : PANEL === 'cvd' ? '#26a69a' : '#f7c948';
+  const s = PTV.addLineSeries({ color: col, lineWidth: 1.5, priceLineVisible: false,
+    title: PANEL === 'rsi' ? 'RSI 14' : PANEL === 'cvd' ? (LANG === 'en' ? 'CVD, $M' : 'CVD, млн $') : (LANG === 'en' ? 'OI, $M' : 'OI, млн $') });
+  s.setData((data || []).map(([t, v]) => ({ time: t + TZ, value: v })));
+  if (PANEL === 'rsi') { [70, 30].forEach(v => s.createPriceLine({ price: v, color: '#555', lineWidth: 1, lineStyle: 2, axisLabelVisible: false })); }
+  const sync = () => { try { const r = TV.chart.timeScale().getVisibleRange(); if (r) PTV.timeScale().setVisibleRange(r); } catch (e) {} };
+  TV.chart.timeScale().subscribeVisibleTimeRangeChange(sync); sync();
 }
 function tvZones() {
   if (!TV) return;
@@ -632,6 +677,15 @@ function tvOverlay() {
         g.fillStyle = p >= price ? 'rgba(239,83,80,.75)' : 'rgba(38,166,154,.75)';
         g.fillRect(pw - L_, y0, L_, Math.max(1, y1 - y0 - 0.5));
       });
+    }
+  }
+  // імбаланси (FVG): прямокутники від свічки, де утворились, до правого краю
+  if (IND.fvg && x.ind && x.ind.fvg) {
+    for (const z of x.ind.fvg) {
+      let x0 = ts.timeToCoordinate(z.t + TZ); if (x0 == null) x0 = 0;
+      const y0 = ser.priceToCoordinate(z.hi), y1 = ser.priceToCoordinate(z.lo); if (y0 == null || y1 == null) continue;
+      g.fillStyle = z.d > 0 ? 'rgba(38,166,154,.22)' : 'rgba(239,83,80,.22)'; g.fillRect(x0, y0, pw - x0, Math.max(1, y1 - y0));
+      g.fillStyle = z.d > 0 ? '#26a69a' : '#ef5350'; g.font = '10px sans-serif'; g.fillText('FVG', Math.max(2, x0 + 2), y0 + 10);
     }
   }
   // зони накопичення — напівпрозорі смуги
@@ -732,6 +786,12 @@ function trade() {
       + (ai.news ? `<div class="scn">📰 ${esc(ai.news)}</div>` : '')
       + (x.ai_acc && x.ai_acc.n >= 3 ? `<div class="note">${LANG === 'en' ? `Scenario check after 3 days: the AI picked the first target correctly ${x.ai_acc.ok} of ${x.ai_acc.n} times` : `Перевірка через 3 дні: ШІ вгадав, яку ціль ціна зачепить першою, ${x.ai_acc.ok} з ${x.ai_acc.n} разів`}</div>` : `<div class="note">${LANG === 'en' ? 'Each scenario is checked after 3 days; the AI sees its misses' : 'Кожен сценарій перевіряється через 3 дні, і ШІ бачить свої помилки'}</div>`)
       + `</div>` : '')
+    + (x.ind && x.ind.rows && x.ind.rows.length ? `<div class="box"><div style="font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">${LANG === 'en' ? 'Indicators (tested on history)' : 'Індикатори (перевірені на історії)'}</div>`
+      + x.ind.rows.filter(r => r.ok).map(r => `<div class="scn"><b>${esc(r.name)}</b>: ${esc(r.text)}<br><span class="note">📊 ${esc(r.hist)}</span></div>`).join('')
+      + x.ind.rows.filter(r => !r.ok && r.note).map(r => `<div class="scn"><b>${esc(r.name)}</b>: ${esc(r.text)}<br><span class="note">${esc(r.note)}</span></div>`).join('')
+      + (x.ind.rows.some(r => !r.ok && !r.note) ? `<details class="note" style="margin-top:6px"><summary>${LANG === 'en' ? 'Did not pass the history test — low weight' : 'Не пройшли перевірку на історії — не варто на них покладатись'}</summary>`
+        + x.ind.rows.filter(r => !r.ok && !r.note).map(r => `<div>• ${esc(r.name)}: ${esc(r.text)}</div>`).join('') + `</details>` : '')
+      + `<div class="note">${LANG === 'en' ? 'Each indicator is compared to a control group on years of hourly data, separately on old and new history.' : 'Кожен індикатор порівняно з контрольною групою на роках годинних даних, окремо на старій і новій історії. Показано лише те, що стабільно краще (або гірше) за контроль.'}</div></div>` : '')
     + (x.index && x.index.lines && x.index.lines.length ? `<div class="box"><div style="font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">${LANG === 'en' ? 'What drives the index' : 'Що рухає індекс'}</div>`
       + x.index.lines.map(l => `<div class="scn">• ${esc(l)}</div>`).join('')
       + `<div class="note">${LANG === 'en' ? 'Options gamma (CBOE/Nasdaq), futures sessions, dark pools DIX/GEX (SqueezeMetrics, since 2011), VIX curve, Fed liquidity, CFTC fund positions' : 'Гамма з опціонів (CBOE/Nasdaq), сесії ф’ючерса, дарк-пули DIX/GEX (SqueezeMetrics, з 2011), криві VIX, ліквідність ФРС, позиції фондів CFTC. Статистика перевірена окремо на старих і нових даних.'}</div></div>` : '')

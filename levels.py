@@ -524,6 +524,17 @@ def report(text_sym: str) -> tuple[bytes, str] | None:
         lines.append(f"🧠 <b>Пам'ять: схожі ситуації</b>\nУ {an['n']} найсхожіших моментах з історії {html.escape(label(sym))} "
                      f"ціна спершу дійшла до ліквідності вгорі в {an['up_first']:.0%} випадків, унизу — в {an['dn_first']:.0%}. "
                      f"Через добу була вищою в {an['up24']:.0%}; типовий хід за 3 дні: до {an['max_up']:+.1f}% вгору і {an['max_dn']:+.1f}% вниз.")
+    try:
+        import indicators
+        if ctx.get("_h1") is not None:
+            code = SYM2CODE.get(sym, "")
+            rows = indicators.explain(code, indicators.live(code, ctx["_h1"], sym.endswith("-USD")), None, [])
+            ok = [x for x in rows if x["ok"]]
+            if ok:
+                lines.append("📈 <b>Індикатори, що пройшли перевірку на історії</b>\n" + "\n".join(
+                    f"• {html.escape(x['name'])}: {html.escape(x['text'], quote=False)} — {html.escape(x['hist'], quote=False)}" for x in ok[:4]))
+    except Exception as e:  # noqa: BLE001
+        log(f"[levels] індикатори в боті: {str(e)[:100]}")
     evm = event_memory(sym)
     fnd = asset_findings(sym)
     if fnd:
@@ -548,7 +559,7 @@ def report(text_sym: str) -> tuple[bytes, str] | None:
     lines.append("<i>Ліквідність — місця, де накопичились стоп-ордери (за невзятими максимумами й мінімумами) і великі "
                  "заявки. Ціна часто тягнеться до них, але не зобов'язана. Не фінпорада.</i>")
     # ліміт Telegram — 4096 символів: спершу прибираємо найменш важливі блоки
-    for drop in ("📚", "📏", "🧱"):
+    for drop in ("📚", "📏", "🧱", "📊"):
         if len("\n\n".join(lines)) <= 4000:
             break
         lines = [x for x in lines if not x.startswith(drop)]
@@ -805,11 +816,31 @@ def site_payload(q: str, state: dict) -> dict | None:
             ix = {"lines": ix["lines"], "chart": indexdata.chart_lines(ix), "gamma": ix.get("gamma"), "session": ix.get("session")}
         except Exception as e:  # noqa: BLE001
             log(f"[levels] індекс {q}: {str(e)[:120]}")
+    ind = None
+    try:
+        import indicators
+        h1m = (ctx or {}).get("_h1")
+        if h1m is not None and len(h1m["c"]) > 300:
+            crypto = sym.endswith("-USD")
+            lv_ = indicators.live(q, h1m, crypto)
+            ck = state.setdefault("ind_cache", {})
+            hc = ck.get(q) or {}
+            if time.time() - hc.get("t", 0) > 6 * 3600:
+                hc = {"t": time.time(), "corr": indicators.corr_live(q)}
+                ck[q] = hc
+            der = indicators.okx_derivs(q) if crypto else None
+            ind = {"rows": indicators.explain(q, lv_, der, hc.get("corr") or []),
+                   **{k: lv_.get(k) for k in ("avwap_series", "npoc", "fvg", "structure", "squeeze", "rsi_series", "cvd_series")},
+                   "oi_series": (der or {}).get("oi_series")}
+    except Exception as e:  # noqa: BLE001
+        log(f"[levels] індикатори {q}: {str(e)[:150]}")
     cache = state.setdefault("lv_ai", {})
     hit = cache.get(sym) or {}
     if time.time() - hit.get("ts", 0) > AI_EVERY or not hit.get("ai"):
         models = (ai.SMART, ai.FAST) if q in SITE_SMART else (ai.FAST,)
-        sc = scenarios_ai(r, up, dn, models, ai_track(state, sym), (ix or {}).get("lines"))
+        ind_lines = [f"{x['name']}: {x['text']}" + (f" — history: {x['hist']}" if x.get("hist") else " (not confirmed on history — low weight)")
+                     for x in (ind or {}).get("rows", [])]
+        sc = scenarios_ai(r, up, dn, models, ai_track(state, sym), ((ix or {}).get("lines") or []) + ind_lines)
         if sc:
             hit = {"ts": time.time(), "ai": sc}
             cache[sym] = hit
@@ -828,7 +859,7 @@ def site_payload(q: str, state: dict) -> dict | None:
         "findings": asset_findings(sym)[:6],
         "candles": [[int(h1["t"][-n:][i]), _r(h1["o"][-n:][i]), _r(h1["h"][-n:][i]), _r(h1["l"][-n:][i]),
                      _r(h1["c"][-n:][i])] for i in range(n)],
-        "tf": "1h", "book": book, "pwalls": pwalls, "index": ix,
+        "tf": "1h", "book": book, "pwalls": pwalls, "index": ix, "ind": ind,
         "ai": hit.get("ai") or {}, "ai_ts": int(hit.get("ts", 0)), "ts": int(time.time()),
         "ai_acc": ai_stats(state).get(sym),
     }
