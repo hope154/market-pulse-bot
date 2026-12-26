@@ -4425,7 +4425,12 @@
   "dir": "↑",
   "confidence": "low",
   "price_then": 49568.31,
-  "simple_rule": "↔"
+  "simple_rule": "↔",
+  "checked": "2026-12-26T01:31:31Z",
+  "price_after": 50009.08,
+  "change_pct": 0.89,
+  "hit": true,
+  "simple_rule_hit": true
  },
  {
   "made": "2026-12-25T13:16:17Z",
@@ -4433,7 +4438,12 @@
   "dir": "↔",
   "confidence": null,
   "price_then": 1585.8,
-  "simple_rule": "↑"
+  "simple_rule": "↑",
+  "checked": "2026-12-26T01:31:31Z",
+  "price_after": 1590.98,
+  "change_pct": 0.33,
+  "hit": true,
+  "simple_rule_hit": true
  },
  {
   "made": "2026-12-25T13:16:17Z",
@@ -4441,7 +4451,12 @@
   "dir": "↔",
   "confidence": null,
   "price_then": 61.51,
-  "simple_rule": "↔"
+  "simple_rule": "↔",
+  "checked": "2026-12-26T01:31:31Z",
+  "price_after": 61.48,
+  "change_pct": -0.05,
+  "hit": true,
+  "simple_rule_hit": true
  },
  {
   "made": "2026-12-25T13:16:17Z",
@@ -4449,7 +4464,12 @@
   "dir": "↔",
   "confidence": null,
   "price_then": 0.8174,
-  "simple_rule": "↔"
+  "simple_rule": "↔",
+  "checked": "2026-12-26T01:31:31Z",
+  "price_after": 0.8194,
+  "change_pct": 0.24,
+  "hit": true,
+  "simple_rule_hit": true
  },
  {
   "made": "2026-12-25T13:16:17Z",
@@ -4457,7 +4477,12 @@
   "dir": "↔",
   "confidence": null,
   "price_then": 7494.25,
-  "simple_rule": "↔"
+  "simple_rule": "↔",
+  "checked": "2026-12-26T01:31:31Z",
+  "price_after": 7494.25,
+  "change_pct": 0.0,
+  "hit": true,
+  "simple_rule_hit": true
  },
  {
   "made": "2026-12-25T13:16:17Z",
@@ -4465,7 +4490,12 @@
   "dir": "↔",
   "confidence": null,
   "price_then": 28272.5,
-  "simple_rule": "↔"
+  "simple_rule": "↔",
+  "checked": "2026-12-26T01:31:31Z",
+  "price_after": 28272.5,
+  "change_pct": 0.0,
+  "hit": true,
+  "simple_rule_hit": true
  },
  {
   "made": "2026-12-25T13:16:17Z",
@@ -4473,7 +4503,12 @@
   "dir": "↔",
   "confidence": null,
   "price_then": 3646.7,
-  "simple_rule": "↔"
+  "simple_rule": "↔",
+  "checked": "2026-12-26T01:31:31Z",
+  "price_after": 3646.7,
+  "change_pct": 0.0,
+  "hit": true,
+  "simple_rule_hit": true
  },
  {
   "made": "2026-12-25T13:16:17Z",
@@ -4481,6 +4516,11 @@
   "dir": "↔",
   "confidence": null,
   "price_then": 80.93,
-  "simple_rule": "↔"
+  "simple_rule": "↔",
+  "checked": "2026-12-26T01:31:31Z",
+  "price_after": 80.93,
+  "change_pct": 0.0,
+  "hit": true,
+  "simple_rule_hit": true
  }
 ]
