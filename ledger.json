@@ -4522,5 +4522,37 @@
   "change_pct": 0.0,
   "hit": true,
   "simple_rule_hit": true
+ },
+ {
+  "made": "2026-12-26T08:31:27Z",
+  "asset": "BTC",
+  "dir": "↔",
+  "confidence": null,
+  "price_then": 49100.07,
+  "simple_rule": "↓"
+ },
+ {
+  "made": "2026-12-26T08:31:27Z",
+  "asset": "ETH",
+  "dir": "↔",
+  "confidence": null,
+  "price_then": 1565.46,
+  "simple_rule": "↔"
+ },
+ {
+  "made": "2026-12-26T08:31:27Z",
+  "asset": "SOL",
+  "dir": "↔",
+  "confidence": null,
+  "price_then": 59.8,
+  "simple_rule": "↓"
+ },
+ {
+  "made": "2026-12-26T08:31:27Z",
+  "asset": "XRP",
+  "dir": "↔",
+  "confidence": null,
+  "price_then": 0.8041,
+  "simple_rule": "↓"
  }
 ]
