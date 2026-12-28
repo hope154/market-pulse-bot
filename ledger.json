@@ -4690,5 +4690,69 @@
   "confidence": null,
   "price_then": 80.41,
   "simple_rule": "↓"
+ },
+ {
+  "made": "2026-12-28T07:32:01Z",
+  "asset": "BTC",
+  "dir": "↔",
+  "confidence": "low",
+  "price_then": 48041.24,
+  "simple_rule": "↓"
+ },
+ {
+  "made": "2026-12-28T07:32:01Z",
+  "asset": "ETH",
+  "dir": "↔",
+  "confidence": null,
+  "price_then": 1536.27,
+  "simple_rule": "↓"
+ },
+ {
+  "made": "2026-12-28T07:32:01Z",
+  "asset": "SOL",
+  "dir": "↔",
+  "confidence": null,
+  "price_then": 58.33,
+  "simple_rule": "↓"
+ },
+ {
+  "made": "2026-12-28T07:32:01Z",
+  "asset": "XRP",
+  "dir": "↔",
+  "confidence": null,
+  "price_then": 0.7687,
+  "simple_rule": "↓"
+ },
+ {
+  "made": "2026-12-28T07:32:01Z",
+  "asset": "S&P 500",
+  "dir": "↔",
+  "confidence": null,
+  "price_then": 7453.25,
+  "simple_rule": "↓"
+ },
+ {
+  "made": "2026-12-28T07:32:01Z",
+  "asset": "Nasdaq-100",
+  "dir": "↓",
+  "confidence": null,
+  "price_then": 27951.75,
+  "simple_rule": "↓"
+ },
+ {
+  "made": "2026-12-28T07:32:01Z",
+  "asset": "Золото",
+  "dir": "↓",
+  "confidence": null,
+  "price_then": 3613.8,
+  "simple_rule": "↓"
+ },
+ {
+  "made": "2026-12-28T07:32:01Z",
+  "asset": "Нафта",
+  "dir": "↔",
+  "confidence": null,
+  "price_then": 81.05,
+  "simple_rule": "↔"
  }
 ]
