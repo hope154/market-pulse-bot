@@ -15,7 +15,7 @@ import requests
 
 APP_URL = "https://hope154.github.io/market-pulse-bot/?v=3"
 BERLIN = ZoneInfo("Europe/Berlin")
-PROFILE_V = 12
+PROFILE_V = 13
 
 EMOJI = re.compile(
     "[\U0001F000-\U0001FAFF\U0001F1E6-\U0001F1FF☀-➿⬀-⯿⌀-⏿"
@@ -182,6 +182,7 @@ def update_panel_photo(chat_ids: list[str], text: str, markup: dict, rows) -> No
     cap = caption_from(text)
     kb = panel_markup(markup)
     for cid in chat_ids:
+      try:
         pinned = tg("getChat", chat_id=cid).get("pinned_message") or {}
         ours = is_panel(pinned)
         if ours and pinned.get("photo"):
@@ -205,6 +206,8 @@ def update_panel_photo(chat_ids: list[str], text: str, markup: dict, rows) -> No
                 except Exception as e:  # noqa: BLE001
                     log(f"[panel] {m}: {e}")
         print("Панель-картку створено і закріплено")
+      except Exception as e:  # noqa: BLE001
+        log(f"[panel] {cid}: {str(e)[:100]}")
 
 
 # ---------------------------------------------------------------- профіль бота
@@ -213,6 +216,7 @@ COMMANDS = [
     ("prices", "Картка з твоїм списком"),
     ("why", "Чому рухається: /why NVDA"),
     ("levels", "Рівні й ліквідність: /levels BTC"),
+    ("panel", "Закріплена панель цін з оновленням щогодини"),
     ("events", "Події тижня і реакція твоїх активів"),
     ("risk", "Перевірка ризику портфеля"),
     ("derivs", "Крипта: плече і фандинг"),
@@ -228,6 +232,7 @@ COMMANDS_EN = [
     ("prices", "Card with your list"),
     ("why", "Why it's moving: /why NVDA"),
     ("levels", "Levels & liquidity: /levels BTC"),
+    ("panel", "Pinned price panel, refreshed hourly"),
     ("events", "This week's events and your assets' reaction"),
     ("risk", "Portfolio risk check"),
     ("derivs", "Crypto: leverage & funding"),

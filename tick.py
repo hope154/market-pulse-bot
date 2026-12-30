@@ -41,6 +41,7 @@ def heartbeat(chat_ids: list[str], berlin: datetime, text: str, markup: dict):
     state = extras.load_state()
     hb = state.setdefault("heartbeat", {})
     for cid in chat_ids:
+      try:
         pinned = bot.tg("getChat", chat_id=cid).get("pinned_message") or {}
         params = {"chat_id": cid, "text": msg, "disable_web_page_preview": True}
         if pinned.get("message_id"):
@@ -53,6 +54,8 @@ def heartbeat(chat_ids: list[str], berlin: datetime, text: str, markup: dict):
             except Exception as e:  # noqa: BLE001
                 print(f"[heartbeat] не вдалося видалити старе: {e}", file=sys.stderr)
         hb[cid] = sent["message_id"]
+      except Exception as e:  # noqa: BLE001 — один недоступний акаунт не зупиняє інших
+        print(f"[heartbeat] {cid}: {str(e)[:100]}", file=sys.stderr)
     extras.save_state(state)
     print("Heartbeat надіслано")
 
@@ -264,6 +267,12 @@ def main():
         cached = (text, markup)
         bot.build_panel = lambda _now: cached  # щоб не тягнути ціни вдруге
         chat_ids = bot.resolve_chat_ids()
+        try:  # інші акаунти, які ввімкнули панель (/panel або кнопка «Оновити зараз»)
+            import userdata
+            users = userdata.Store().load().data
+            chat_ids += [c for c, u in users.items() if u.get("panel") and not u.get("off") and c not in chat_ids]
+        except Exception as e:  # noqa: BLE001
+            print(f"[panel] список акаунтів: {e}", file=sys.stderr)
         if not reported:
             bot.update_panel(chat_ids)
         heartbeat(chat_ids, berlin, text, markup)

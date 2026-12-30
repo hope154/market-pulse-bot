@@ -581,6 +581,22 @@ def do_moves(cid, args):
     toggle(cid, args, "moves", "moves_on", "moves_off")
 
 
+def do_panel(cid, args):
+    """Закріплена панель цін з оновленням щогодини — для будь-якого акаунта (у власника вона є завжди)."""
+    u = store.user(cid)
+    off = bool(args) and args[0].lower() in ("off", "викл", "0", "ні", "no")
+    u["panel"] = not off
+    store.touch()
+    if off:
+        send(cid, "Щогодинне оновлення панелі вимкнено. Увімкнути знову: /panel" if lang_of(cid) != "en"
+             else "Hourly panel updates are off. Turn on again: /panel")
+        return
+    _cache.clear()
+    bot.update_panel([str(cid)])
+    send(cid, "Готово: закріпив панель цін — вона оновлюватиметься щогодини, а нижче з'являтиметься коротке «Оновлено … — бот працює». Вимкнути: /panel off"
+         if lang_of(cid) != "en" else "Done: the price panel is pinned and refreshes every hour. Turn off: /panel off")
+
+
 def do_digest(cid, args):
     toggle(cid, args, "digest", "dg_on", "dg_off")
 
@@ -2053,7 +2069,7 @@ COMMANDS = {
     "why": do_why, "events": do_events, "risk": do_risk, "regime": do_regime, "digest": do_digest, "moves": do_moves,
     "admin": lambda cid, args: do_admin(cid, args), "weekly": lambda cid, args: do_weekly(cid, args), "test": lambda cid, args: do_test(cid, args), "testnews": lambda cid, args: do_testnews(cid, args),
     "news": lambda cid, args: toggle(cid, args, "news", "news_on", "news_off"),
-    "derivs": do_derivs, "levels": do_levels, "lv": do_levels, "zones": do_levels, "menu": do_menu, "settings": do_settings, "feedback": do_feedback, "fb": lambda cid, args: do_feedback(cid),
+    "panel": do_panel, "derivs": do_derivs, "levels": do_levels, "lv": do_levels, "zones": do_levels, "menu": do_menu, "settings": do_settings, "feedback": do_feedback, "fb": lambda cid, args: do_feedback(cid),
     "post": do_post, "cancel": lambda cid, args: (store.user(cid).pop("postw", None), send(cid, "Скасовано.")),
     "links": lambda cid, args: send(cid, links_text()) if str(cid) == owner_id() else do_help(cid),
     "id": lambda cid, args: send(cid, f"Chat id: {cid}" + ("\nЦе акаунт власника бота." if str(cid) == owner_id() else "")),
@@ -2118,6 +2134,8 @@ def on_callback(cq):
     if cid is None:
         return
     if data == "refresh":  # кнопка на закріпленій загальній панелі
+        store.user(cid).setdefault("panel", True)  # хто має панель — отримує й щогодинне оновлення
+        store.touch()
         _cache.clear()
         bot.update_panel([str(cid)])
     elif data in ("card:refresh",) or data.startswith("cat:"):
