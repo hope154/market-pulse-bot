@@ -1809,11 +1809,50 @@
     }
    ],
    "checked": 1798060310
+  },
+  {
+   "id": "ebe3564b75",
+   "ts": 1798603299,
+   "source": "Cointelegraph",
+   "title": "Coinbase confirms $87.5M loss from Christmas Day exploit",
+   "link": "https://cointelegraph.com/news/coinbase-confirms-875m-loss-from-christmas-day-exploit?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+   "headline_uk": "Coinbase підтвердила збиток у $87,5 млн через експлойт на Різдво, пов'язаний із фальшивими депозитами в мережі Solana.",
+   "headline_en": "Coinbase confirmed an $87.5M loss from a Christmas Day exploit involving fraudulent deposits tied to Solana processing.",
+   "meaning_uk": "Це удар по репутації Coinbase і помірний негатив для настроїв щодо Solana, але сума невелика для великої біржі, а сам інцидент уже в минулому. На ширший крипторинок вплив, імовірно, обмежений, хоча настрої й так перебувають у зоні крайнього страху.",
+   "meaning_en": "This hurts Coinbase's reputation and is mildly negative for Solana sentiment, but the sum is small for a large exchange and the incident itself is already past. The effect on the wider crypto market is likely limited, although sentiment is already in extreme fear.",
+   "horizon_h": 4,
+   "preds": [
+    {
+     "sym": "SOL-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 58.99,
+     "move": 1.1,
+     "why_uk": "Згадка Solana може трохи тиснути на ціну, але з новини не випливає, що зламано саму мережу.",
+     "why_en": "The Solana mention may weigh slightly, but the news does not indicate that the network itself was broken."
+    },
+    {
+     "sym": "BTC-USD",
+     "dir": "↔",
+     "conf": "mid",
+     "p0": 47849.84,
+     "move": 0.8,
+     "why_uk": "Проблема окремої біржі, а не біткоїна; прямий вплив на ціну малий.",
+     "why_en": "An issue at one exchange, not with Bitcoin; little direct price impact."
+    },
+    {
+     "sym": "ETH-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 1537.27,
+     "move": 0.9,
+     "why_uk": "Ethereum прямо не зачеплений, можливий лише слабкий вплив через загальні настрої.",
+     "why_en": "Ethereum is not directly affected; only a weak spillover through general sentiment is possible."
+    }
+   ]
   }
  ],
  "seen": [
-  "ae8dd22488b9c7ca",
-  "39ca6021b7609506",
   "abd33c545cdc73ad",
   "7128e6111b3a270e",
   "308677fffff01467",
@@ -2611,6 +2650,8 @@
   "9321bc3e29eef1f5",
   "f349f898a6628b96",
   "33976e4a5bbd541e",
-  "0a3390bd85aae84d"
+  "0a3390bd85aae84d",
+  "072380c6df473460",
+  "ebe3564b7566dde7"
  ]
 }
