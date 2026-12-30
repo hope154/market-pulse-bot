@@ -1,0 +1,26 @@
+name: Diag
+on: workflow_dispatch
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Telegram bot status
+        env:
+          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          t = os.environ["TOKEN"]
+          def call(m, **p):
+              req = urllib.request.Request(f"https://api.telegram.org/bot{t}/{m}", data=json.dumps(p).encode(), headers={"Content-Type": "application/json"})
+              return json.load(urllib.request.urlopen(req, timeout=30))
+          me = call("getMe")["result"]
+          print("bot:", me.get("username"), me.get("id"))
+          w = call("getWebhookInfo")["result"]
+          print("webhook url set:", bool(w.get("url")), "| host:", (w.get("url") or "").split("/")[2] if w.get("url") else "-", "| pending:", w.get("pending_update_count"), "| last_error:", w.get("last_error_message"), w.get("last_error_date"))
+          try:
+              u = call("getUpdates", timeout=0, limit=5)
+              print("getUpdates ok, waiting:", len(u.get("result", [])))
+          except Exception as e:
+              print("getUpdates error:", e)
+          PY
