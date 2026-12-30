@@ -1860,12 +1860,68 @@
     }
    ],
    "checked": 1798617991
+  },
+  {
+   "id": "089c9ad12f",
+   "ts": 1798657308,
+   "source": "Federal Reserve",
+   "title": "Minutes of the Federal Open Market Committee, December 8-9, 2026",
+   "link": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261230a.htm",
+   "headline_uk": "ФРС оприлюднила протокол засідання FOMC від 8–9 грудня 2026 року.",
+   "headline_en": "The Fed released the minutes of its December 8-9, 2026 FOMC meeting.",
+   "meaning_uk": "Сам заголовок не розкриває змісту протоколу, а ринок уже закладає підвищення ставки на 0,25% у січні з імовірністю близько 86–88%. Без несподіванок у тексті реакція, ймовірно, буде короткою й помірною; жорсткіший тон підтримав би долар і тиснув би на акції, золото та крипту.",
+   "meaning_en": "The headline does not reveal what the minutes say, and markets already price a 0.25% January hike at about 86–88%. Without surprises in the text, the reaction is likely to be brief and modest; a more hawkish tone would support the dollar and weigh on stocks, gold and crypto.",
+   "horizon_h": 4,
+   "preds": [
+    {
+     "sym": "DX-Y.NYB",
+     "dir": "↔",
+     "conf": "mid",
+     "p0": 106.958,
+     "move": 0.2,
+     "why_uk": "Підвищення ставки в січні вже майже повністю враховане в ціні, тому для сильного руху долара потрібна несподіванка.",
+     "why_en": "A January hike is already mostly priced in, so the dollar needs a surprise to move much."
+    },
+    {
+     "sym": "ES=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 7392.25,
+     "move": 0.6,
+     "why_uk": "Індекс уже знизився за день, а протокол рідко містить нові сигнали; можливі короткі коливання.",
+     "why_en": "The index is already down today and minutes rarely bring new signals; brief swings are possible."
+    },
+    {
+     "sym": "NQ=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 27792.5,
+     "move": 0.9,
+     "why_uk": "Технологічні акції чутливі до високих дохідностей, але чіткого напрямку заголовок не дає.",
+     "why_en": "Tech stocks are sensitive to high yields, but the headline gives no clear direction."
+    },
+    {
+     "sym": "GC=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 3528.6,
+     "move": 0.8,
+     "why_uk": "Високі ставки й міцний долар тиснуть на золото, але це вже значною мірою враховано в ціні.",
+     "why_en": "High rates and a firm dollar weigh on gold, but this is already largely priced in."
+    },
+    {
+     "sym": "BTC-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 48283.14,
+     "move": 0.9,
+     "why_uk": "Прямого впливу немає; крипта, ймовірно, реагуватиме на долар і акції на тлі крайнього страху.",
+     "why_en": "There is no direct impact; crypto will likely follow the dollar and stocks amid extreme fear."
+    }
+   ]
   }
  ],
  "seen": [
-  "65ef2a0cdc6e7082",
-  "1b05e94fefa8575a",
-  "d0b96a0246b26151",
   "69d489cc9504319e",
   "7e5442875912801a",
   "13c6f5e05270f562",
@@ -2662,6 +2718,9 @@
   "c292f8ddc19f32be",
   "b28e811aa6610691",
   "f4705858a86740f5",
-  "18b2d5acaef1d178"
+  "18b2d5acaef1d178",
+  "c7e2ff618b301233",
+  "dfd97181c2a528eb",
+  "089c9ad12f4124e6"
  ]
 }
