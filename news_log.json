@@ -1829,7 +1829,10 @@
      "p0": 58.99,
      "move": 1.1,
      "why_uk": "Згадка Solana може трохи тиснути на ціну, але з новини не випливає, що зламано саму мережу.",
-     "why_en": "The Solana mention may weigh slightly, but the news does not indicate that the network itself was broken."
+     "why_en": "The Solana mention may weigh slightly, but the news does not indicate that the network itself was broken.",
+     "p1": 59.99,
+     "chg": 1.7,
+     "hit": false
     },
     {
      "sym": "BTC-USD",
@@ -1838,7 +1841,10 @@
      "p0": 47849.84,
      "move": 0.8,
      "why_uk": "Проблема окремої біржі, а не біткоїна; прямий вплив на ціну малий.",
-     "why_en": "An issue at one exchange, not with Bitcoin; little direct price impact."
+     "why_en": "An issue at one exchange, not with Bitcoin; little direct price impact.",
+     "p1": 48554.65,
+     "chg": 1.47,
+     "hit": false
     },
     {
      "sym": "ETH-USD",
@@ -1847,14 +1853,16 @@
      "p0": 1537.27,
      "move": 0.9,
      "why_uk": "Ethereum прямо не зачеплений, можливий лише слабкий вплив через загальні настрої.",
-     "why_en": "Ethereum is not directly affected; only a weak spillover through general sentiment is possible."
+     "why_en": "Ethereum is not directly affected; only a weak spillover through general sentiment is possible.",
+     "p1": 1572.0,
+     "chg": 2.26,
+     "hit": false
     }
-   ]
+   ],
+   "checked": 1798617991
   }
  ],
  "seen": [
-  "2227d0b609de2193",
-  "575cb380b51c770e",
   "e5f7ec4afac76c9a",
   "2d0b39bd00684dbb",
   "4330b614a57ad253",
@@ -2652,6 +2660,8 @@
   "c99c6367e933c692",
   "41a664dd161bc825",
   "21b4a68d421883c4",
-  "76be1781aedda18f"
+  "76be1781aedda18f",
+  "602b6203f356fcf7",
+  "4b7216650a913444"
  ]
 }
