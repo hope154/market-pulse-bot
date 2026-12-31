@@ -1955,7 +1955,10 @@
      "p0": 7362.75,
      "move": 0.7,
      "why_uk": "Високі дохідності тиснуть на акції, але індекс уже втратив 1,24%, а VIX залишається помірним.",
-     "why_en": "High yields weigh on stocks, but the index is already down 1.24% and VIX remains moderate."
+     "why_en": "High yields weigh on stocks, but the index is already down 1.24% and VIX remains moderate.",
+     "p1": 7357.5,
+     "chg": -0.07,
+     "hit": true
     },
     {
      "sym": "NQ=F",
@@ -1964,7 +1967,10 @@
      "p0": 27709.25,
      "move": 1.0,
      "why_uk": "Технологічні акції чутливі до ставок, але падіння на 1,11% уже відображає значну частину негативу.",
-     "why_en": "Tech stocks are rate-sensitive, but the 1.11% drop already reflects much of the bad news."
+     "why_en": "Tech stocks are rate-sensitive, but the 1.11% drop already reflects much of the bad news.",
+     "p1": 27662.5,
+     "chg": -0.17,
+     "hit": true
     },
     {
      "sym": "CL=F",
@@ -1973,7 +1979,10 @@
      "p0": 79.85,
      "move": 1.5,
      "why_uk": "Повідомлення про Іран підтримує ціну, але нафта вже зросла, а подальший рух залежить від нових заголовків.",
-     "why_en": "The Iran report supports prices, but oil has already risen and the next move depends on fresh headlines."
+     "why_en": "The Iran report supports prices, but oil has already risen and the next move depends on fresh headlines.",
+     "p1": 80.69,
+     "chg": 1.05,
+     "hit": false
     },
     {
      "sym": "DX-Y.NYB",
@@ -1982,7 +1991,10 @@
      "p0": 107.128,
      "move": 0.19,
      "why_uk": "Високі дохідності підтримують долар, але підвищення ставки вже майже закладене в ціни, тож реакція слабка.",
-     "why_en": "High yields support the dollar, but a rate hike is already largely priced in, so the reaction is muted."
+     "why_en": "High yields support the dollar, but a rate hike is already largely priced in, so the reaction is muted.",
+     "p1": 107.046,
+     "chg": -0.08,
+     "hit": true
     },
     {
      "sym": "GC=F",
@@ -1991,7 +2003,10 @@
      "p0": 3572.0,
      "move": 0.8,
      "why_uk": "Високі дохідності шкодять золоту, а геополітичний ризик та інфляція його підтримують, тож сили врівноважуються.",
-     "why_en": "High yields hurt gold while geopolitical risk and inflation support it, so the forces roughly offset."
+     "why_en": "High yields hurt gold while geopolitical risk and inflation support it, so the forces roughly offset.",
+     "p1": 3567.0,
+     "chg": -0.14,
+     "hit": true
     },
     {
      "sym": "BTC-USD",
@@ -2000,9 +2015,13 @@
      "p0": 50992.53,
      "move": 1.0,
      "why_uk": "Зростання ставок є негативом, але біткоїн сьогодні дорожчає попри падіння акцій, а притоки в ETF його підтримують.",
-     "why_en": "Rising rates are a headwind, but bitcoin is up today despite falling stocks, and ETF inflows offer support."
+     "why_en": "Rising rates are a headwind, but bitcoin is up today despite falling stocks, and ETF inflows offer support.",
+     "p1": 50834.13,
+     "chg": -0.31,
+     "hit": true
     }
-   ]
+   ],
+   "checked": 1798722709
   },
   {
    "id": "37add51be9",
@@ -2065,15 +2084,6 @@
   }
  ],
  "seen": [
-  "18d6c1ee16751143",
-  "bdf7796b755c5e95",
-  "3727f5bc1223963e",
-  "0b45d5121b99fd85",
-  "dc2e36b4639c0e47",
-  "5df79d417c130705",
-  "f779fc44482343e1",
-  "b59a6df32a9107e6",
-  "02670cc843360f6c",
   "a48c72798f4668a2",
   "eb10fc2f35cdf818",
   "d5fc601664e46692",
@@ -2864,6 +2874,15 @@
   "1e230d70a8e3c274",
   "31c0f1101c4ea96d",
   "0216bed74f614949",
-  "37add51be9da0842"
+  "37add51be9da0842",
+  "3d37d44fa51bec90",
+  "13316c86210ca449",
+  "1382241593a3267f",
+  "f26b7dd8d5f59611",
+  "9cbd76638bd0d33a",
+  "a6e638ed1a34aad2",
+  "8a6d62c62210b5e7",
+  "1a1e36e689c90553",
+  "02bd831fe7aaa0fa"
  ]
 }
