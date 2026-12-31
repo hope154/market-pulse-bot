@@ -2003,10 +2003,68 @@
      "why_en": "Rising rates are a headwind, but bitcoin is up today despite falling stocks, and ETF inflows offer support."
     }
    ]
+  },
+  {
+   "id": "37add51be9",
+   "ts": 1798720264,
+   "source": "CNBC",
+   "title": "Iran warns it is ready for return to war as Trump said to mull resuming strikes",
+   "link": "https://www.cnbc.com/2026/12/31/trump-mulls-resuming-iran-strikes.html",
+   "headline_uk": "Іран заявив, що готовий до повернення до відкритої війни, поки Трамп, за повідомленнями, обмірковує відновлення ударів.",
+   "headline_en": "Iran says it is ready for a return to open warfare as Trump reportedly considers resuming strikes.",
+   "meaning_uk": "Зростає ризик перебоїв з постачанням нафти, що підтримує її ціну й тисне на апетит до ризику. Але це поки що лише риторика, а нафта вже подорожчала й акції впали, тож частина новини, ймовірно, вже в цінах.",
+   "meaning_en": "The risk of oil supply disruption rises, which supports crude and weighs on risk appetite. But this is still rhetoric, and with oil already up and stocks already down today, part of it is probably priced in.",
+   "horizon_h": 4,
+   "preds": [
+    {
+     "sym": "CL=F",
+     "dir": "↑",
+     "conf": "low",
+     "p0": 80.69,
+     "move": 1.3,
+     "why_uk": "Премія за ризик постачання з Близького Сходу зростає, але нафта вже додала понад 2% за день.",
+     "why_en": "Middle East supply risk premium is rising, but oil is already up over 2% today."
+    },
+    {
+     "sym": "ES=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 7357.5,
+     "move": 0.7,
+     "why_uk": "Новина негативна для акцій, але індекс уже впав на 1,3%, а нових дій поки немає.",
+     "why_en": "Negative for stocks, but the index is already down 1.3% and no new action has been taken."
+    },
+    {
+     "sym": "GC=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 3567.0,
+     "move": 0.9,
+     "why_uk": "Попит на захисні активи стримують висока дохідність облігацій і очікування підвищення ставки ФРС.",
+     "why_en": "Safe-haven demand is offset by high yields and expectations of a Fed hike."
+    },
+    {
+     "sym": "DX-Y.NYB",
+     "dir": "↔",
+     "conf": "mid",
+     "p0": 107.049,
+     "move": 0.2,
+     "why_uk": "Долар має помірну підтримку як захисний актив, але сильного поштовху новина не дає.",
+     "why_en": "The dollar has mild safe-haven support, but the headline is not a strong catalyst."
+    },
+    {
+     "sym": "BTC-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 50846.15,
+     "move": 1.1,
+     "why_uk": "Біткоїн сьогодні росте попри падіння акцій, тож реакція на заяви може бути обмеженою.",
+     "why_en": "Bitcoin is up today despite falling stocks, so the reaction to rhetoric may be limited."
+    }
+   ]
   }
  ],
  "seen": [
-  "10301b04b3c1eb3a",
   "18d6c1ee16751143",
   "bdf7796b755c5e95",
   "3727f5bc1223963e",
@@ -2805,6 +2863,7 @@
   "01957a2ab1a8dc59",
   "1e230d70a8e3c274",
   "31c0f1101c4ea96d",
-  "0216bed74f614949"
+  "0216bed74f614949",
+  "37add51be9da0842"
  ]
 }
