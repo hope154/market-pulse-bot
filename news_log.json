@@ -1935,12 +1935,77 @@
     }
    ],
    "checked": 1798671712
+  },
+  {
+   "id": "30f1f2d9d7",
+   "ts": 1798708011,
+   "source": "CNBC",
+   "title": "10-year Treasury yield jumps above 5.1% as oil rallies on Iran report",
+   "link": "https://www.cnbc.com/2026/12/31/treasury-yields-iran-war.html",
+   "headline_uk": "Дохідність 10-річних держоблігацій США піднялася вище 5,1% на тлі подорожчання нафти після повідомлення про Іран.",
+   "headline_en": "The 10-year US Treasury yield rose above 5.1% as oil rallied on a report about Iran.",
+   "meaning_uk": "Дорожча нафта посилює страх інфляції та очікування підвищення ставки, а це тисне на акції. Проте дохідність уже відійшла до 5,06%, а акції впали більш ніж на 1%, тож значну частину новини, ймовірно, вже враховано в цінах.",
+   "meaning_en": "Costlier oil adds to inflation fears and rate-hike expectations, which weighs on stocks. But the yield has already eased to 5.06% and stocks are down more than 1%, so much of the news is probably priced in.",
+   "horizon_h": 4,
+   "preds": [
+    {
+     "sym": "ES=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 7362.75,
+     "move": 0.7,
+     "why_uk": "Високі дохідності тиснуть на акції, але індекс уже втратив 1,24%, а VIX залишається помірним.",
+     "why_en": "High yields weigh on stocks, but the index is already down 1.24% and VIX remains moderate."
+    },
+    {
+     "sym": "NQ=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 27709.25,
+     "move": 1.0,
+     "why_uk": "Технологічні акції чутливі до ставок, але падіння на 1,11% уже відображає значну частину негативу.",
+     "why_en": "Tech stocks are rate-sensitive, but the 1.11% drop already reflects much of the bad news."
+    },
+    {
+     "sym": "CL=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 79.85,
+     "move": 1.5,
+     "why_uk": "Повідомлення про Іран підтримує ціну, але нафта вже зросла, а подальший рух залежить від нових заголовків.",
+     "why_en": "The Iran report supports prices, but oil has already risen and the next move depends on fresh headlines."
+    },
+    {
+     "sym": "DX-Y.NYB",
+     "dir": "↔",
+     "conf": "mid",
+     "p0": 107.128,
+     "move": 0.19,
+     "why_uk": "Високі дохідності підтримують долар, але підвищення ставки вже майже закладене в ціни, тож реакція слабка.",
+     "why_en": "High yields support the dollar, but a rate hike is already largely priced in, so the reaction is muted."
+    },
+    {
+     "sym": "GC=F",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 3572.0,
+     "move": 0.8,
+     "why_uk": "Високі дохідності шкодять золоту, а геополітичний ризик та інфляція його підтримують, тож сили врівноважуються.",
+     "why_en": "High yields hurt gold while geopolitical risk and inflation support it, so the forces roughly offset."
+    },
+    {
+     "sym": "BTC-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 50992.53,
+     "move": 1.0,
+     "why_uk": "Зростання ставок є негативом, але біткоїн сьогодні дорожчає попри падіння акцій, а притоки в ETF його підтримують.",
+     "why_en": "Rising rates are a headwind, but bitcoin is up today despite falling stocks, and ETF inflows offer support."
+    }
+   ]
   }
  ],
  "seen": [
-  "6cc30261a917ac8b",
-  "7e341912984c691c",
-  "d8e1d019a59ce926",
   "9ae8125a39d75d17",
   "2b65b19544a1c567",
   "85bbfccce9ec47a7",
@@ -2737,6 +2802,9 @@
   "adb1ae171d16a12c",
   "a37646dc969e4026",
   "ebcb77fdc5789dcf",
-  "5103e7a3afbbdbf2"
+  "5103e7a3afbbdbf2",
+  "b42a02c5ddf7f4f7",
+  "3bbccf0795d839ec",
+  "30f1f2d9d7bee40a"
  ]
 }
