@@ -2097,14 +2097,41 @@
     }
    ],
    "checked": 1798734690
+  },
+  {
+   "id": "b3d953ea3b",
+   "ts": 1798756032,
+   "source": "CNBC",
+   "title": "Trump hikes Canada auto tariffs to 35%",
+   "link": "https://www.cnbc.com/2026/12/31/trump-canada-auto-tariffs.html",
+   "headline_uk": "Трамп підвищив мита на автомобілі з Канади до 35%, пославшись на загрозу національній безпеці США.",
+   "headline_en": "Trump raised tariffs on Canadian autos to 35%, citing national security.",
+   "meaning_uk": "Це негатив для автовиробників із заводами в Канаді та помірний ризик для інфляції й торгівлі. Для крипторинку вплив лише непрямий, через загальний апетит до ризику, а основні ринки зараз закриті, тож реакція може бути стриманою.",
+   "meaning_en": "This is negative for automakers with Canadian production and a modest risk for inflation and trade. For crypto the effect is only indirect, through overall risk appetite, and with the main markets closed the reaction may be muted.",
+   "horizon_h": 4,
+   "preds": [
+    {
+     "sym": "BTC-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 49559.24,
+     "move": 0.9,
+     "why_uk": "Мита стосуються одного сектору й прямо не впливають на BTC; високі ставки та страх тиснуть, але притоки в ETF підтримують ціну.",
+     "why_en": "The tariff is sector-specific with no direct BTC link; high yields and fear weigh, but ETF inflows offer support."
+    },
+    {
+     "sym": "ETH-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 1604.72,
+     "move": 1.0,
+     "why_uk": "Прямого зв'язку немає; ETH, ймовірно, рухатиметься за BTC і загальним настроєм, можливий короткий сплеск волатильності.",
+     "why_en": "No direct link; ETH will likely follow BTC and broad sentiment, with a brief volatility spike possible."
+    }
+   ]
   }
  ],
  "seen": [
-  "a438e3f3ae97f968",
-  "1d2d14fa7702aa8c",
-  "aa3896f485b4cb4c",
-  "bee49b3de93a5cca",
-  "1582dd897fa14356",
   "b6def84976f2f27d",
   "e4c63e82297ea922",
   "9dfbf9578d87e48d",
@@ -2899,6 +2926,11 @@
   "9b6f6e54bd209f40",
   "987bfbb406f63f7e",
   "388ab532f9cc9d2d",
-  "bd93f5fe37d1aa3c"
+  "bd93f5fe37d1aa3c",
+  "97d38f834db13756",
+  "747a3999c5818ab6",
+  "1d54ee5234ad48e2",
+  "bc0c0449e03f64c6",
+  "b3d953ea3bd2dbb6"
  ]
 }
