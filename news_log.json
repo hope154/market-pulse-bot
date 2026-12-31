@@ -2042,7 +2042,10 @@
      "p0": 80.69,
      "move": 1.3,
      "why_uk": "Премія за ризик постачання з Близького Сходу зростає, але нафта вже додала понад 2% за день.",
-     "why_en": "Middle East supply risk premium is rising, but oil is already up over 2% today."
+     "why_en": "Middle East supply risk premium is rising, but oil is already up over 2% today.",
+     "p1": 81.16,
+     "chg": 0.58,
+     "hit": true
     },
     {
      "sym": "ES=F",
@@ -2051,7 +2054,10 @@
      "p0": 7357.5,
      "move": 0.7,
      "why_uk": "Новина негативна для акцій, але індекс уже впав на 1,3%, а нових дій поки немає.",
-     "why_en": "Negative for stocks, but the index is already down 1.3% and no new action has been taken."
+     "why_en": "Negative for stocks, but the index is already down 1.3% and no new action has been taken.",
+     "p1": 7312.75,
+     "chg": -0.61,
+     "hit": false
     },
     {
      "sym": "GC=F",
@@ -2060,7 +2066,10 @@
      "p0": 3567.0,
      "move": 0.9,
      "why_uk": "Попит на захисні активи стримують висока дохідність облігацій і очікування підвищення ставки ФРС.",
-     "why_en": "Safe-haven demand is offset by high yields and expectations of a Fed hike."
+     "why_en": "Safe-haven demand is offset by high yields and expectations of a Fed hike.",
+     "p1": 3581.8,
+     "chg": 0.41,
+     "hit": false
     },
     {
      "sym": "DX-Y.NYB",
@@ -2069,7 +2078,10 @@
      "p0": 107.049,
      "move": 0.2,
      "why_uk": "Долар має помірну підтримку як захисний актив, але сильного поштовху новина не дає.",
-     "why_en": "The dollar has mild safe-haven support, but the headline is not a strong catalyst."
+     "why_en": "The dollar has mild safe-haven support, but the headline is not a strong catalyst.",
+     "p1": 107.279,
+     "chg": 0.21,
+     "hit": true
     },
     {
      "sym": "BTC-USD",
@@ -2078,13 +2090,16 @@
      "p0": 50846.15,
      "move": 1.1,
      "why_uk": "Біткоїн сьогодні росте попри падіння акцій, тож реакція на заяви може бути обмеженою.",
-     "why_en": "Bitcoin is up today despite falling stocks, so the reaction to rhetoric may be limited."
+     "why_en": "Bitcoin is up today despite falling stocks, so the reaction to rhetoric may be limited.",
+     "p1": 49180.37,
+     "chg": -3.28,
+     "hit": false
     }
-   ]
+   ],
+   "checked": 1798734690
   }
  ],
  "seen": [
-  "03465b2cb2cbe51f",
   "a4517bd842d9ef18",
   "82245704e4281f55",
   "dc33d5914473ff1f",
@@ -2883,6 +2898,7 @@
   "b3e9bb9b27e6e5d3",
   "840bb864bb215022",
   "2294b68e5d776796",
-  "18d7b397f03cce76"
+  "18d7b397f03cce76",
+  "b6ea60e605796b4b"
  ]
 }
