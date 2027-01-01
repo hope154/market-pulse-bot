@@ -2117,7 +2117,10 @@
      "p0": 49559.24,
      "move": 0.9,
      "why_uk": "Мита стосуються одного сектору й прямо не впливають на BTC; високі ставки та страх тиснуть, але притоки в ETF підтримують ціну.",
-     "why_en": "The tariff is sector-specific with no direct BTC link; high yields and fear weigh, but ETF inflows offer support."
+     "why_en": "The tariff is sector-specific with no direct BTC link; high yields and fear weigh, but ETF inflows offer support.",
+     "p1": 49166.53,
+     "chg": -0.79,
+     "hit": true
     },
     {
      "sym": "ETH-USD",
@@ -2126,9 +2129,13 @@
      "p0": 1604.72,
      "move": 1.0,
      "why_uk": "Прямого зв'язку немає; ETH, ймовірно, рухатиметься за BTC і загальним настроєм, можливий короткий сплеск волатильності.",
-     "why_en": "No direct link; ETH will likely follow BTC and broad sentiment, with a brief volatility spike possible."
+     "why_en": "No direct link; ETH will likely follow BTC and broad sentiment, with a brief volatility spike possible.",
+     "p1": 1588.09,
+     "chg": -1.04,
+     "hit": false
     }
-   ]
+   ],
+   "checked": 1798770662
   }
  ],
  "seen": [
