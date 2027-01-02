@@ -2156,7 +2156,10 @@
      "p0": 46286.83,
      "move": 1.0,
      "why_uk": "Новина негативна для ризику, але BTC уже впав, а страх на ринку екстремальний; традиційні ринки закриті, тож чіткого сигналу немає.",
-     "why_en": "The news is negative for risk, but BTC has already fallen and fear is extreme; traditional markets are closed, so there is no clear lead."
+     "why_en": "The news is negative for risk, but BTC has already fallen and fear is extreme; traditional markets are closed, so there is no clear lead.",
+     "p1": 47159.13,
+     "chg": 1.88,
+     "hit": false
     },
     {
      "sym": "ETH-USD",
@@ -2165,7 +2168,10 @@
      "p0": 1480.08,
      "move": 1.2,
      "why_uk": "ETH чутливіший до ризику, ніж BTC, але після падіння на 4,4% значна частина негативу вже може бути в ціні.",
-     "why_en": "ETH is more risk-sensitive than BTC, but after a 4.4% drop much of the bad news may already be priced in."
+     "why_en": "ETH is more risk-sensitive than BTC, but after a 4.4% drop much of the bad news may already be priced in.",
+     "p1": 1500.3,
+     "chg": 1.37,
+     "hit": false
     },
     {
      "sym": "SOL-USD",
@@ -2174,9 +2180,13 @@
      "p0": 56.44,
      "move": 1.3,
      "why_uk": "Тиск через війну зберігається, але заява не додає багато нового; можливі різкі коливання в обидва боки.",
-     "why_en": "War-related pressure persists, but the statement adds little new; sharp swings either way are possible."
+     "why_en": "War-related pressure persists, but the statement adds little new; sharp swings either way are possible.",
+     "p1": 57.37,
+     "chg": 1.65,
+     "hit": false
     }
-   ]
+   ],
+   "checked": 1798918858
   },
   {
    "id": "1eece8e8cb",
@@ -2212,7 +2222,6 @@
   }
  ],
  "seen": [
-  "6f665e8dc7201074",
   "5272453666fdee23",
   "e383ead15baa8f98",
   "dd44b84a9b5de184",
@@ -3011,6 +3020,7 @@
   "06095dc8d0a3ba08",
   "55b152220a0ca39e",
   "1eece8e8cbbc4599",
-  "ece2907983985a82"
+  "ece2907983985a82",
+  "5c939e12e7a56f34"
  ]
 }
