@@ -1,58 +1,6 @@
 [
  {
   "made": "2026-12-09T07:32:06Z",
-  "asset": "BTC",
-  "dir": "↑",
-  "confidence": "low",
-  "price_then": 48184.35,
-  "simple_rule": "↑",
-  "checked": "2026-12-09T20:31:05Z",
-  "price_after": 49787.64,
-  "change_pct": 3.33,
-  "hit": true,
-  "simple_rule_hit": true
- },
- {
-  "made": "2026-12-09T07:32:06Z",
-  "asset": "ETH",
-  "dir": "↔",
-  "confidence": null,
-  "price_then": 1436.79,
-  "simple_rule": "↔",
-  "checked": "2026-12-09T20:31:06Z",
-  "price_after": 1487.02,
-  "change_pct": 3.5,
-  "hit": false,
-  "simple_rule_hit": false
- },
- {
-  "made": "2026-12-09T07:32:06Z",
-  "asset": "SOL",
-  "dir": "↔",
-  "confidence": null,
-  "price_then": 60.32,
-  "simple_rule": "↔",
-  "checked": "2026-12-09T20:31:06Z",
-  "price_after": 61.23,
-  "change_pct": 1.51,
-  "hit": false,
-  "simple_rule_hit": false
- },
- {
-  "made": "2026-12-09T07:32:06Z",
-  "asset": "XRP",
-  "dir": "↔",
-  "confidence": null,
-  "price_then": 0.7978,
-  "simple_rule": "↔",
-  "checked": "2026-12-09T20:31:06Z",
-  "price_after": 0.8039,
-  "change_pct": 0.76,
-  "hit": true,
-  "simple_rule_hit": true
- },
- {
-  "made": "2026-12-09T07:32:06Z",
   "asset": "S&P 500",
   "dir": "↔",
   "confidence": null,
@@ -5198,5 +5146,37 @@
   "change_pct": 0.0,
   "hit": true,
   "simple_rule_hit": false
+ },
+ {
+  "made": "2027-01-02T08:31:33Z",
+  "asset": "BTC",
+  "dir": "↓",
+  "confidence": "low",
+  "price_then": 46831.91,
+  "simple_rule": "↔"
+ },
+ {
+  "made": "2027-01-02T08:31:33Z",
+  "asset": "ETH",
+  "dir": "↓",
+  "confidence": null,
+  "price_then": 1521.05,
+  "simple_rule": "↓"
+ },
+ {
+  "made": "2027-01-02T08:31:33Z",
+  "asset": "SOL",
+  "dir": "↓",
+  "confidence": null,
+  "price_then": 57.38,
+  "simple_rule": "↓"
+ },
+ {
+  "made": "2027-01-02T08:31:33Z",
+  "asset": "XRP",
+  "dir": "↓",
+  "confidence": null,
+  "price_then": 0.7152,
+  "simple_rule": "↓"
  }
 ]
