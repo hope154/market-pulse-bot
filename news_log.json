@@ -2177,11 +2177,41 @@
      "why_en": "War-related pressure persists, but the statement adds little new; sharp swings either way are possible."
     }
    ]
+  },
+  {
+   "id": "1eece8e8cb",
+   "ts": 1798916813,
+   "source": "MarketWatch",
+   "title": "America already had an inflation problem. The new strikes on Iran make it harder for the Fed to solve.",
+   "link": "https://www.marketwatch.com/story/america-already-had-an-inflation-problem-the-new-strikes-on-iran-make-it-harder-for-the-fed-to-solve-ec7c0b78?mod=mw_rss_topstories",
+   "headline_uk": "Нові удари по Ірану штовхають ціни на енергоносії вгору й ускладнюють ФРС боротьбу з інфляцією.",
+   "headline_en": "New strikes on Iran are pushing energy prices up and making the Fed's inflation fight harder.",
+   "meaning_uk": "Дорожча нафта може підтримати інфляцію та високі ставки, а це зазвичай тисне на ризикові активи, зокрема крипту. Проте підвищення ставки в січні вже майже повністю закладене в ціни (92%), а більшість ринків зараз закрита, тож негайна реакція може бути обмеженою.",
+   "meaning_en": "Costlier oil can keep inflation and interest rates high, which usually weighs on risky assets such as crypto. But a January hike is already almost fully priced in (92%) and most markets are closed now, so the immediate reaction may be limited.",
+   "horizon_h": 4,
+   "preds": [
+    {
+     "sym": "BTC-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 47242.26,
+     "move": 1.1,
+     "why_uk": "Ризик вищих ставок тисне, але новина значною мірою вже в ціні, а BTC сьогодні тримається стійко.",
+     "why_en": "Higher-rate risk weighs, but the news looks largely priced in and BTC has held steady today."
+    },
+    {
+     "sym": "ETH-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 1500.78,
+     "move": 1.4,
+     "why_uk": "ETH слабший за BTC і чутливий до страху, але після падіння на 3,1% чіткого нового поштовху немає.",
+     "why_en": "ETH is weaker than BTC and sensitive to fear, but after a 3.1% drop there is no clear new trigger."
+    }
+   ]
   }
  ],
  "seen": [
-  "3c0d38fc1d680baa",
-  "a33ed31de1fbc3dd",
   "a546ef52af2bb14c",
   "6f665e8dc7201074",
   "5272453666fdee23",
@@ -2979,6 +3009,8 @@
   "f020270493c04b73",
   "548573abc3251dfb",
   "55636405f0d011da",
-  "06095dc8d0a3ba08"
+  "06095dc8d0a3ba08",
+  "55b152220a0ca39e",
+  "1eece8e8cbbc4599"
  ]
 }
