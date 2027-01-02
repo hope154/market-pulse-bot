@@ -2136,10 +2136,50 @@
     }
    ],
    "checked": 1798770662
+  },
+  {
+   "id": "59c6396bbe",
+   "ts": 1798904166,
+   "source": "CNBC",
+   "title": "Trump says Iran war will continue until U.S. has ‘total victory’",
+   "link": "https://www.cnbc.com/2027/01/02/trump-iran-war-strikes.html",
+   "headline_uk": "Трамп заявив, що війна з Іраном триватиме до «повної перемоги» США.",
+   "headline_en": "Trump says the Iran war will continue until the U.S. achieves 'total victory'.",
+   "meaning_uk": "Швидкого миру поки не видно, тож ризики для поставок нафти та інфляції зберігаються, а апетит до ризику слабшає. Але риторика очікувана, і ринки вже значною мірою врахували її в цінах.",
+   "meaning_en": "A quick end to the war looks less likely, which keeps oil supply and inflation risks alive and weighs on risk appetite. But the rhetoric is not surprising, and today's moves suggest much of it is already priced in.",
+   "horizon_h": 4,
+   "preds": [
+    {
+     "sym": "BTC-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 46286.83,
+     "move": 1.0,
+     "why_uk": "Новина негативна для ризику, але BTC уже впав, а страх на ринку екстремальний; традиційні ринки закриті, тож чіткого сигналу немає.",
+     "why_en": "The news is negative for risk, but BTC has already fallen and fear is extreme; traditional markets are closed, so there is no clear lead."
+    },
+    {
+     "sym": "ETH-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 1480.08,
+     "move": 1.2,
+     "why_uk": "ETH чутливіший до ризику, ніж BTC, але після падіння на 4,4% значна частина негативу вже може бути в ціні.",
+     "why_en": "ETH is more risk-sensitive than BTC, but after a 4.4% drop much of the bad news may already be priced in."
+    },
+    {
+     "sym": "SOL-USD",
+     "dir": "↔",
+     "conf": "low",
+     "p0": 56.44,
+     "move": 1.3,
+     "why_uk": "Тиск через війну зберігається, але заява не додає багато нового; можливі різкі коливання в обидва боки.",
+     "why_en": "War-related pressure persists, but the statement adds little new; sharp swings either way are possible."
+    }
+   ]
   }
  ],
  "seen": [
-  "aa6e7ebb9366a224",
   "377b2f3e1bfc3e63",
   "548573abc3251dfb",
   "b529ab92d9c50247",
@@ -2938,6 +2978,7 @@
   "2986b4338fe665d4",
   "fb4fb7621717bcb3",
   "f5a6ee97f3ac0afc",
-  "9e1aef28263efb38"
+  "9e1aef28263efb38",
+  "59c6396bbe8dbd32"
  ]
 }
